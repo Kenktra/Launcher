@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="10.0.0" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.InMemory" Version="10.0.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.0.2">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\GameLauncher.Api\GameLauncher.Api.csproj" />
+    <ProjectReference Include="..\GameLauncher.Infrastructure\GameLauncher.Infrastructure.csproj" />
+    <ProjectReference Include="..\GameLauncher.Application\GameLauncher.Application.csproj" />
+    <ProjectReference Include="..\GameLauncher.Domain\GameLauncher.Domain.csproj" />
+    <ProjectReference Include="..\..\runtimes\Runtime.Abstractions\Runtime.Abstractions.csproj" />
+    <ProjectReference Include="..\..\runtimes\Runtime.Web\Runtime.Web.csproj" />
+    <ProjectReference Include="..\..\runtimes\Runtime.Native\Runtime.Native.csproj" />
+    <ProjectReference Include="..\..\runtimes\Runtime.DotNet\Runtime.DotNet.csproj" />
+    <ProjectReference Include="..\..\runtimes\Runtime.Java\Runtime.Java.csproj" />
+    <ProjectReference Include="..\..\runtimes\Runtime.Python\Runtime.Python.csproj" />
+    <ProjectReference Include="..\..\runtimes\Runtime.Unity\Runtime.Unity.csproj" />
+    <ProjectReference Include="..\..\runtimes\Runtime.Godot\Runtime.Godot.csproj" />
+  </ItemGroup>
+</Project>

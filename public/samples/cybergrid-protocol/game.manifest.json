@@ -1,0 +1,35 @@
+{
+  "manifestVersion": 1,
+  "gameId": "cybergrid-protocol",
+  "name": "CyberGrid Protocol [DÉMO]",
+  "version": "1.0.4",
+  "developer": "Studio Nova [DÉMO]",
+  "description": "Puzzle tactique cybernétique en temps limité : inversez la polarité des nœuds corrompus avant le verrouillage du pare-feu.",
+  "minLauncherVersion": "1.0.0",
+  "saveDataRelativePath": "saves/cybergrid",
+  "targets": [
+    {
+      "platform": "web",
+      "architecture": "any",
+      "runtime": "web",
+      "entryPoint": "index.html",
+      "files": [
+        {
+          "relativePath": "index.html",
+          "sizeBytes": 986,
+          "sha256": "951b6efc6f3ab1b6d86ba22a188d1eaffbe2feea0d8dae0c4727006e472d64e6"
+        },
+        {
+          "relativePath": "style.css",
+          "sizeBytes": 1184,
+          "sha256": "d7f349df5af79a1ee95e0c89a8d49a061f2b01064c35a29e0e3832be689e516d"
+        },
+        {
+          "relativePath": "game.js",
+          "sizeBytes": 6436,
+          "sha256": "7d544f22d1213770e9d5f489be8551a23d1aae23bd0ada06d6ac3dc960d20f4c"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Void Drift 3D [DÉMO]</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="hud">
+    <div class="brand">VOID DRIFT 3D <span class="chip">DÉMO</span></div>
+    <div class="stats">
+      <span>DISTANCE : <strong id="dist">0 m</strong></span>
+      <span>VITESSE : <strong id="spd">420 km/h</strong></span>
+      <span>SCORE : <strong id="score">0</strong></span>
+    </div>
+  </div>
+  <canvas id="tunnelCanvas" width="900" height="540"></canvas>
+  <div class="hint">
+    Clavier : <strong>Gauche / Droite (Q / D / A / D)</strong> Rotation orbitale 3D · <strong>Espace</strong> Saut de phase · <strong>R</strong> Rejouer
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>

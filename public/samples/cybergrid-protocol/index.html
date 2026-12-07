@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CyberGrid Protocol [DÉMO]</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="title">CYBERGRID PROTOCOL <span class="tag">DÉMO</span></div>
+    <div class="metrics">
+      <span>SECTEUR : <strong id="level">1</strong></span>
+      <span>SCORE : <strong id="score">0</strong></span>
+      <span>INTÉGRITÉ : <strong id="timer">45.0s</strong></span>
+      <span>NŒUDS RESTANTS : <strong id="remaining">0</strong></span>
+    </div>
+  </header>
+  <canvas id="gridCanvas" width="760" height="520"></canvas>
+  <footer class="footer">
+    Cliquez sur un nœud ou utilisez <strong>Flèches / ZQSD + Entrée</strong> pour inverser sa polarité et stabiliser toute la matrice en cyan · <strong>R</strong> Réinitialiser
+  </footer>
+  <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+{
+  "manifestVersion": 1,
+  "gameId": "nebula-vanguard",
+  "name": "Nebula Vanguard [DÉMO]",
+  "version": "1.2.0",
+  "developer": "Studio Nova [DÉMO]",
+  "description": "Shooter spatial arcade HTML5 Canvas à 60 FPS avec vagues dynamiques, boucliers énergétiques et sauvegarde locale du record.",
+  "minLauncherVersion": "1.0.0",
+  "saveDataRelativePath": "saves/nebula",
+  "targets": [
+    {
+      "platform": "web",
+      "architecture": "any",
+      "runtime": "html5",
+      "entryPoint": "index.html",
+      "files": [
+        {
+          "relativePath": "index.html",
+          "sizeBytes": 932,
+          "sha256": "1958ebd95746ab07fbe5d25704fd531999071478fd86056949307840538c35d6"
+        },
+        {
+          "relativePath": "style.css",
+          "sizeBytes": 1351,
+          "sha256": "c98beafda82320f72dee0905ce4a304991eef2bf10844f43f87bcc6e672e5e98"
+        },
+        {
+          "relativePath": "game.js",
+          "sizeBytes": 10042,
+          "sha256": "c6c427cc1a459750b47bfb72dc7953dacefee70275aeb726417edeb51f902ceb"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,71 @@
+{
+  "manifestVersion": 1,
+  "gameId": "iron-citadel",
+  "name": "Iron Citadel Tactics [DÉMO]",
+  "version": "1.4.2",
+  "developer": "Studio Nova [DÉMO]",
+  "description": "Jeu de défense tactique multi-cibles : jouable en sandbox Web HTML5 ET téléchargeable/exécutable en build natif Windows x64 (.NET 10) vérifié par SHA-256.",
+  "minLauncherVersion": "1.0.0",
+  "saveDataRelativePath": "saves/iron-citadel",
+  "targets": [
+    {
+      "platform": "windows",
+      "architecture": "x64",
+      "runtime": "dotnet",
+      "entryPoint": "win-x64/IronCitadel.exe",
+      "workingDirectory": "win-x64",
+      "dependencies": [
+        {
+          "name": "Microsoft.WindowsDesktop.App",
+          "minVersion": "10.0.0",
+          "optional": false
+        }
+      ],
+      "files": [
+        {
+          "relativePath": "win-x64/IronCitadel.exe",
+          "sizeBytes": 162304,
+          "sha256": "f40426046424c8d93428f78cdf9de310b69728db21a80e390527637e7867865c"
+        },
+        {
+          "relativePath": "win-x64/IronCitadel.dll",
+          "sizeBytes": 13824,
+          "sha256": "2b2ff5e5de429959bada836d2ab941ca46fc5c4dcc97fe31a61654822e3b56e0"
+        },
+        {
+          "relativePath": "win-x64/IronCitadel.runtimeconfig.json",
+          "sizeBytes": 519,
+          "sha256": "96bc2946dff8790400d652ec7f8de7bb043e954980d59470c112788b68a1fbd3"
+        },
+        {
+          "relativePath": "win-x64/IronCitadel.deps.json",
+          "sizeBytes": 481,
+          "sha256": "6405f270a23c70ea97c1bb59b02308928e71726578000bf3690961ee9d7f1757"
+        }
+      ]
+    },
+    {
+      "platform": "web",
+      "architecture": "any",
+      "runtime": "web",
+      "entryPoint": "index.html",
+      "files": [
+        {
+          "relativePath": "index.html",
+          "sizeBytes": 918,
+          "sha256": "99229e4c4175f432365a6f75f1afc6374fff289103e392624624695a4f8b3eb1"
+        },
+        {
+          "relativePath": "style.css",
+          "sizeBytes": 1132,
+          "sha256": "11e436c998a78060e87b10391c1dc99f2ea5de5b1414e2a6a44207ccc0df4e1b"
+        },
+        {
+          "relativePath": "game.js",
+          "sizeBytes": 6419,
+          "sha256": "da5e3db4782ed7722adec0c424eb9d511a63a2108682cf4bd37d16863e8b508a"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nebula Vanguard [DÉMO]</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="hud">
+    <div class="hud-brand">NEBULA VANGUARD <span class="badge">DÉMO</span></div>
+    <div class="hud-stats">
+      <span>SCORE : <strong id="score">0</strong></span>
+      <span>VAGUE : <strong id="wave">1</strong></span>
+      <span>BOUCLIER : <strong id="shield">100%</strong></span>
+      <span>RECORD : <strong id="best">0</strong></span>
+    </div>
+  </div>
+  <canvas id="gameCanvas" width="900" height="560"></canvas>
+  <div class="controls-hint">
+    Clavier : <strong>Flèches / ZQSD / WASD</strong> Déplacer · <strong>Espace</strong> Tirer · <strong>P</strong> Pause · <strong>R</strong> Rejouer
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+# syntax=docker/dockerfile:1
+
+# ==============================================================================
+# Stage 1 : Build & Publish (.NET 10 SDK)
+# ==============================================================================
+FROM mcr.microsoft.com/dotnet/sdk:10.0-alpine AS build
+WORKDIR /src
+
+# Copie ciblée des fichiers projets pour optimiser le cache des couches NuGet
+COPY backend/ ./backend/
+COPY runtimes/ ./runtimes/
+COPY shared/ ./shared/
+
+RUN dotnet restore backend/GameLauncher.Api/GameLauncher.Api.csproj \
+    && dotnet publish backend/GameLauncher.Api/GameLauncher.Api.csproj \
+       --configuration Release \
+       --no-restore \
+       --output /app/publish \
+       /p:UseAppHost=false
+
+# ==============================================================================
+# Stage 2 : Runtime durci non-root (ASP.NET Core 10 Alpine)
+# ==============================================================================
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS runtime
+WORKDIR /app
+
+# Support Unicode/ICU complet pour PostgreSQL/Npgsql et fuseaux horaires
+RUN apk add --no-cache icu-libs tzdata curl \
+    && mkdir -p /app/storage \
+    && chown -R $APP_UID:$APP_UID /app
+
+ENV DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false \
+    DOTNET_RUNNING_IN_CONTAINER=true \
+    DOTNET_EnableDiagnostics=0 \
+    ASPNETCORE_URLS=http://+:5080 \
+    ASPNETCORE_ENVIRONMENT=Production
+
+COPY --from=build --chown=$APP_UID:$APP_UID /app/publish ./
+
+# Exécution stricte sous utilisateur non-root officiel Microsoft ($APP_UID = 1654)
+USER $APP_UID
+
+EXPOSE 5080
+
+HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \
+  CMD curl -fsS http://127.0.0.1:5080/openapi/v1.json > /dev/null || curl -fsS http://127.0.0.1:5080/health > /dev/null || exit 1
+
+ENTRYPOINT ["dotnet", "GameLauncher.Api.dll"]

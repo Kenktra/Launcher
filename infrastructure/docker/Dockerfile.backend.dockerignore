@@ -1,0 +1,15 @@
+.git
+.agents
+.local-services
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/target
+**/TestResults
+docs
+apps
+infrastructure
+*.md
+.env
+*.env.local

@@ -1,0 +1,35 @@
+{
+  "manifestVersion": 1,
+  "gameId": "void-drift-3d",
+  "name": "Void Drift 3D [DÉMO]",
+  "version": "2.1.0",
+  "developer": "Studio Nova [DÉMO]",
+  "description": "Course orbitale 3D à haute vitesse dans un tunnel octogonal : esquivez les barrières laser par rotation et saut de phase.",
+  "minLauncherVersion": "1.0.0",
+  "saveDataRelativePath": "saves/void-drift",
+  "targets": [
+    {
+      "platform": "web",
+      "architecture": "any",
+      "runtime": "web",
+      "entryPoint": "index.html",
+      "files": [
+        {
+          "relativePath": "index.html",
+          "sizeBytes": 860,
+          "sha256": "16635596bb11cc1a22c3ae4defd925d384f713ebc238e87c0f65bd750d8a5bf3"
+        },
+        {
+          "relativePath": "style.css",
+          "sizeBytes": 1188,
+          "sha256": "341668b9298a606ef13e6d7a7d50718b501381f5755d270e1845f9815eb3dd73"
+        },
+        {
+          "relativePath": "game.js",
+          "sizeBytes": 6799,
+          "sha256": "151ee9d958bfcb2091f23b18f4f2082514dfee2ed38c509250c4a5d413fa71d9"
+        }
+      ]
+    }
+  ]
+}

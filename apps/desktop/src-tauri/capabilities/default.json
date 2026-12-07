@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "Politique ACL Tauri 2 minimale en moindre privilège pour la fenêtre principale de GameLauncher (IPC typé et événements internes uniquement, aucun accès shell ou système de fichiers arbitraire exposé au WebView).",
+  "windows": [
+    "main"
+  ],
+  "permissions": [
+    "core:default"
+  ]
+}
