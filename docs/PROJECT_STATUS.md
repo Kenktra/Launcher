@@ -23,7 +23,7 @@
 |---|---|
 | `npx tsc --noEmit` | 0 erreur |
 | `bunx vite build` | build réussi |
-| `bunx tsx --test tests/platform-api.test.ts tests/legacy-admin-guards.test.ts` | 12 sous-tests API + 1 test de garde legacy, 0 échec |
+| `bunx tsx --test tests/platform-api.test.ts tests/legacy-admin-guards.test.ts` | 12 sous-tests API + 2 tests de garde legacy, 0 échec (14/14) |
 | `npx vitest run` | 11 tests UI, 0 échec |
 
 ## Limites connues

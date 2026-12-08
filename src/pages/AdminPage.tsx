@@ -313,7 +313,7 @@ export function AdminPage() {
       },
       {
         key: 'files',
-        label: 'Fichiers & Stockage S3',
+        label: 'Fichiers & Stockage serveur',
         group: 'Catalogue & S3',
         icon: HardDrive,
       },
@@ -490,7 +490,7 @@ export function AdminPage() {
             </h1>
             <p className="mt-1 max-w-3xl text-sm text-ink-secondary">
               Pilotage centralisé en temps réel : gestion des comptes et sessions, matrice RBAC des
-              rôles et permissions, catalogue multi-moteurs, stockage S3 SHA-256, santé serveur et
+              rôles et permissions, catalogue multi-moteurs, stockage serveur vérifié SHA-256, santé serveur et
               journal d’audit avec inspection d’états avant/après.
             </p>
           </div>
@@ -1025,7 +1025,7 @@ function AdminDashboardOverview({
           className="liquid-glass-card cursor-pointer rounded-2xl p-4"
         >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium text-ink-secondary">Santé Serveur &amp; Stockage S3</span>
+            <span className="text-xs font-medium text-ink-secondary">Santé Serveur &amp; Stockage local</span>
             <Server className="h-4 w-4 text-emerald-400" />
           </div>
           <div className="mt-2 flex items-baseline gap-2">

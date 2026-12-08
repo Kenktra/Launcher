@@ -383,7 +383,7 @@ const INTEGRATIONS = [
   },
 ];
 
-let PLATFORM_SETTINGS: Record<string, string> = {
+const DEFAULT_PLATFORM_SETTINGS: Record<string, string> = {
   platformName: 'GameLauncher',
   maintenanceMode: 'false',
   allowPublicRegistration: 'true',
@@ -393,6 +393,38 @@ let PLATFORM_SETTINGS: Record<string, string> = {
   defaultInstallDirectory: 'C:\\Games\\GameLauncher',
   announcementBanner: 'Catalogue unifié Web & Desktop actif — Builds vérifiés par empreinte SHA-256.',
 };
+
+function platformSettingsFile() {
+  return path.join(
+    process.env.PLATFORM_DATA_DIR ?? path.join(process.cwd(), 'backend', 'data'),
+    'platform-settings.json',
+  );
+}
+
+function loadPlatformSettings(): Record<string, string> {
+  try {
+    const stored = JSON.parse(fs.readFileSync(platformSettingsFile(), 'utf8')) as unknown;
+    if (stored && typeof stored === 'object' && !Array.isArray(stored)) {
+      const entries = Object.entries(stored as Record<string, unknown>)
+        .filter(([, value]) => typeof value === 'string')
+        .map(([key, value]) => [key, value as string]);
+      return { ...DEFAULT_PLATFORM_SETTINGS, ...Object.fromEntries(entries) };
+    }
+  } catch {
+    // Premier démarrage ou fichier illisible : on repart des valeurs sûres.
+  }
+  return { ...DEFAULT_PLATFORM_SETTINGS };
+}
+
+function persistPlatformSettings(settings: Record<string, string>) {
+  const file = platformSettingsFile();
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  const temp = `${file}.${process.pid}.tmp`;
+  fs.writeFileSync(temp, JSON.stringify(settings, null, 2), 'utf8');
+  fs.renameSync(temp, file);
+}
+
+let PLATFORM_SETTINGS: Record<string, string> = loadPlatformSettings();
 
 const userFavorites = new Map<string, Set<string>>(); // userId -> Set<gameId>
 userFavorites.set('user-player', new Set(['game-nebula-vanguard', 'game-cybergrid-protocol', 'game-iron-citadel']));
@@ -1319,26 +1351,20 @@ export async function createApp() {
     return ok(res, buildGameDetail(found).versions);
   });
 
-  app.post('/api/versions/game/:gameId', (req, res) => {
-    const { versionNumber, changelog } = req.body || {};
-    return ok(res, {
-      id: `ver-${Date.now()}`,
-      gameId: req.params.gameId,
-      versionNumber: versionNumber || '1.1.0',
-      changelog: changelog || 'Mise à jour mineure.',
-      status: 'Draft',
-      createdAt: new Date().toISOString(),
-      builds: [],
-    });
-  });
+  app.post('/api/versions/game/:gameId', (_req, res) =>
+    fail(
+      res,
+      410,
+      'La création de version legacy est retirée : utilisez le studio.',
+    ),
+  );
 
-  app.post('/api/versions/:versionId/submit', (req, res) =>
-    ok(res, {
-      id: req.params.versionId,
-      status: 'PendingReview',
-      createdAt: new Date().toISOString(),
-      builds: [],
-    }),
+  app.post('/api/versions/:versionId/submit', (_req, res) =>
+    fail(
+      res,
+      410,
+      'La soumission legacy est retirée : utilisez le parcours de publication du studio.',
+    ),
   );
 
   app.post('/api/versions/:versionId/publish', (_req, res) =>
@@ -1935,7 +1961,7 @@ export async function createApp() {
     return ok(res, PLATFORM_SETTINGS);
   });
   app.put('/api/admin/settings', (req, res) => {
-    const actor = requirePermission(req, res, 'admin.catalog');
+    const actor = requirePermission(req, res, 'platform.settings');
     if (!actor) return;
     const prevSettings = { ...PLATFORM_SETTINGS };
     const raw = req.body?.settings || req.body || {};
@@ -1946,6 +1972,7 @@ export async function createApp() {
       }
     }
     PLATFORM_SETTINGS = { ...PLATFORM_SETTINGS, ...sanitized };
+    persistPlatformSettings(PLATFORM_SETTINGS);
     recordAuditLog({
       actorUserName: actor.userName,
       action: 'system.settings.updated',

@@ -872,7 +872,7 @@ export function AdminIntegrationsSection({
         </h2>
         <p className="text-xs text-ink-secondary">
           Connecteurs modulaires (`IExternalIntegrationPlugin`) pour Google Drive IA Skills,
-          stockage S3 et télémétrie temps réel SignalR.
+          stockage serveur local et télémétrie temps réel.
         </p>
       </div>
 

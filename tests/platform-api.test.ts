@@ -569,6 +569,13 @@ test('Plateforme — sécurité, rôles, studios et publication', async (t: Test
     const pmDraft = await api(`/api/studio/projects/${draft.data.id}`, { token: pmToken });
     assert.equal(pmDraft.status, 403);
 
+    const adminDraft = await api(`/api/studio/projects/${draft.data.id}`, { token: adminToken });
+    assert.equal(
+      adminDraft.status,
+      403,
+      'La permission studios.manage ne doit pas ouvrir les brouillons d’un studio.',
+    );
+
     const draftProject = await api<{
       versions: Array<{ id: string; status: string; versionNumber: string }>;
     }>(`/api/studio/projects/${projectId}/versions`, {

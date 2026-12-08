@@ -1348,10 +1348,12 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
   function projectAccess(user: StoredUser, project: StudioProject, write = false) {
     const studio = projectStudio(project);
     if (!studio) return false;
-    if (studioAccess(user, studio, write)) return true;
-    if (write) return false;
+    if (write) return studioAccess(user, studio, true);
+    if (user.roles.includes(SUPER_ADMIN_ROLE) || isStudioMember(user, studio)) return true;
+    // La permission globale studios.manage permet d'administrer les studios,
+    // pas de lire leurs brouillons privés. Les réviseurs ne voient que les
+    // dossiers effectivement soumis.
     if (!hasPermission(user, 'publication.review')) return false;
-    // Un réviseur ne voit pas les brouillons privés : uniquement les dossiers soumis.
     return ['PendingReview', 'Approved', 'Scheduled', 'Published', 'Suspended', 'ChangesRequested', 'Rejected'].includes(
       project.status,
     );
