@@ -762,6 +762,7 @@ interface ThemeState {
   appearanceSettings: AppearanceSettingsDto | null;
   themeLocked: boolean;
   themeLockReason: string | null;
+  siteSettings: AppearancePayloadDto['site'] | null;
   effectiveModules: EffectiveModuleDto[];
   preferences: UserPreferencesDto | null;
   glassMaterial: LiquidGlassMaterialConfig;
@@ -793,6 +794,7 @@ export const useThemeStore = create<ThemeState>()(
       appearanceSettings: null,
       themeLocked: false,
       themeLockReason: null,
+      siteSettings: null,
       effectiveModules: [],
       preferences: null,
       glassMaterial: DEFAULT_GLASS_MATERIAL,
@@ -814,6 +816,7 @@ export const useThemeStore = create<ThemeState>()(
             appearanceSettings: payload.appearance,
             themeLocked: payload.themeLocked,
             themeLockReason: payload.themeLockReason,
+            siteSettings: payload.site,
             effectiveModules: payload.modules,
             preferences: payload.preferences,
             customAccentHex: active.accentPrimary,

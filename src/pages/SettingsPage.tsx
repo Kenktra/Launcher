@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import type { UserSessionDto } from '@shared/contracts';
 import { authApi } from '@/api/endpoints';
+import { controlCenterApi } from '@/api/controlCenterApi';
 import { GoogleDriveIaPanel } from '@/components/drive/GoogleDriveIaPanel';
 import { ConfirmDialog } from '@/components/ui/ModalDialog';
 import { formatBytes, formatDateTime } from '@/config/env';
@@ -34,6 +35,8 @@ export function SettingsPage() {
   const selectTheme = useThemeStore((s) => s.selectTheme);
   const themeLocked = useThemeStore((s) => s.themeLocked);
   const themeLockReason = useThemeStore((s) => s.themeLockReason);
+  const preferences = useThemeStore((s) => s.preferences);
+  const [savingPreference, setSavingPreference] = useState(false);
   const setGlassMaterial = useThemeStore((s) => s.setGlassMaterial);
   const resetGlassMaterial = useThemeStore((s) => s.resetGlassMaterial);
   const setInstallRoot = useThemeStore((s) => s.setInstallRoot);
@@ -72,6 +75,30 @@ export function SettingsPage() {
     void loadSessions();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
+
+  const updateDisplayPreference = async (patch: {
+    compactNavigation?: boolean;
+    reducedMotion?: boolean;
+  }) => {
+    setSavingPreference(true);
+    try {
+      await controlCenterApi.updatePreferences(patch);
+      await useThemeStore.getState().loadAppearance();
+      pushToast({
+        tone: 'success',
+        title: 'Préférence enregistrée',
+        description: 'Elle est persistée sur votre compte et restaurée après reconnexion.',
+      });
+    } catch (err) {
+      pushToast({
+        tone: 'error',
+        title: 'Préférence refusée',
+        description: err instanceof Error ? err.message : 'Erreur serveur.',
+      });
+    } finally {
+      setSavingPreference(false);
+    }
+  };
 
   const handleSelectTheme = async (id: string, name: string) => {
     try {
@@ -264,6 +291,57 @@ export function SettingsPage() {
             );
           })}
         </div>
+      </section>
+
+      <section className="glass-tier-3 space-y-4 rounded-2xl border border-border-subtle p-6">
+        <div className="flex items-center gap-2.5">
+          <Laptop className="h-5 w-5 text-accent" strokeWidth={1.75} aria-hidden="true" />
+          <div>
+            <h2 className="text-base font-bold text-ink-primary">Préférences d’affichage</h2>
+            <p className="text-xs text-ink-secondary">
+              Ces préférences sont personnelles, stockées côté serveur et isolées de celles des
+              autres membres.
+            </p>
+          </div>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <label className="flex items-center justify-between gap-3 rounded-xl border border-border-subtle bg-base/50 p-3 text-xs">
+            <span>
+              Navigation compacte
+              <span className="mt-0.5 block text-[10px] text-ink-muted">
+                Barre latérale réduite aux icônes.
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              disabled={
+                savingPreference ||
+                appearanceSettings?.allowUserLayoutCustomization === false
+              }
+              checked={Boolean(preferences?.compactNavigation)}
+              onChange={(e) => void updateDisplayPreference({ compactNavigation: e.target.checked })}
+            />
+          </label>
+          <label className="flex items-center justify-between gap-3 rounded-xl border border-border-subtle bg-base/50 p-3 text-xs">
+            <span>
+              Réduire les animations
+              <span className="mt-0.5 block text-[10px] text-ink-muted">
+                Désactive les transitions et mouvements décoratifs.
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              disabled={savingPreference}
+              checked={Boolean(preferences?.reducedMotion)}
+              onChange={(e) => void updateDisplayPreference({ reducedMotion: e.target.checked })}
+            />
+          </label>
+        </div>
+        {appearanceSettings?.allowUserLayoutCustomization === false && (
+          <p className="text-[11px] text-amber-200">
+            La mise en page est verrouillée par le Super Admin ; le mouvement réduit reste accessible.
+          </p>
+        )}
       </section>
 
       {/* Section 2: Physical Liquid Glass Optical Inspector (Inspired by Apple WWDC25 Reference 1) */}

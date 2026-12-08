@@ -707,6 +707,8 @@ dialog::backdrop {
 [data-theme-style="neutral"] .glass-frame,
 [data-theme-style="neutral"] .glass-pill,
 [data-theme-style="neutral"] .glass-button,
+[data-theme-style="neutral"] .liquid-glass-card,
+[data-theme-style="neutral"] .liquid-glass-panel,
 [data-theme-style="neutral"] .glass-tier-1,
 [data-theme-style="neutral"] .glass-tier-2,
 [data-theme-style="neutral"] .glass-tier-3,
@@ -724,11 +726,16 @@ dialog::backdrop {
 [data-theme-style="neutral"] .glass-card::before,
 [data-theme-style="neutral"] .glass-card::after,
 [data-theme-style="neutral"] .glass-panel::before,
-[data-theme-style="neutral"] .glass-panel::after {
+[data-theme-style="neutral"] .glass-panel::after,
+[data-theme-style="neutral"] .liquid-glass-card::before,
+[data-theme-style="neutral"] .liquid-glass-card::after,
+[data-theme-style="neutral"] .liquid-glass-panel::before,
+[data-theme-style="neutral"] .liquid-glass-panel::after {
   display: none;
 }
 
-[data-theme-style="neutral"] .glass-button {
+[data-theme-style="neutral"] .glass-button,
+[data-theme-style="neutral"] .liquid-glass-button {
   background: var(--bg-hover) !important;
 }
 
@@ -773,4 +780,14 @@ dialog::backdrop {
 [data-theme-style="neutral"] button,
 [data-theme-style="neutral"] a[class*="bg-"] {
   transition-duration: var(--theme-transition, 150ms);
+}
+
+/* Préférence personnelle : mouvement réduit, appliquée à tout le launcher. */
+[data-reduced-motion="true"] *,
+[data-reduced-motion="true"] *::before,
+[data-reduced-motion="true"] *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
 }

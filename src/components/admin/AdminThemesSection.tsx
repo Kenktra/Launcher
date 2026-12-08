@@ -107,7 +107,16 @@ const COLOR_GROUPS: Array<{ title: string; keys: Array<[keyof ThemeTokensDto, st
   },
 ];
 
-const PREVIEW_TABS = ['Accueil', 'Bibliothèque', 'Profil', 'Modale'] as const;
+const PREVIEW_TABS = [
+  'Accueil',
+  'Découvrir',
+  'Bibliothèque',
+  'Jeu',
+  'Profil',
+  'Paramètres',
+  'Menu',
+  'Modale',
+] as const;
 
 function fallbackTokens(themes: AppearanceThemeDto[]): ThemeTokensDto {
   return (
@@ -944,6 +953,24 @@ export function AdminThemesSection({
                         />
                       </label>
                     ))}
+                    {(['shadowSoft', 'shadowStrong'] as const).map((key) => (
+                      <label key={key} className="text-[11px] sm:col-span-2">
+                        <span className="mb-1 block text-ink-secondary">
+                          {key === 'shadowSoft' ? 'Ombre douce (CSS)' : 'Ombre forte (CSS)'}
+                        </span>
+                        <input
+                          value={editor.tokens[key]}
+                          onChange={(e) =>
+                            setEditor({
+                              ...editor,
+                              tokens: { ...editor.tokens, [key]: e.target.value },
+                            })
+                          }
+                          spellCheck={false}
+                          className="w-full rounded-lg px-2 py-1.5 font-mono text-[11px]"
+                        />
+                      </label>
+                    ))}
                   </div>
                 </div>
               </div>
@@ -1023,7 +1050,7 @@ export function AdminThemesSection({
                     </>
                   )}
 
-                  {previewTab === 'Bibliothèque' && (
+                  {(previewTab === 'Bibliothèque' || previewTab === 'Découvrir') && (
                     <div className="mt-3">
                       <div
                         className="flex items-center gap-2 rounded-lg border px-2 py-1.5 text-[11px]"
@@ -1067,6 +1094,81 @@ export function AdminThemesSection({
                           Niveau 12 · 148 h jouées
                         </div>
                       </div>
+                    </div>
+                  )}
+
+                  {previewTab === 'Jeu' && (
+                    <div className="mt-3 flex gap-3">
+                      <div
+                        className="h-20 w-16 shrink-0 rounded-lg"
+                        style={{
+                          background: `linear-gradient(160deg, ${editor.tokens.waveMidCenter}, ${editor.tokens.accentSoft})`,
+                          borderRadius: editor.tokens.radiusCard,
+                        }}
+                      />
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold">Nebula Vanguard</div>
+                        <div className="text-[11px]" style={{ color: editor.tokens.textSecondary }}>
+                          Action · Web &amp; Desktop · 4,6 ★
+                        </div>
+                        <div className="mt-2 flex gap-1.5">
+                          <span
+                            className="rounded-lg px-2 py-1 text-[10px] font-semibold"
+                            style={{
+                              background: editor.tokens.accentPrimary,
+                              color: editor.tokens.accentContrast,
+                              borderRadius: editor.tokens.radiusControl,
+                            }}
+                          >
+                            Jouer
+                          </span>
+                          <span
+                            className="rounded-lg border px-2 py-1 text-[10px]"
+                            style={{ borderColor: editor.tokens.borderSubtle }}
+                          >
+                            Télécharger
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {previewTab === 'Paramètres' && (
+                    <div className="mt-3 space-y-1.5">
+                      {['Thème et apparence', 'Préférences de notifications', 'Sessions actives'].map(
+                        (label) => (
+                          <div
+                            key={label}
+                            className="flex items-center justify-between border px-2 py-1.5 text-[11px]"
+                            style={{
+                              background: editor.tokens.surface,
+                              borderColor: editor.tokens.borderSubtle,
+                              borderRadius: editor.tokens.radiusControl,
+                            }}
+                          >
+                            <span>{label}</span>
+                            <span style={{ color: editor.tokens.textMuted }}>›</span>
+                          </div>
+                        ),
+                      )}
+                    </div>
+                  )}
+
+                  {previewTab === 'Menu' && (
+                    <div className="mt-3 space-y-1">
+                      {['Accueil', 'Découvrir', 'Bibliothèque', 'Paramètres'].map((label, index) => (
+                        <div
+                          key={label}
+                          className="px-2 py-1.5 text-[11px]"
+                          style={{
+                            background: index === 0 ? editor.tokens.accentSoft : 'transparent',
+                            color: index === 0 ? editor.tokens.accentPrimary : editor.tokens.textSecondary,
+                            borderRadius: editor.tokens.radiusControl,
+                          }}
+                        >
+                          {label}
+                        </div>
+                      ))}
                     </div>
                   )}
 
