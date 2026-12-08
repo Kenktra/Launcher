@@ -12,6 +12,7 @@ import {
   Globe,
   HardDrive,
   Home,
+  LayoutDashboard,
   Library,
   LogIn,
   LogOut,
@@ -40,11 +41,7 @@ import { useAuthStore } from '@/stores/authStore';
 import { useDesktopStore } from '@/stores/desktopStore';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { useNotificationStore } from '@/stores/notificationStore';
-import {
-  LIQUID_GLASS_THEMES,
-  LIQUID_GLASS_THEME_LIST,
-  useThemeStore,
-} from '@/stores/themeStore';
+import { useThemeStore } from '@/stores/themeStore';
 import { useToastStore } from '@/stores/toastStore';
 
 export function AppShell() {
@@ -56,7 +53,11 @@ export function AppShell() {
   const hasAnyRole = useAuthStore((s) => s.hasAnyRole);
 
   const themeId = useThemeStore((s) => s.themeId);
-  const setThemeId = useThemeStore((s) => s.setThemeId);
+  const activeTheme = useThemeStore((s) => s.activeTheme);
+  const availableThemes = useThemeStore((s) => s.availableThemes);
+  const effectiveModules = useThemeStore((s) => s.effectiveModules);
+  const loadAppearance = useThemeStore((s) => s.loadAppearance);
+  const selectTheme = useThemeStore((s) => s.selectTheme);
   const sidebarCollapsed = useThemeStore((s) => s.sidebarCollapsed);
   const toggleSidebar = useThemeStore((s) => s.toggleSidebar);
   const syncCssVariables = useThemeStore((s) => s.syncCssVariables);
@@ -79,12 +80,12 @@ export function AppShell() {
   const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const [quickSearch, setQuickSearch] = useState('');
 
-  const activeThemeDef = LIQUID_GLASS_THEMES[themeId] ?? LIQUID_GLASS_THEMES['silver-mist'];
-
+  const activeThemeDef = activeTheme;
 
   useEffect(() => {
     syncCssVariables();
-  }, [syncCssVariables]);
+    void loadAppearance();
+  }, [syncCssVariables, loadAppearance, user?.id]);
 
   useEffect(() => {
     void initializeDesktop(Boolean(user && accessToken));
@@ -136,6 +137,7 @@ export function AppShell() {
   ).length;
 
   const isAdminOrMod = hasAnyRole(['Moderator', 'Administrator', 'SuperAdmin']);
+  const isSuperAdmin = hasAnyRole(['SuperAdmin']);
 
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -153,12 +155,19 @@ export function AppShell() {
     navigate('/');
   };
 
+  const moduleVisibility = new Map(
+    effectiveModules.map((module) => [module.id, module.visible] as const),
+  );
+  const canSeeModule = (moduleId: string) =>
+    moduleVisibility.size === 0 || moduleVisibility.get(moduleId) !== false;
+
   const navSections: Array<{
     label: string;
     items: Array<{
       to: string;
       label: string;
       Icon: typeof Home;
+      moduleId?: string;
       end?: boolean;
       badge?: string;
     }>;
@@ -167,19 +176,19 @@ export function AppShell() {
       label: 'Catalogue & Bibliothèque',
       items: [
         { to: '/', label: 'Accueil', Icon: Home, end: true },
-        { to: '/discover', label: 'Découvrir', Icon: Compass },
-        { to: '/library', label: 'Bibliothèque', Icon: Library },
-        { to: '/studios', label: 'Studios', Icon: Store },
-        { to: '/community', label: 'Communauté', Icon: Users },
+        { to: '/discover', label: 'Découvrir', Icon: Compass, moduleId: 'discover' },
+        { to: '/library', label: 'Bibliothèque', Icon: Library, moduleId: 'library' },
+        { to: '/studios', label: 'Studios', Icon: Store, moduleId: 'studios' },
+        { to: '/community', label: 'Communauté', Icon: Users, moduleId: 'community' },
       ],
     },
     {
       label: 'Progression & Collections',
       items: [
-        { to: '/statistics', label: 'MY STATISTICS', Icon: BarChart3 },
-        { to: '/discoveries', label: 'DISCOVERIES', Icon: Sparkles },
-        { to: '/collection', label: 'MY COLLECTION', Icon: Award },
-        { to: '/friends', label: 'FRIENDS ACTIVITY', Icon: Users },
+        { to: '/statistics', label: 'MY STATISTICS', Icon: BarChart3, moduleId: 'statistics' },
+        { to: '/discoveries', label: 'DISCOVERIES', Icon: Sparkles, moduleId: 'achievements' },
+        { to: '/collection', label: 'MY COLLECTION', Icon: Award, moduleId: 'collections' },
+        { to: '/friends', label: 'FRIENDS ACTIVITY', Icon: Users, moduleId: 'friend-activity' },
       ],
     },
     {
@@ -189,17 +198,20 @@ export function AppShell() {
           to: '/downloads',
           label: 'DOWNLOAD CENTER',
           Icon: Download,
+          moduleId: 'downloads',
           badge: activeDownloadsCount > 0 ? String(activeDownloadsCount) : undefined,
         },
         {
           to: '/installed',
           label: 'Jeux installés',
           Icon: HardDrive,
+          moduleId: 'downloads',
         },
         {
           to: '/notifications',
           label: 'Notifications',
           Icon: Bell,
+          moduleId: 'notifications',
           badge: unreadCount > 0 ? String(unreadCount) : undefined,
         },
       ],
@@ -213,6 +225,7 @@ export function AppShell() {
                 to: '/studio',
                 label: 'Mon studio',
                 Icon: Store,
+                moduleId: 'publishing',
               },
             ]
           : []),
@@ -225,10 +238,26 @@ export function AppShell() {
               },
             ]
           : []),
-        { to: '/settings', label: 'Paramètres', Icon: Settings },
+        ...(isSuperAdmin
+          ? [
+              {
+                to: '/control',
+                label: 'Centre de contrôle',
+                Icon: LayoutDashboard,
+              },
+            ]
+          : []),
+        { to: '/settings', label: 'Paramètres', Icon: Settings, moduleId: 'customization' },
       ],
     },
-  ];
+  ]
+    .map((section) => ({
+      ...section,
+      items: section.items.filter(
+        (item) => !item.moduleId || canSeeModule(item.moduleId),
+      ),
+    }))
+    .filter((section) => section.items.length > 0);
 
   const renderNavContent = (collapsed: boolean) => (
     <div className="flex h-full flex-col justify-between">
@@ -527,12 +556,12 @@ export function AppShell() {
                   />
                   <div
                     role="menu"
-                    aria-label="Sélecteur rapide des 8 thèmes Liquid Glass"
+                    aria-label="Sélecteur rapide des thèmes"
                     className="glass-tier-3 absolute right-0 z-50 mt-2 w-72 rounded-2xl border border-border-strong p-3 shadow-2xl"
                   >
                     <div className="mb-2 flex items-center justify-between px-1.5">
                       <span className="text-[11px] font-semibold tracking-wider text-ink-muted uppercase">
-                        Thèmes Liquid Glass (8)
+                        Thèmes disponibles ({availableThemes.length})
                       </span>
                       <Link
                         to="/settings"
@@ -543,7 +572,7 @@ export function AppShell() {
                       </Link>
                     </div>
                     <div className="grid grid-cols-1 gap-1">
-                      {LIQUID_GLASS_THEME_LIST.map((t) => {
+                      {availableThemes.map((t) => {
                         const isSelected = themeId === t.id;
                         return (
                           <button
@@ -552,13 +581,23 @@ export function AppShell() {
                             role="menuitem"
                             data-testid={`quick-theme-option-${t.id}`}
                             onClick={() => {
-                              setThemeId(t.id);
-                              setThemeMenuOpen(false);
-                              pushToast({
-                                tone: 'success',
-                                title: `Thème ${t.name} activé`,
-                                description: t.subtitle,
-                              });
+                              void selectTheme(t.id)
+                                .then(() => {
+                                  setThemeMenuOpen(false);
+                                  pushToast({
+                                    tone: 'success',
+                                    title: `Thème ${t.name} activé`,
+                                    description: t.subtitle,
+                                  });
+                                })
+                                .catch((err) => {
+                                  pushToast({
+                                    tone: 'warning',
+                                    title: 'Thème verrouillé',
+                                    description:
+                                      err instanceof Error ? err.message : 'Thème imposé par l’administrateur.',
+                                  });
+                                });
                             }}
                             className={`flex items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs transition-colors ${
                               isSelected

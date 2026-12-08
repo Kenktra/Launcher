@@ -10,6 +10,7 @@ import {
   SuperAdminBootstrapPage,
 } from '@/pages/AuthPages';
 import { CommunityPage, NotificationsPage } from '@/pages/CommunityAndNotificationsPages';
+import { ControlCenterPage } from '@/pages/ControlCenterPage';
 import { DiscoveriesPage, MyCollectionPage } from '@/pages/DiscoveriesAndCollectionPages';
 import { DownloadsPage, InstalledGamesPage } from '@/pages/DownloadsAndInstalledPages';
 import { FriendsActivityPage } from '@/pages/FriendsActivityPage';
@@ -123,6 +124,15 @@ export function AppRoutes() {
 
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
+
+      <Route
+        path="control"
+        element={
+          <ProtectedRoute allowedRoles={['SuperAdmin']}>
+            <ControlCenterPage />
+          </ProtectedRoute>
+        }
+      />
     </Routes>
   );
 }

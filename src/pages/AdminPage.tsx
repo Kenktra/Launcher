@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ArrowRight,
   Archive,
+  Boxes,
   CheckCircle2,
   Cpu,
   Database,
@@ -17,6 +18,7 @@ import {
   ClipboardCheck,
   Store,
   Lock,
+  Palette,
   Plus,
   RefreshCw,
   Search,
@@ -59,6 +61,8 @@ import {
 } from '@/components/admin/AdminModerationAndSystemSections';
 import { AdminEcosystemGovernanceSection } from '@/components/admin/AdminEcosystemGovernanceSection';
 import { AdminPublicationReviewSection, AdminStudiosSection } from '@/components/admin/AdminPublicationReviewSection';
+import { AdminModulesSection } from '@/components/admin/AdminModulesSection';
+import { AdminThemesSection } from '@/components/admin/AdminThemesSection';
 import { platformApi } from '@/api/platformApi';
 
 export type AdminSectionKey =
@@ -67,6 +71,8 @@ export type AdminSectionKey =
   | 'studios'
   | 'users'
   | 'rbac'
+  | 'modules'
+  | 'themes'
   | 'ecosystem'
   | 'games'
   | 'files'
@@ -78,7 +84,7 @@ export type AdminSectionKey =
 interface SectionDef {
   key: AdminSectionKey;
   label: string;
-  group: 'Gouvernance' | 'Catalogue & stockage' | 'Modération' | 'Système';
+  group: 'Gouvernance' | 'Apparence & modules' | 'Catalogue & stockage' | 'Modération' | 'Système';
   icon: typeof LayoutDashboard;
   badge?: number;
   superAdminOnly?: boolean;
@@ -262,6 +268,20 @@ export function AdminPage() {
         badge: platformSummary?.studios ?? 0,
       },
       {
+        key: 'modules',
+        label: 'Modules & Visibilité',
+        group: 'Apparence & modules',
+        icon: Boxes,
+        superAdminOnly: true,
+      },
+      {
+        key: 'themes',
+        label: 'Thèmes & Apparence',
+        group: 'Apparence & modules',
+        icon: Palette,
+        superAdminOnly: true,
+      },
+      {
         key: 'ecosystem',
         label: 'Écosystème & Progression',
         group: 'Gouvernance',
@@ -301,13 +321,14 @@ export function AdminPage() {
       },
     ];
 
+    const permitted = isSuperAdmin ? all : all.filter((section) => !section.superAdminOnly);
     if (!isAdmin && isPublicationManager) {
-      return all.filter((s) => s.key === 'publication-review');
+      return permitted.filter((s) => s.key === 'publication-review');
     }
     if (!isAdmin && isModerator) {
-      return all.filter((s) => s.key === 'reports');
+      return permitted.filter((s) => s.key === 'reports');
     }
-    return all;
+    return permitted;
   }, [
     users.length,
     roles.length,
@@ -316,6 +337,7 @@ export function AdminPage() {
     isAdmin,
     isModerator,
     isPublicationManager,
+    isSuperAdmin,
   ]);
 
   // Global cross-entity search results inside Super Admin Control Center
@@ -391,6 +413,7 @@ export function AdminPage() {
 
   const groups: Array<SectionDef['group']> = [
     'Gouvernance',
+    'Apparence & modules',
     'Catalogue & stockage',
     'Modération',
     'Système',
@@ -727,6 +750,23 @@ export function AdminPage() {
               isSuperAdmin={isSuperAdmin}
               onRefresh={loadAllAdminData}
               pushToast={pushToast}
+            />
+          )}
+
+          {activeSection === 'modules' && (
+            <AdminModulesSection
+              permissions={permissions}
+              pushToast={pushToast}
+              onRefresh={loadAllAdminData}
+            />
+          )}
+
+          {activeSection === 'themes' && (
+            <AdminThemesSection
+              roles={roles}
+              users={users}
+              pushToast={pushToast}
+              onRefresh={loadAllAdminData}
             />
           )}
 
