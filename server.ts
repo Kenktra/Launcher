@@ -3,6 +3,7 @@ import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
 import { createServer as createViteServer } from 'vite';
+import { registerGamingEcosystemRoutes } from './src/server/ecosystemRouter';
 
 // --- Domain Seed Data matching C# DatabaseSeeder.cs ---
 
@@ -2340,6 +2341,18 @@ async function startServer() {
       newState: PLATFORM_SETTINGS,
     });
     return ok(res, PLATFORM_SETTINGS);
+  });
+
+  // --- 4.11 Gaming Ecosystem Routes (Stats, MY UNIVERSE, DISCOVERIES, MY COLLECTION, DOWNLOAD CENTER, FRIENDS ACTIVITY) ---
+  registerGamingEcosystemRoutes({
+    app,
+    users: USERS,
+    games: GAMES,
+    getAuthenticatedUser,
+    requirePermission,
+    recordAuditLog,
+    ok,
+    fail,
   });
 
   // Vite middleware for development, static dist for production

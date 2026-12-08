@@ -6,10 +6,14 @@ import { AdminPage } from '@/pages/AdminPage';
 import { AccountRecoveryPage, LoginPage, RegisterPage } from '@/pages/AuthPages';
 import { CommunityPage, NotificationsPage } from '@/pages/CommunityAndNotificationsPages';
 import { DeveloperPage } from '@/pages/DeveloperPage';
+import { DiscoveriesPage, MyCollectionPage } from '@/pages/DiscoveriesAndCollectionPages';
 import { DownloadsPage, InstalledGamesPage } from '@/pages/DownloadsAndInstalledPages';
+import { FriendsActivityPage } from '@/pages/FriendsActivityPage';
 import { GameDetailPage } from '@/pages/GameDetailPage';
 import { HomePage } from '@/pages/HomePage';
 import { LibraryDiscoverPage } from '@/pages/LibraryDiscoverPage';
+import { MyStatisticsPage } from '@/pages/MyStatisticsPage';
+import { MyUniversePage } from '@/pages/MyUniversePage';
 import { ProfilePage } from '@/pages/ProfilePage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { useAuthStore } from '@/stores/authStore';
@@ -34,6 +38,13 @@ export function AppRoutes() {
         <Route path="community" element={<CommunityPage />} />
         <Route path="developers/:slug" element={<CommunityPage />} />
         <Route path="u/:username" element={<ProfilePage />} />
+
+        {/* Gaming Ecosystem Routes */}
+        <Route path="universe" element={<MyUniversePage />} />
+        <Route path="statistics" element={<MyStatisticsPage />} />
+        <Route path="discoveries" element={<DiscoveriesPage />} />
+        <Route path="collection" element={<MyCollectionPage />} />
+        <Route path="friends" element={<FriendsActivityPage />} />
 
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />

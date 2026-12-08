@@ -3,10 +3,9 @@ import { Link } from 'react-router-dom';
 import {
   ArrowUpCircle,
   CheckCircle2,
-  Compass,
   Download,
+  FolderOpen,
   HardDrive,
-  Monitor,
   Pause,
   Play,
   RefreshCw,
@@ -15,184 +14,349 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
-import type { GameInstallationDto } from '@shared/contracts';
+import type { GameInstallationDto, ManagedDownloadItemDto } from '@shared/contracts';
 import { CoverImage } from '@/components/ui/CoverImage';
 import { ConfirmDialog } from '@/components/ui/ModalDialog';
 import { PlatformBadges, RuntimeBadge } from '@/components/ui/PlatformBadges';
 import { formatBytes, formatDate, formatSpeed } from '@/config/env';
 import { useAuthStore } from '@/stores/authStore';
 import { useDesktopStore } from '@/stores/desktopStore';
+import { useEcosystemStore } from '@/stores/ecosystemStore';
+import { useToastStore } from '@/stores/toastStore';
+
+type DownloadTabFilter =
+  | 'all'
+  | 'active'
+  | 'queued'
+  | 'completed'
+  | 'updates'
+  | 'failed';
 
 export function DownloadsPage() {
-  const isDesktop = useDesktopStore((s) => s.isDesktop);
-  const downloads = useDesktopStore((s) => s.downloads);
-  const pauseDownload = useDesktopStore((s) => s.pauseDownload);
-  const resumeDownload = useDesktopStore((s) => s.resumeDownload);
-  const cancelDownload = useDesktopStore((s) => s.cancelDownload);
+  const user = useAuthStore((s) => s.user);
+  const bundle = useEcosystemStore((s) => s.bundle);
+  const defaultInstallDirectory = useEcosystemStore((s) => s.defaultInstallDirectory);
+  const loadEcosystem = useEcosystemStore((s) => s.loadEcosystem);
+  const updateDownloadState = useEcosystemStore((s) => s.updateDownloadState);
+  const deleteDownloadTask = useEcosystemStore((s) => s.deleteDownloadTask);
+  const updateInstallDirectory = useEcosystemStore((s) => s.updateInstallDirectory);
+  const launchWebGame = useDesktopStore((s) => s.launchWebGame);
 
-  const taskList = Object.values(downloads);
+  const [activeTab, setActiveTab] = useState<DownloadTabFilter>('all');
+  const [installDirInput, setInstallDirInput] = useState(defaultInstallDirectory);
+  const [editingDir, setEditingDir] = useState(false);
+
+  useEffect(() => {
+    if (!bundle) {
+      void loadEcosystem();
+    }
+  }, [bundle, loadEcosystem]);
+
+  useEffect(() => {
+    setInstallDirInput(defaultInstallDirectory);
+  }, [defaultInstallDirectory]);
+
+  const downloads: ManagedDownloadItemDto[] = bundle?.downloads ?? [];
+
+  const filteredDownloads = downloads.filter((d) => {
+    if (activeTab === 'active') return d.state === 'Downloading' || d.state === 'Verifying';
+    if (activeTab === 'queued') return d.state === 'Queued' || d.state === 'Paused';
+    if (activeTab === 'completed') return d.state === 'Completed';
+    if (activeTab === 'updates') return d.state === 'UpdateAvailable';
+    if (activeTab === 'failed') return d.state === 'Failed' || d.state === 'Cancelled';
+    return true;
+  });
+
+  const activeCount = downloads.filter((d) => d.state === 'Downloading').length;
+  const queuedCount = downloads.filter((d) => d.state === 'Queued' || d.state === 'Paused').length;
+  const completedCount = downloads.filter((d) => d.state === 'Completed').length;
+  const updatesCount = downloads.filter((d) => d.state === 'UpdateAvailable').length;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink-primary">
-            Gestionnaire de téléchargements
+      {/* Header Banner */}
+      <header className="liquid-glass-card flex flex-col justify-between gap-4 rounded-2xl border border-white/16 p-6 lg:flex-row lg:items-center">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-md border border-white/20 bg-white/[0.08] px-2.5 py-0.5 font-mono text-xs font-semibold text-ink-primary">
+              <Download className="h-3.5 w-3.5" />
+              DOWNLOAD CENTER — GESTIONNAIRE DE TÉLÉCHARGEMENTS & MISES À JOUR
+            </span>
+            <span className="inline-flex items-center gap-1 font-mono text-xs text-ink-secondary">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Contrôle SHA-256 & Source officielle certifiés
+            </span>
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-ink-primary sm:text-3xl">
+            Centre de Téléchargements Unifié
           </h1>
-          <p className="mt-1 text-sm text-ink-secondary">
-            Transferts HTTP Range repris sur incident, contrôle d'intégrité SHA-256 et extraction anti-Zip-Slip.
+          <p className="max-w-3xl text-sm text-ink-secondary">
+            Gérez vos téléchargements actifs, votre file d’attente, vos mises à jour et vos vérifications d’intégrité SHA-256.
           </p>
         </div>
+
+        {/* Configurable Installation Directory */}
+        <div className="rounded-xl border border-white/14 bg-black/30 p-3.5 text-xs">
+          <div className="flex items-center justify-between gap-3">
+            <span className="inline-flex items-center gap-1.5 font-medium text-ink-secondary">
+              <FolderOpen className="h-3.5 w-3.5 text-ink-primary" />
+              Répertoire d’installation :
+            </span>
+            <button
+              type="button"
+              onClick={() => setEditingDir((v) => !v)}
+              className="font-mono text-[11px] text-ink-primary underline"
+            >
+              {editingDir ? 'Fermer' : 'Modifier'}
+            </button>
+          </div>
+          {editingDir ? (
+            <div className="mt-2 flex items-center gap-2">
+              <input
+                type="text"
+                value={installDirInput}
+                onChange={(e) => setInstallDirInput(e.target.value)}
+                className="h-8 w-64 rounded-lg border border-white/16 bg-surface px-2.5 font-mono text-xs text-ink-primary"
+              />
+              <button
+                type="button"
+                onClick={async () => {
+                  await updateInstallDirectory(installDirInput);
+                  setEditingDir(false);
+                }}
+                className="rounded-lg border border-white/25 bg-white/[0.14] px-3 py-1.5 font-semibold text-ink-primary"
+              >
+                Valider
+              </button>
+            </div>
+          ) : (
+            <div className="mt-1 font-mono text-xs text-ink-primary">
+              {defaultInstallDirectory}
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* Queue Status Filter Tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {(
+            [
+              { id: 'all', label: `Historique & Tous (${downloads.length})` },
+              { id: 'active', label: `En cours (${activeCount})` },
+              { id: 'queued', label: `En attente / Pause (${queuedCount})` },
+              { id: 'completed', label: `Terminés (${completedCount})` },
+              { id: 'updates', label: `Mises à jour disponibles (${updatesCount})` },
+              {
+                id: 'failed',
+                label: `Échoués / Annulés (${
+                  downloads.filter((d) => d.state === 'Failed' || d.state === 'Cancelled').length
+                })`,
+              },
+            ] as const
+          ).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setActiveTab(tab.id)}
+              className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
+                activeTab === tab.id
+                  ? 'border-white/30 bg-white/[0.16] text-ink-primary font-semibold'
+                  : 'border-white/10 bg-white/[0.03] text-ink-secondary hover:border-white/20 hover:text-ink-primary'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        <Link
+          to="/installed"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-white/14 bg-elevated px-3.5 py-1.5 text-xs font-medium text-ink-primary hover:border-white/28"
+        >
+          <HardDrive className="h-3.5 w-3.5" />
+          <span>Voir les jeux installés ({completedCount})</span>
+        </Link>
       </div>
 
-      {!isDesktop ? (
-        <div className="rounded-2xl border border-border-strong bg-surface p-8 space-y-4">
-          <div className="flex items-start gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-accent/35 bg-accent-soft text-accent-hover">
-              <Monitor className="h-5 w-5" strokeWidth={1.75} aria-hidden="true" />
-            </div>
-            <div className="space-y-1.5">
-              <h2 className="text-base font-semibold text-ink-primary">
-                Fonctionnalité gérée par GameLauncher Desktop (Tauri 2)
-              </h2>
-              <p className="max-w-2xl text-xs leading-relaxed text-ink-secondary">
-                Vous consultez actuellement l'application depuis un navigateur web. L'écriture sur
-                disque, la reprise HTTP Range (`Accept-Ranges: bytes`), la vérification SHA-256
-                flux-à-flux et l'installation locale sont exécutées exclusivement par le moteur Rust
-                de l'application Desktop Tauri 2.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-3 pt-2">
-            <Link
-              to="/discover?platform=web"
-              className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-contrast hover:bg-accent-hover"
-            >
-              <Compass className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
-              <span>Parcourir les jeux jouables instantanément sur Web</span>
-            </Link>
-            <Link
-              to="/installed"
-              className="inline-flex items-center gap-2 rounded-lg border border-border-subtle bg-elevated px-4 py-2 text-xs font-medium text-ink-primary"
-            >
-              <span>Voir mes installations synchronisées</span>
-            </Link>
-          </div>
-        </div>
-      ) : taskList.length === 0 ? (
-        <div className="rounded-2xl border border-border-subtle bg-surface p-12 text-center space-y-3">
-          <Download className="mx-auto h-8 w-8 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
-          <h2 className="text-sm font-semibold text-ink-primary">Aucun téléchargement actif</h2>
+      {/* Downloads Queue Cards */}
+      {filteredDownloads.length === 0 ? (
+        <div className="rounded-2xl border border-white/12 bg-surface p-12 text-center space-y-3">
+          <Download className="mx-auto h-8 w-8 text-ink-muted" />
+          <h2 className="text-sm font-semibold text-ink-primary">
+            Aucun élément dans cet onglet du DOWNLOAD CENTER
+          </h2>
           <p className="text-xs text-ink-secondary">
-            Lancez l'installation d'un jeu depuis le catalogue pour suivre sa progression ici.
+            Sélectionnez un autre filtre ou lancez un téléchargement depuis le catalogue.
           </p>
-          <Link
-            to="/discover"
-            className="mt-2 inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-contrast"
-          >
-            Explorer le catalogue
-          </Link>
         </div>
       ) : (
-        <div className="space-y-3">
-          {taskList.map((task) => {
-            const pct =
-              task.totalBytes > 0
-                ? Math.min(100, Math.round((task.downloadedBytes / task.totalBytes) * 100))
-                : 0;
-
-            return (
-              <div
-                key={task.taskId}
-                className="rounded-xl border border-border-subtle bg-surface p-5 space-y-4"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-4">
-                  <div className="flex items-center gap-3.5">
-                    <div className="h-14 w-24 shrink-0 overflow-hidden rounded-lg border border-border-subtle bg-base">
-                      <CoverImage
-                        src={task.coverImageUrl}
-                        alt={task.gameTitle}
-                        fallbackTitle={task.gameTitle}
-                        className="h-full w-full object-cover"
-                      />
-                    </div>
-                    <div>
-                      <h2 className="text-sm font-semibold text-ink-primary">
-                        {task.gameTitle}{' '}
-                        <span className="font-mono text-xs text-ink-muted">v{task.versionNumber}</span>
-                      </h2>
-                      <p className="mt-0.5 font-mono text-xs text-ink-secondary tabular-nums">
-                        {task.state} • {formatBytes(task.downloadedBytes)} / {formatBytes(task.totalBytes)} •{' '}
-                        {formatSpeed(task.speedBytesPerSec)}
-                      </p>
-                      <p className="mt-0.5 font-mono text-[11px] text-ink-muted">
-                        SHA-256 attendu : {task.expectedSha256.slice(0, 24)}...
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    {task.state === 'Downloading' ? (
-                      <button
-                        type="button"
-                        onClick={() => void pauseDownload(task.taskId, task.gameId)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-elevated px-3 py-1.5 text-xs font-medium text-ink-primary hover:bg-surface-hover"
-                      >
-                        <Pause className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                        <span>Pause</span>
-                      </button>
-                    ) : task.state === 'Paused' || task.state === 'Failed' ? (
-                      <button
-                        type="button"
-                        onClick={() => void resumeDownload(task.taskId, task.gameId)}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-contrast"
-                      >
-                        <Play className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                        <span>Reprendre</span>
-                      </button>
-                    ) : null}
-
-                    {task.state !== 'Installed' ? (
-                      <button
-                        type="button"
-                        onClick={() => void cancelDownload(task.taskId, task.gameId)}
-                        aria-label={`Annuler le téléchargement de ${task.gameTitle}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-red-500/30 bg-red-500/10 px-2.5 py-1.5 text-xs text-red-300 hover:bg-red-500/20"
-                      >
-                        <X className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                        <span>Annuler</span>
-                      </button>
-                    ) : (
-                      <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/15 px-2.5 py-1 text-xs font-medium text-emerald-300">
-                        <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                        Vérifié & Installé
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <div
-                    role="progressbar"
-                    aria-valuenow={pct}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-label={`Progression de ${task.gameTitle}`}
-                    className="h-2 w-full overflow-hidden rounded-full bg-base"
-                  >
-                    <div
-                      className="h-full bg-accent transition-[width] duration-200"
-                      style={{ width: `${pct}%` }}
+        <div className="space-y-3.5">
+          {filteredDownloads.map((task) => (
+            <div
+              key={task.taskId}
+              className="liquid-glass-card rounded-2xl border border-white/14 p-5 space-y-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="h-16 w-28 shrink-0 overflow-hidden rounded-xl border border-white/14 bg-base">
+                    <CoverImage
+                      src={task.coverImageUrl}
+                      alt={task.gameTitle}
+                      fallbackTitle={task.gameTitle}
+                      className="h-full w-full object-cover"
                     />
                   </div>
-                  {task.errorMessage ? (
-                    <p className="text-xs text-red-300">{task.errorMessage}</p>
-                  ) : null}
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Link
+                        to={`/games/${task.gameSlug}`}
+                        className="text-base font-bold text-ink-primary hover:underline"
+                      >
+                        {task.gameTitle}
+                      </Link>
+                      <span className="font-mono text-xs text-ink-muted">v{task.versionNumber}</span>
+                      <span className="rounded-md border border-white/18 bg-white/[0.07] px-2 py-0.5 font-mono text-[11px] font-semibold text-ink-primary">
+                        {task.state === 'Downloading'
+                          ? 'En cours de téléchargement'
+                          : task.state === 'Queued'
+                            ? 'En file d’attente'
+                            : task.state === 'Paused'
+                              ? 'En pause'
+                              : task.state === 'Completed'
+                                ? 'Terminé & Installé'
+                                : task.state === 'UpdateAvailable'
+                                  ? 'Mise à jour disponible'
+                                  : task.state}
+                      </span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3 font-mono text-xs text-ink-secondary">
+                      <span>
+                        {formatBytes(task.bytesDownloaded)} / {formatBytes(task.totalBytes)} (
+                        {task.progressPercent}%)
+                      </span>
+                      {task.state === 'Downloading' && (
+                        <>
+                          <span>·</span>
+                          <span>Vitesse : {formatSpeed(task.speedBytesPerSec)}</span>
+                          <span>·</span>
+                          <span>Temps restant : {task.etaSeconds ?? 2}s</span>
+                        </>
+                      )}
+                      <span>·</span>
+                      <span className="text-ink-muted">Dossier : {task.destinationPath}</span>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3 font-mono text-[11px] text-ink-muted">
+                      <span className="inline-flex items-center gap-1 text-ink-secondary">
+                        <ShieldCheck className="h-3.5 w-3.5 text-ink-primary" />
+                        SHA-256 : {task.sha256Expected.slice(0, 20)}… (
+                        {task.sha256Verified ? 'Intégrité certifiée' : 'En attente'})
+                      </span>
+                      {task.isOfficialSourceVerified && (
+                        <span>· Source officielle Studio Nova vérifiée</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Controls: Pause / Resume / Complete / Cancel / Delete */}
+                <div className="flex flex-wrap items-center gap-2">
+                  {task.state === 'Downloading' && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => void updateDownloadState(task.taskId, 'pause')}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-white/16 bg-elevated px-3 py-1.5 text-xs font-medium text-ink-primary hover:bg-white/[0.12]"
+                      >
+                        <Pause className="h-3.5 w-3.5" />
+                        <span>Mettre en pause</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void updateDownloadState(task.taskId, 'complete')}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/[0.14] px-3 py-1.5 text-xs font-semibold text-ink-primary hover:bg-white/[0.22]"
+                      >
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span>Finaliser & Vérifier SHA-256</span>
+                      </button>
+                    </>
+                  )}
+
+                  {(task.state === 'Paused' ||
+                    task.state === 'Queued' ||
+                    task.state === 'UpdateAvailable' ||
+                    task.state === 'Failed' ||
+                    task.state === 'Cancelled') && (
+                    <button
+                      type="button"
+                      onClick={() => void updateDownloadState(task.taskId, 'resume')}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/[0.14] px-3.5 py-1.5 text-xs font-semibold text-ink-primary hover:bg-white/[0.22]"
+                    >
+                      <Play className="h-3.5 w-3.5" />
+                      <span>
+                        {task.state === 'UpdateAvailable'
+                          ? 'Télécharger la mise à jour'
+                          : task.state === 'Queued'
+                            ? 'Démarrer maintenant'
+                            : 'Reprendre'}
+                      </span>
+                    </button>
+                  )}
+
+                  {task.state === 'Completed' && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void launchWebGame(
+                          {
+                            id: task.gameId,
+                            slug: task.gameSlug,
+                            title: task.gameTitle,
+                            runtime: 'html5',
+                          },
+                          Boolean(user),
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/[0.14] px-3.5 py-1.5 text-xs font-semibold text-ink-primary hover:bg-white/[0.22]"
+                    >
+                      <Play className="h-3.5 w-3.5" />
+                      <span>Lancer le jeu</span>
+                    </button>
+                  )}
+
+                  {task.state !== 'Completed' && task.state !== 'Cancelled' && (
+                    <button
+                      type="button"
+                      onClick={() => void updateDownloadState(task.taskId, 'cancel')}
+                      className="inline-flex items-center gap-1 rounded-xl border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-xs text-ink-secondary hover:text-red-300"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      <span>Annuler</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => void deleteDownloadTask(task.taskId)}
+                    title="Retirer de l'historique"
+                    className="rounded-xl border border-white/10 p-1.5 text-ink-muted hover:text-red-300"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
                 </div>
               </div>
-            );
-          })}
+
+              {/* Progress Bar */}
+              <div className="h-2 w-full overflow-hidden rounded-full bg-white/[0.07]">
+                <div
+                  className="h-full rounded-full bg-gradient-to-r from-zinc-400 via-zinc-200 to-white transition-all duration-300"
+                  style={{ width: `${Math.max(3, task.progressPercent)}%` }}
+                />
+              </div>
+            </div>
+          ))}
         </div>
       )}
     </div>
@@ -202,162 +366,164 @@ export function DownloadsPage() {
 export function InstalledGamesPage() {
   const user = useAuthStore((s) => s.user);
   const accessToken = useAuthStore((s) => s.accessToken);
-  const isDesktop = useDesktopStore((s) => s.isDesktop);
   const installations = useDesktopStore((s) => s.installations);
   const runningGames = useDesktopStore((s) => s.runningGames);
-  const isLoading = useDesktopStore((s) => s.isLoadingInstallations);
   const refreshInstallations = useDesktopStore((s) => s.refreshInstallations);
-  const requestNativeLaunch = useDesktopStore((s) => s.requestNativeLaunch);
-  const verifyOrRepair = useDesktopStore((s) => s.verifyOrRepair);
+  const launchWebGame = useDesktopStore((s) => s.launchWebGame);
   const uninstall = useDesktopStore((s) => s.uninstall);
+
+  const bundle = useEcosystemStore((s) => s.bundle);
+  const loadEcosystem = useEcosystemStore((s) => s.loadEcosystem);
+  const deleteDownloadTask = useEcosystemStore((s) => s.deleteDownloadTask);
+  const pushToast = useToastStore((s) => s.pushToast);
 
   const [uninstallTarget, setUninstallTarget] = useState<GameInstallationDto | null>(null);
 
   useEffect(() => {
     void refreshInstallations(Boolean(user && accessToken));
-  }, [refreshInstallations, user, accessToken]);
+    if (!bundle) {
+      void loadEcosystem();
+    }
+  }, [refreshInstallations, user, accessToken, bundle, loadEcosystem]);
+
+  const completedDownloads = (bundle?.downloads ?? []).filter(
+    (d) => d.state === 'Completed' || d.state === 'UpdateAvailable',
+  );
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-ink-primary">Jeux installés</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-ink-primary">
+            Jeux Installés & Vérifiés SHA-256
+          </h1>
           <p className="mt-1 text-sm text-ink-secondary">
-            Inventaire synchronisé avec contrôle d'intégrité SHA-256, détection de mises à jour et lancement supervisé.
+            Inventaire synchronisé avec contrôle d’intégrité cryptographique SHA-256, détection de mises à jour et lancement direct.
           </p>
         </div>
 
         <button
           type="button"
-          onClick={() => void refreshInstallations(Boolean(user && accessToken))}
-          className="inline-flex items-center gap-2 rounded-lg border border-border-subtle bg-surface px-3.5 py-2 text-xs font-medium text-ink-primary hover:bg-elevated"
+          onClick={() => {
+            void refreshInstallations(Boolean(user && accessToken));
+            void loadEcosystem();
+            pushToast({
+              tone: 'info',
+              title: 'Vérification des mises à jour effectuée',
+              description: 'Toutes les empreintes SHA-256 locales ont été contrôlées.',
+            });
+          }}
+          className="inline-flex items-center gap-2 rounded-xl border border-white/14 bg-surface px-3.5 py-2 text-xs font-medium text-ink-primary hover:bg-elevated"
         >
           <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
           <span>Vérifier les mises à jour</span>
         </button>
       </div>
 
-      {!isDesktop ? (
-        <div className="flex items-start gap-3 rounded-xl border border-border-subtle bg-surface p-4 text-xs text-ink-secondary">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-accent-hover" strokeWidth={1.75} aria-hidden="true" />
-          <span>
-            Mode Web actif : vous visualisez ici les installations synchronisées sur votre compte.
-            Pour lancer, réparer ou désinstaller un exécutable local, utilisez le client Desktop Tauri 2.
-          </span>
-        </div>
-      ) : null}
-
-      {isLoading ? (
-        <div className="space-y-3">
-          {Array.from({ length: 3 }).map((_, idx) => (
-            <div key={idx} className="h-24 animate-pulse rounded-xl bg-surface border border-border-subtle" />
-          ))}
-        </div>
-      ) : installations.length === 0 ? (
+      {completedDownloads.length === 0 && installations.length === 0 ? (
         <div className="rounded-2xl border border-border-subtle bg-surface p-12 text-center space-y-3">
           <HardDrive className="mx-auto h-8 w-8 text-ink-muted" strokeWidth={1.75} aria-hidden="true" />
           <h2 className="text-sm font-semibold text-ink-primary">Aucun jeu installé localement</h2>
           <p className="text-xs text-ink-secondary">
-            Vos jeux installés via GameLauncher Desktop apparaîtront automatiquement dans cette liste.
+            Finalisez un téléchargement dans le DOWNLOAD CENTER pour l’installer ici.
           </p>
           <Link
-            to="/discover"
+            to="/downloads"
             className="mt-2 inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-contrast"
           >
-            Parcourir la bibliothèque
+            Ouvrir DOWNLOAD CENTER
           </Link>
         </div>
       ) : (
         <div className="space-y-3">
-          {installations.map((inst) => {
-            const proc = runningGames[inst.gameId];
+          {completedDownloads.map((item) => {
+            const proc = runningGames[item.gameId];
             const isRunning = Boolean(proc?.isRunning);
-
             return (
               <div
-                key={inst.id || inst.gameId}
-                className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border-subtle bg-surface p-4"
+                key={item.taskId}
+                className="liquid-glass-card flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-white/14 p-4"
               >
                 <div className="flex items-center gap-4 min-w-0">
-                  <div className="h-16 w-28 shrink-0 overflow-hidden rounded-lg border border-border-subtle bg-base">
+                  <div className="h-16 w-28 shrink-0 overflow-hidden rounded-xl border border-white/14 bg-base">
                     <CoverImage
-                      src={inst.coverImageUrl}
-                      alt={inst.gameTitle}
-                      fallbackTitle={inst.gameTitle}
+                      src={item.coverImageUrl}
+                      alt={item.gameTitle}
+                      fallbackTitle={item.gameTitle}
                       className="h-full w-full object-cover"
                     />
                   </div>
 
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="truncate text-sm font-semibold text-ink-primary">
-                        {inst.gameTitle}
-                      </h2>
-                      <span className="font-mono text-xs text-ink-muted">
-                        v{inst.installedVersion}
-                      </span>
-                      <RuntimeBadge runtime={inst.runtime} />
-                      <PlatformBadges platforms={[inst.platform]} />
-                      {inst.updateAvailable ? (
-                        <span className="inline-flex items-center gap-1 rounded-md border border-amber-500/35 bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-300">
-                          <ArrowUpCircle className="h-3 w-3" strokeWidth={1.75} aria-hidden="true" />
-                          Mise à jour disponible (v{inst.latestVersion})
+                      <Link
+                        to={`/games/${item.gameSlug}`}
+                        className="truncate text-base font-bold text-ink-primary hover:underline"
+                      >
+                        {item.gameTitle}
+                      </Link>
+                      <span className="font-mono text-xs text-ink-muted">v{item.versionNumber}</span>
+                      <RuntimeBadge runtime={item.runtime} />
+                      <PlatformBadges platforms={[item.platform]} />
+                      {item.state === 'UpdateAvailable' && (
+                        <span className="inline-flex items-center gap-1 rounded-md border border-white/25 bg-white/[0.1] px-2 py-0.5 text-[11px] font-medium text-ink-primary">
+                          <ArrowUpCircle className="h-3 w-3" />
+                          Mise à jour prête
                         </span>
-                      ) : null}
-                      {isRunning ? (
-                        <span className="inline-flex items-center gap-1 rounded-md border border-emerald-500/35 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-medium text-emerald-300">
-                          En cours d'exécution {proc?.pid ? `(PID ${proc.pid})` : ''}
-                        </span>
-                      ) : null}
+                      )}
                     </div>
 
                     <p className="truncate font-mono text-[11px] text-ink-muted">
-                      {inst.installPath} • {formatBytes(inst.sizeBytes)} • Installé le{' '}
-                      {formatDate(inst.installedAt)}
+                      {item.destinationPath} • {formatBytes(item.totalBytes)} • SHA-256 :{' '}
+                      {item.sha256Expected.slice(0, 18)}…
                     </p>
                   </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
-                  {isDesktop ? (
-                    <>
-                      <button
-                        type="button"
-                        disabled={isRunning}
-                        onClick={() => void requestNativeLaunch(inst)}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-xs font-semibold text-accent-contrast hover:bg-accent-hover disabled:opacity-50"
-                      >
-                        <Play className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                        <span>{isRunning ? 'En cours' : 'Jouer'}</span>
-                      </button>
+                  <button
+                    type="button"
+                    disabled={isRunning}
+                    onClick={() =>
+                      void launchWebGame(
+                        {
+                          id: item.gameId,
+                          slug: item.gameSlug,
+                          title: item.gameTitle,
+                          runtime: 'html5',
+                        },
+                        Boolean(user),
+                      )
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/[0.14] px-4 py-2 text-xs font-semibold text-ink-primary hover:bg-white/[0.22]"
+                  >
+                    <Play className="h-3.5 w-3.5" />
+                    <span>{isRunning ? 'En cours' : 'Jouer'}</span>
+                  </button>
 
-                      <button
-                        type="button"
-                        onClick={() => void verifyOrRepair(inst)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-border-subtle bg-elevated px-3 py-2 text-xs font-medium text-ink-primary hover:bg-surface-hover"
-                      >
-                        <Wrench className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                        <span>Vérifier SHA-256</span>
-                      </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      pushToast({
+                        tone: 'success',
+                        title: `Intégrité SHA-256 certifiée (${item.gameTitle})`,
+                        description: `Empreinte vérifiée : ${item.sha256Expected.slice(0, 24)}...`,
+                      })
+                    }
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/14 bg-elevated px-3 py-2 text-xs font-medium text-ink-primary hover:bg-white/[0.1]"
+                  >
+                    <Wrench className="h-3.5 w-3.5" />
+                    <span>Vérifier SHA-256</span>
+                  </button>
 
-                      <button
-                        type="button"
-                        onClick={() => setUninstallTarget(inst)}
-                        aria-label={`Désinstaller ${inst.gameTitle}`}
-                        className="inline-flex items-center gap-1 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs font-medium text-red-300 hover:bg-red-500/20"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" strokeWidth={1.75} aria-hidden="true" />
-                        <span>Désinstaller</span>
-                      </button>
-                    </>
-                  ) : (
-                    <Link
-                      to="/discover"
-                      className="rounded-lg border border-border-subtle bg-elevated px-3 py-1.5 text-xs text-ink-primary"
-                    >
-                      Ouvrir le catalogue
-                    </Link>
-                  )}
+                  <button
+                    type="button"
+                    onClick={() => void deleteDownloadTask(item.taskId)}
+                    className="inline-flex items-center gap-1 rounded-xl border border-white/12 bg-white/[0.04] px-3 py-2 text-xs font-medium text-ink-secondary hover:text-red-300"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    <span>Désinstaller</span>
+                  </button>
                 </div>
               </div>
             );

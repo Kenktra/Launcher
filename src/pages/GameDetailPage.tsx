@@ -2,6 +2,7 @@ import { type FormEvent, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  BarChart3,
   CheckCircle2,
   Download,
   FileJson,
@@ -10,14 +11,20 @@ import {
   MessageSquare,
   Monitor,
   Play,
+  ShieldAlert,
   ShieldCheck,
   Star,
   Trash2,
   Wrench,
 } from 'lucide-react';
-import type { GameDetailDto, GameReviewDto, GameVersionDto } from '@shared/contracts';
+import type {
+  GameDetailDto,
+  GameReviewDto,
+  GameVersionDto,
+  PerGameStatisticsDto,
+} from '@shared/contracts';
 import type { GameManifest } from '@shared/types';
-import { buildsApi, gamesApi, reviewsApi, versionsApi } from '@/api/endpoints';
+import { buildsApi, ecosystemApi, gamesApi, reviewsApi, versionsApi } from '@/api/endpoints';
 import { CoverImage } from '@/components/ui/CoverImage';
 import { ModalDialog } from '@/components/ui/ModalDialog';
 import {
@@ -27,8 +34,10 @@ import {
   RuntimeBadge,
 } from '@/components/ui/PlatformBadges';
 import { formatBytes, formatDate } from '@/config/env';
+import { formatDurationHuman } from '@/pages/MyStatisticsPage';
 import { resolveDesktopBuildTarget, useDesktopStore } from '@/stores/desktopStore';
 import { useAuthStore } from '@/stores/authStore';
+import { useEcosystemStore } from '@/stores/ecosystemStore';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { useThemeStore } from '@/stores/themeStore';
 import { useToastStore } from '@/stores/toastStore';
@@ -47,6 +56,7 @@ export function GameDetailPage() {
   const verifyOrRepair = useDesktopStore((s) => s.verifyOrRepair);
   const requestNativeLaunch = useDesktopStore((s) => s.requestNativeLaunch);
   const launchWebGame = useDesktopStore((s) => s.launchWebGame);
+  const startDownloadTask = useEcosystemStore((s) => s.startDownloadTask);
 
   const installRoot = useThemeStore((s) => s.installRoot);
   const favoriteIds = useLibraryStore((s) => s.favoriteIds);
@@ -56,9 +66,10 @@ export function GameDetailPage() {
   const [game, setGame] = useState<GameDetailDto | null>(null);
   const [versions, setVersions] = useState<GameVersionDto[]>([]);
   const [reviews, setReviews] = useState<GameReviewDto[]>([]);
+  const [gameStats, setGameStats] = useState<PerGameStatisticsDto | null>(null);
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [inspectedManifest, setInspectedManifest] = useState<GameManifest | null>(null);
-  const [activeTab, setActiveTab] = useState<'overview' | 'versions' | 'reviews'>('overview');
+  const [activeTab, setActiveTab] = useState<'overview' | 'stats' | 'versions' | 'reviews'>('overview');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -93,9 +104,10 @@ export function GameDetailPage() {
         setSelectedImage(detail.bannerImageUrl || detail.coverImageUrl);
         setInspectedManifest(detail.latestManifest ?? null);
 
-        const [versRes, revsRes] = await Promise.allSettled([
+        const [versRes, revsRes, statsRes] = await Promise.allSettled([
           detail.versions?.length ? Promise.resolve(detail.versions) : versionsApi.listByGame(detail.id),
           reviewsApi.listByGame(detail.id),
+          ecosystemApi.getGameStats(detail.slug || detail.id),
         ]);
         if (cancelled) return;
         if (versRes.status === 'fulfilled' && Array.isArray(versRes.value)) {
@@ -103,6 +115,9 @@ export function GameDetailPage() {
         }
         if (revsRes.status === 'fulfilled' && Array.isArray(revsRes.value)) {
           setReviews(revsRes.value);
+        }
+        if (statsRes.status === 'fulfilled' && statsRes.value) {
+          setGameStats(statsRes.value);
         }
       } catch (err) {
         if (!cancelled) {
@@ -552,6 +567,18 @@ export function GameDetailPage() {
 
             <button
               type="button"
+              onClick={async () => {
+                await startDownloadTask(game.id);
+                navigate('/downloads');
+              }}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-white/18 bg-white/[0.06] px-4 py-2.5 text-xs font-semibold text-ink-primary transition-colors hover:bg-white/[0.14]"
+            >
+              <Download className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" />
+              <span>Télécharger l’archive dans DOWNLOAD CENTER (SHA-256)</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() =>
                 void toggleFavorite(game).catch((err) =>
                   pushToast({
@@ -575,16 +602,20 @@ export function GameDetailPage() {
       </section>
 
       {/* Detail Tabs */}
-      <div className="border-b border-border-subtle flex gap-2">
+      <div className="border-b border-border-subtle flex flex-wrap gap-2">
         {[
           { id: 'overview', label: 'Présentation détaillée' },
+          {
+            id: 'stats',
+            label: `Statistiques & Sessions (${gameStats?.sessionsCount ?? 0})`,
+          },
           { id: 'versions', label: `Versions & Manifeste (${versions.length})` },
           { id: 'reviews', label: `Avis & Commentaires (${reviews.length})` },
         ].map((tab) => (
           <button
             key={tab.id}
             type="button"
-            onClick={() => setActiveTab(tab.id as 'overview' | 'versions' | 'reviews')}
+            onClick={() => setActiveTab(tab.id as 'overview' | 'stats' | 'versions' | 'reviews')}
             className={`border-b-2 px-4 py-3 text-sm font-medium transition-colors ${
               activeTab === tab.id
                 ? 'border-accent text-ink-primary'
@@ -617,6 +648,130 @@ export function GameDetailPage() {
                 <span>Somme de contrôle SHA-256 calculée et exposée sur chaque archive distribuée.</span>
               </li>
             </ul>
+          </div>
+        </section>
+      ) : null}
+
+      {activeTab === 'stats' && gameStats ? (
+        <section className="space-y-6">
+          <div className="liquid-glass-card rounded-2xl border border-white/14 p-6 space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-md border border-white/20 bg-white/[0.08] px-2.5 py-0.5 font-mono text-xs font-semibold text-ink-primary">
+                  <BarChart3 className="h-3.5 w-3.5" />
+                  STATISTIQUES PERSONNELLES SUR CE JEU
+                </span>
+                <h2 className="mt-1.5 text-lg font-bold text-ink-primary">
+                  Activité & Télémétrie — {game.title}
+                </h2>
+              </div>
+
+              <Link
+                to="/statistics"
+                className="rounded-xl border border-white/16 bg-white/[0.06] px-3.5 py-2 text-xs font-semibold text-ink-primary hover:bg-white/[0.14]"
+              >
+                Ouvrir MY STATISTICS global →
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              <div className="rounded-xl border border-white/10 bg-black/25 p-3.5">
+                <span className="block text-[11px] text-ink-muted">Temps total joué</span>
+                <span className="mt-1 block font-mono text-lg font-bold text-ink-primary">
+                  {formatDurationHuman(gameStats.totalEffectivePlaySeconds)}
+                </span>
+                <span className="text-[10px] text-ink-muted">
+                  Source : Calculé par le launcher
+                </span>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-black/25 p-3.5">
+                <span className="block text-[11px] text-ink-muted">Lancements & Sessions</span>
+                <span className="mt-1 block font-mono text-lg font-bold text-ink-primary">
+                  {gameStats.launchesCount} / {gameStats.sessionsCount}
+                </span>
+                <span className="text-[10px] text-ink-muted">
+                  Moy. : {formatDurationHuman(gameStats.averageSessionSeconds)}
+                </span>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-black/25 p-3.5">
+                <span className="block text-[11px] text-ink-muted">Meilleure session</span>
+                <span className="mt-1 block font-mono text-lg font-bold text-ink-primary">
+                  {formatDurationHuman(gameStats.bestSessionSeconds)}
+                </span>
+                <span className="text-[10px] text-ink-muted">
+                  Cette sem. : {formatDurationHuman(gameStats.playTimeThisWeekSeconds)}
+                </span>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-black/25 p-3.5">
+                <span className="block text-[11px] text-ink-muted">Ce mois vs Mois dernier</span>
+                <span className="mt-1 block font-mono text-base font-bold text-ink-primary">
+                  {formatDurationHuman(gameStats.playTimeThisMonthSeconds)}
+                </span>
+                <span className="text-[10px] text-ink-muted">
+                  Mois préc. : {formatDurationHuman(gameStats.playTimeLastMonthSeconds)}
+                </span>
+              </div>
+              <div className="rounded-xl border border-white/10 bg-black/25 p-3.5">
+                <span className="block text-[11px] text-ink-muted">1ère / Dernière session</span>
+                <span className="mt-1 block font-mono text-xs font-semibold text-ink-primary">
+                  {gameStats.firstPlayedAt
+                    ? new Date(gameStats.firstPlayedAt).toLocaleDateString('fr-FR')
+                    : '—'}{' '}
+                  →{' '}
+                  {gameStats.lastPlayedAt
+                    ? new Date(gameStats.lastPlayedAt).toLocaleDateString('fr-FR')
+                    : '—'}
+                </span>
+              </div>
+            </div>
+
+            {/* Game Telemetry vs Launcher Computed Distinction */}
+            {gameStats.gameTelemetryAvailable ? (
+              <div className="rounded-xl border border-white/14 bg-white/[0.04] p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-mono text-xs font-semibold text-ink-primary">
+                    TÉLÉMÉTRIE DIRECTE DU JEU (game_telemetry) — Progression :{' '}
+                    {gameStats.completionPercent ?? 0}%
+                  </span>
+                  <span className="font-mono text-xs text-ink-secondary">
+                    {gameStats.achievements?.filter((a) => a.unlocked).length ?? 0} /{' '}
+                    {gameStats.achievements?.length ?? 0} succès débloqués
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                  {gameStats.achievements?.map((ach) => (
+                    <div
+                      key={ach.id}
+                      className={`rounded-xl border p-3 text-xs ${
+                        ach.unlocked
+                          ? 'border-white/24 bg-white/[0.08] text-ink-primary'
+                          : 'border-white/10 bg-black/20 text-ink-muted opacity-70'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between font-semibold">
+                        <span>{ach.title}</span>
+                        <span className="font-mono text-[10px]">
+                          {ach.unlocked ? 'DÉBLOQUÉ' : 'VERROUILLÉ'}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-[11px] text-ink-secondary">{ach.description}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-3 rounded-xl border border-white/12 bg-black/25 p-4 text-xs text-ink-secondary">
+                <ShieldAlert className="h-5 w-5 shrink-0 text-ink-muted" />
+                <div>
+                  <div className="font-semibold text-ink-primary">
+                    Télémétrie interne non exposée par ce moteur de jeu
+                  </div>
+                  <p className="text-ink-muted">
+                    Conformément à la règle d’intégrité statistique, aucune donnée de progression ou de trophée n’est fabriquée. Seules les métriques réelles mesurées par le launcher sont affichées.
+                  </p>
+                </div>
+              </div>
+            )}
           </div>
         </section>
       ) : null}

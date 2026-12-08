@@ -1,0 +1,1235 @@
+# PROJET : TRANSFORMATION DE MON LAUNCHER EN UNE PLATEFORME GAMING COMPLÈTE
+
+## MISSION PRINCIPALE
+
+Tu dois intervenir directement sur mon projet GitHub afin de transformer mon launcher en une plateforme gaming moderne, immersive, personnalisable et évolutive.
+
+Je veux intégrer huit grands systèmes :
+
+1. Statistiques globales et statistiques par jeu.
+2. Suivi automatique du temps de jeu.
+3. MY UNIVERSE : un univers personnel qui évolue selon les statistiques.
+4. Easter Eggs et secrets à découvrir.
+5. Système de niveaux, XP et badges.
+6. Bibliothèque de jeux intelligente.
+7. Gestionnaire de téléchargements.
+8. Activité des amis et environnement 3D évolutif.
+
+Je ne veux pas huit fonctionnalités indépendantes assemblées sans cohérence.
+
+Je veux un véritable écosystème dans lequel chaque fonctionnalité communique avec les autres.
+
+Exemple : lorsqu'un joueur découvre un jeu, lance une partie, termine un jeu ou obtient un succès, ses statistiques sont mises à jour. Ces événements peuvent ensuite influencer son niveau, ses badges et son univers MY UNIVERSE.
+
+**IMPORTANT : commence par analyser intégralement mon projet GitHub avant de modifier quoi que ce soit.**
+
+Tu dois respecter l'architecture, les technologies, les conventions et les systèmes déjà présents.
+
+Ne reconstruis pas le projet à partir de zéro.
+
+---
+
+# PARTIE 1 — AUDIT ET ARCHITECTURE EXISTANTE
+
+Avant tout développement, réalise un audit technique.
+
+Analyse :
+
+- L'architecture frontend.
+- L'architecture backend.
+- Le système de comptes.
+- La base de données.
+- Le système de permissions.
+- Le système de lancement des jeux.
+- Les jeux web et desktop.
+- Le système de stockage.
+- Les API existantes.
+- Le système de téléchargement.
+- Les composants graphiques.
+- Les éventuels systèmes de statistiques déjà présents.
+
+Identifie les fonctionnalités déjà implémentées afin d'éviter de les dupliquer.
+
+### Compatibilité
+
+Mon launcher doit pouvoir accueillir plusieurs types de jeux :
+
+- Jeux web.
+- Jeux HTML5.
+- Jeux JavaScript et TypeScript.
+- Jeux Unity.
+- Jeux Godot.
+- Jeux Unreal Engine.
+- Jeux développés avec d'autres technologies.
+- Applications et jeux desktop.
+
+Le launcher doit rester compatible avec ses différents modes de fonctionnement, notamment sa version web et son application Windows.
+
+Ne suppose pas qu'un jeu possède forcément un système interne de statistiques.
+
+Le launcher doit pouvoir fonctionner indépendamment du moteur utilisé.
+
+### Architecture évolutive
+
+Organise les nouveaux systèmes de manière modulaire.
+
+Chaque fonctionnalité doit être indépendante autant que possible, tout en pouvant communiquer avec les autres grâce à des interfaces et événements bien définis.
+
+Évite de créer un énorme fichier contenant toute la logique.
+
+Centralise les configurations, les paramètres et les règles métier.
+
+Préserve les fonctionnalités existantes.
+
+---
+
+# PARTIE 2 — STATISTIQUES GLOBALES ET PAR JEU
+
+Je veux un véritable système de statistiques personnelles.
+
+Chaque utilisateur doit disposer d'un historique et de statistiques qui lui appartiennent.
+
+## 2.1 Statistiques globales du joueur
+
+Créer une page appelée :
+
+**MY STATISTICS**
+
+Elle doit afficher :
+
+### Statistiques générales
+
+- Nombre total de jeux disponibles.
+- Nombre de jeux possédés ou accessibles.
+- Nombre de jeux lancés.
+- Nombre de jeux réellement joués.
+- Nombre de jeux terminés, si cette information est disponible.
+- Temps total de jeu.
+- Nombre total de sessions.
+- Durée moyenne des sessions.
+- Jeu le plus joué.
+- Jeu préféré.
+- Date de première session.
+- Dernière activité.
+
+### Statistiques temporelles
+
+Permettre de consulter :
+
+- Aujourd'hui.
+- Cette semaine.
+- Ce mois-ci.
+- Cette année.
+- Depuis la création du compte.
+- Une période personnalisée.
+
+### Graphiques
+
+Créer des graphiques interactifs :
+
+- Temps de jeu par jour.
+- Temps de jeu par semaine.
+- Temps de jeu par mois.
+- Répartition du temps entre les jeux.
+- Évolution de l'activité.
+- Nombre de sessions.
+- Jeux les plus utilisés.
+
+Les graphiques doivent être élégants et faciles à comprendre.
+
+Ne surcharge pas l'interface.
+
+## 2.2 Statistiques individuelles de chaque jeu
+
+Chaque jeu doit avoir sa propre page de statistiques.
+
+Afficher :
+
+- Nombre de lancements.
+- Temps total joué.
+- Nombre de sessions.
+- Durée moyenne d'une session.
+- Durée de la meilleure session.
+- Première utilisation.
+- Dernière utilisation.
+- Temps joué cette semaine.
+- Temps joué ce mois-ci.
+- Progression dans le jeu si disponible.
+- Succès obtenus si disponibles.
+- Historique des sessions.
+
+Prévoir une section permettant de comparer les périodes de jeu.
+
+Exemple : comparer le temps passé sur un jeu ce mois-ci par rapport au mois précédent.
+
+## 2.3 Différencier les données
+
+Il faut absolument distinguer :
+
+- Les statistiques calculées par le launcher.
+- Les statistiques fournies directement par le jeu.
+- Les statistiques provenant éventuellement d'une intégration externe.
+
+Ne fabrique jamais de statistiques indisponibles.
+
+Si une information n'est pas accessible, affiche clairement qu'elle n'est pas disponible.
+
+---
+
+# PARTIE 3 — SUIVI AUTOMATIQUE DU TEMPS DE JEU
+
+Je veux que le launcher détecte automatiquement les sessions de jeu.
+
+L'utilisateur ne doit pas avoir à démarrer manuellement un chronomètre.
+
+## 3.1 Jeux desktop
+
+Lorsqu'un utilisateur lance un jeu :
+
+1. Le launcher démarre le jeu.
+2. Il identifie le processus correspondant.
+3. Il crée une session.
+4. Il enregistre l'heure de début.
+5. Il surveille l'activité du processus.
+6. Il détecte la fermeture du jeu.
+7. Il enregistre la fin de session.
+8. Il calcule le temps joué.
+9. Il actualise les statistiques.
+
+La détection doit fonctionner avec les différentes technologies de jeux prises en charge.
+
+Ne repose pas uniquement sur le nom du processus lorsqu'une méthode plus fiable est disponible.
+
+## 3.2 Jeux web
+
+Pour les jeux web :
+
+- Détecter le démarrage d'une session.
+- Identifier le jeu concerné.
+- Suivre la durée d'utilisation.
+- Gérer les changements d'onglet.
+- Gérer les fenêtres fermées.
+- Détecter les interruptions.
+- Éviter les doubles comptages.
+
+Utilise un mécanisme de heartbeat lorsque cela est pertinent.
+
+## 3.3 Gestion des erreurs
+
+Prévoir :
+
+- Fermeture brutale du launcher.
+- Crash du jeu.
+- Déconnexion réseau.
+- Redémarrage de l'ordinateur.
+- Sessions interrompues.
+- Plusieurs instances du même jeu.
+- Récupération des sessions incomplètes.
+
+Les données ne doivent pas être perdues en cas de fermeture imprévue.
+
+## 3.4 Règles de calcul
+
+Distinguer clairement :
+
+- Temps pendant lequel le jeu est ouvert.
+- Temps pendant lequel le jeu est actif.
+- Temps pendant lequel le jeu est en arrière-plan.
+- Temps passé dans le launcher.
+
+Ne compte pas automatiquement tout le temps d'ouverture comme du temps de jeu actif.
+
+Définis une règle cohérente et explique-la à l'utilisateur.
+
+Permets de configurer cette règle si nécessaire.
+
+---
+
+# PARTIE 4 — MY UNIVERSE : L'UNIVERS PERSONNEL DU JOUEUR
+
+C'est la fonctionnalité emblématique que je veux pour mon launcher.
+
+Je veux une page immersive appelée :
+
+# MY UNIVERSE
+
+Chaque utilisateur possède un univers personnel qui évolue automatiquement selon son parcours gaming.
+
+Cet univers doit représenter graphiquement ses statistiques.
+
+Il ne doit pas être une simple page contenant des graphiques ou des cartes.
+
+Je veux un véritable environnement visuel évolutif.
+
+## 4.1 Concept graphique
+
+Imagine un paysage abstrait composé de :
+
+- Vagues fluides.
+- Structures flottantes.
+- Îles.
+- Montagnes abstraites.
+- Cristaux.
+- Portails.
+- Particules.
+- Structures géométriques.
+- Formes organiques.
+- Lumières.
+- Profondeurs.
+- Éléments transparents en Liquid Glass.
+
+L'environnement doit donner l'impression d'un monde personnel que le joueur construit inconsciemment au fil de son utilisation du launcher.
+
+Inspire-toi d'environnements artistiques premium, minimalistes et futuristes.
+
+Évite les univers génériques de jeux vidéo générés automatiquement.
+
+## 4.2 Les statistiques influencent l'univers
+
+Chaque statistique doit avoir une représentation visuelle.
+
+Voici les associations souhaitées :
+
+| Statistique | Représentation |
+|---|---|
+| Jeux différents joués | Structures ou formations |
+| Heures de jeu | Taille et profondeur du monde |
+| Nombre de sessions | Particules et ondulations |
+| Jeux terminés | Portails ouverts |
+| Succès obtenus | Cristaux |
+| Ancienneté | Couches du paysage |
+| Diversité des jeux | Variété des structures |
+| Easter Eggs découverts | Objets secrets visibles |
+
+Les associations peuvent être améliorées si tu trouves des représentations visuelles plus intéressantes.
+
+## 4.3 Évolution progressive
+
+Exemple de progression :
+
+- Débutant : environnement minimaliste.
+- Quelques jeux : premières structures.
+- Plusieurs jeux : apparition de nouvelles zones.
+- Plusieurs dizaines d'heures : augmentation de la profondeur.
+- Plusieurs centaines d'heures : nouvelles formations.
+- Plusieurs succès : apparition de cristaux.
+- Plusieurs jeux terminés : ouverture de portails.
+- Progression importante : apparition d'éléments rares.
+
+Les seuils doivent être configurables.
+
+Évite que l'environnement devienne trop chargé.
+
+Il doit rester beau et lisible à tous les niveaux de progression.
+
+## 4.4 Personnalisation
+
+Permets au joueur de :
+
+- Observer son univers.
+- Zoomer et dézoomer.
+- Faire pivoter la caméra.
+- Explorer les différentes zones.
+- Consulter les statistiques représentées par les éléments.
+- Changer certains paramètres visuels.
+- Choisir son ambiance graphique.
+- Masquer certains éléments.
+- Passer en mode plein écran.
+
+Ajoute une option pour revenir à une vue d'ensemble.
+
+## 4.5 Évolution visuelle en temps réel
+
+Lorsqu'un joueur débloque une nouvelle structure ou un nouvel élément :
+
+- Afficher une animation.
+- Mettre en évidence le nouvel élément.
+- Présenter une notification élégante.
+- Permettre de découvrir son origine.
+
+L'environnement doit se mettre à jour sans nécessiter une reconstruction complète de toutes les données.
+
+---
+
+# PARTIE 5 — EASTER EGGS ET SECRETS
+
+Je veux des Easter Eggs cachés dans le launcher et dans MY UNIVERSE.
+
+Ils doivent être liés aux statistiques et aux actions du joueur.
+
+## 5.1 Easter Eggs basés sur les statistiques
+
+Exemples :
+
+- Découvrir 5 jeux différents.
+- Jouer à 10 jeux différents.
+- Atteindre 50 heures de jeu.
+- Atteindre 100 heures de jeu.
+- Effectuer 100 sessions.
+- Terminer plusieurs jeux.
+- Obtenir plusieurs succès.
+- Découvrir plusieurs zones de MY UNIVERSE.
+
+Chaque condition peut débloquer :
+
+- Une structure.
+- Un cristal.
+- Une animation.
+- Une nouvelle zone.
+- Un portail.
+- Une apparence spéciale.
+- Un badge secret.
+
+## 5.2 Easter Eggs combinés
+
+Je veux aussi des secrets qui nécessitent plusieurs conditions.
+
+Exemple :
+
+Un élément rare nécessite :
+- Un certain nombre de jeux différents.
+- Un nombre minimum d'heures.
+- Un nombre de sessions.
+- Une progression dans les badges.
+
+Certains Easter Eggs doivent rester cachés jusqu'à leur découverte.
+
+Ne révèle pas toutes les conditions à l'avance.
+
+## 5.3 Collection secrète
+
+Créer une page appelée :
+
+**DISCOVERIES**
+
+Elle permet de consulter :
+
+- Easter Eggs découverts.
+- Éléments débloqués.
+- Secrets encore inconnus.
+- Date de découverte.
+- Origine de la découverte.
+
+Pour les secrets inconnus, affiche uniquement des indices visuels ou des descriptions mystérieuses.
+
+Ne dévoile pas leurs conditions exactes.
+
+## 5.4 Système centralisé
+
+Les conditions des Easter Eggs doivent être configurables dans un système centralisé.
+
+Le système doit permettre d'ajouter de nouveaux secrets sans réécrire toute la logique.
+
+Les déblocages doivent être persistants et ne jamais être attribués plusieurs fois.
+
+---
+
+# PARTIE 6 — BADGES, XP ET PROGRESSION
+
+Créer un véritable système de progression personnelle.
+
+## 6.1 Niveau du joueur
+
+Chaque utilisateur possède :
+
+- Un niveau.
+- Une quantité d'XP.
+- Une progression vers le prochain niveau.
+- Un historique des niveaux atteints.
+- Des récompenses associées.
+
+L'XP peut être obtenue grâce à différentes activités :
+
+- Découverte de nouveaux jeux.
+- Première session sur un jeu.
+- Progression confirmée dans un jeu.
+- Découverte d'Easter Eggs.
+- Déblocage de badges.
+- Accomplissement de défis.
+
+Ne récompense pas uniquement le temps de jeu.
+
+Valorise également la découverte, la diversité et la progression.
+
+Évite les systèmes qui encouragent artificiellement à jouer pendant des heures.
+
+## 6.2 Catégories de badges
+
+Créer plusieurs catégories :
+
+**Exploration**
+- Découverte de plusieurs jeux.
+- Découverte de différentes catégories.
+- Première utilisation d'un nouveau jeu.
+
+**Expérience**
+- Nombre de sessions.
+- Expérience cumulée.
+- Ancienneté.
+
+**Progression**
+- Jeux terminés.
+- Succès obtenus.
+- Défis accomplis.
+
+**Collection**
+- Nombre de jeux découverts.
+- Nombre de badges.
+- Nombre d'Easter Eggs.
+
+**Secrets**
+- Récompenses cachées.
+- Conditions combinées.
+- Découvertes rares.
+
+## 6.3 Rareté
+
+Prévoir plusieurs niveaux :
+
+- Commun.
+- Rare.
+- Épique.
+- Légendaire.
+- Secret.
+
+Chaque badge doit avoir une identité visuelle spécifique.
+
+## 6.4 Page des badges
+
+Créer une interface appelée :
+
+**MY COLLECTION**
+
+Afficher :
+- Badges obtenus.
+- Badges verrouillés.
+- Rareté.
+- Date d'obtention.
+- Progression lorsqu'elle est connue.
+
+Prévoir des animations discrètes lors du déblocage.
+
+---
+
+# PARTIE 7 — BIBLIOTHÈQUE DE JEUX INTELLIGENTE
+
+Je veux améliorer considérablement la bibliothèque de jeux.
+
+Elle doit devenir le centre principal de navigation du launcher.
+
+## 7.1 Organisation
+
+Créer différentes catégories :
+
+- Tous les jeux.
+- Jeux installés.
+- Jeux non installés.
+- Jeux web.
+- Jeux desktop.
+- Jeux récemment joués.
+- Jeux favoris.
+- Jeux terminés.
+- Jeux en cours.
+- Jeux recommandés.
+- Jeux téléchargés.
+- Jeux mis à jour récemment.
+
+Les catégories doivent être adaptées aux fonctionnalités réellement disponibles.
+
+## 7.2 Recherche avancée
+
+Créer une recherche permettant de trouver rapidement un jeu.
+
+Filtres :
+
+- Nom.
+- Genre.
+- Technologie.
+- Type de jeu.
+- Date d'ajout.
+- Temps de jeu.
+- Statut d'installation.
+- Favoris.
+- Popularité, si disponible.
+
+## 7.3 Organisation personnalisée
+
+L'utilisateur doit pouvoir :
+
+- Ajouter un jeu aux favoris.
+- Créer des collections personnelles.
+- Renommer ses collections.
+- Déplacer des jeux.
+- Réorganiser sa bibliothèque.
+- Trier par différents critères.
+- Choisir entre plusieurs affichages.
+
+Prévoir :
+- Affichage en grille.
+- Affichage en liste.
+- Affichage compact.
+- Affichage détaillé.
+
+## 7.4 Fiche individuelle du jeu
+
+Chaque jeu doit posséder une fiche avec :
+
+- Image de couverture.
+- Nom.
+- Description.
+- Genre.
+- Développeur.
+- Type de jeu.
+- Version.
+- Statut.
+- Temps de jeu.
+- Dernière session.
+- Nombre de lancements.
+- Bouton principal adapté à son état.
+
+Exemples :
+
+- Jouer.
+- Reprendre.
+- Installer.
+- Mettre à jour.
+- Réparer.
+- Désinstaller.
+
+Les actions doivent réellement fonctionner.
+
+---
+
+# PARTIE 8 — GESTIONNAIRE DE TÉLÉCHARGEMENTS
+
+Créer un gestionnaire centralisé pour tous les jeux téléchargeables.
+
+Nom proposé :
+
+**DOWNLOAD CENTER**
+
+## 8.1 Interface
+
+Afficher :
+
+- Téléchargements en cours.
+- Téléchargements en attente.
+- Téléchargements terminés.
+- Téléchargements échoués.
+- Mises à jour disponibles.
+- Historique.
+
+## 8.2 Fonctionnalités
+
+L'utilisateur doit pouvoir :
+
+- Télécharger un jeu.
+- Mettre en pause.
+- Reprendre.
+- Annuler.
+- Supprimer un téléchargement en attente.
+- Consulter la progression.
+- Voir la vitesse.
+- Voir la taille totale.
+- Voir la quantité restante.
+- Consulter le temps estimé.
+- Changer le dossier d'installation.
+- Relancer un téléchargement échoué.
+
+## 8.3 Gestion intelligente
+
+Prévoir :
+
+- File d'attente.
+- Gestion des téléchargements simultanés.
+- Reprise après interruption.
+- Vérification de l'intégrité.
+- Vérification des fichiers.
+- Gestion des versions.
+- Gestion des mises à jour.
+- Nettoyage des fichiers temporaires.
+
+Les téléchargements doivent être compatibles avec les différents types de jeux.
+
+Pour les jeux web, ne crée pas artificiellement un système d'installation desktop si le jeu ne le nécessite pas.
+
+## 8.4 Sécurité
+
+Vérifie les sources des fichiers.
+
+Privilégie les sources officielles ou autorisées.
+
+Vérifie les sommes de contrôle lorsqu'elles sont fournies.
+
+Ne lance jamais automatiquement un exécutable téléchargé sans action explicite de l'utilisateur.
+
+N'exécute jamais de fichier provenant d'une source non vérifiée.
+
+---
+
+# PARTIE 9 — ACTIVITÉ DES AMIS
+
+Je veux ajouter une dimension sociale à mon launcher.
+
+Créer un système d'amis permettant de suivre l'activité des autres utilisateurs.
+
+## 9.1 Système d'amis
+
+Fonctionnalités :
+
+- Ajouter un ami.
+- Accepter une demande.
+- Refuser une demande.
+- Supprimer un ami.
+- Bloquer un utilisateur.
+- Consulter sa liste d'amis.
+
+## 9.2 Activité
+
+Afficher, selon les paramètres de confidentialité :
+
+- Jeu actuellement utilisé.
+- Dernier jeu lancé.
+- Dernière activité.
+- Nombre de jeux découverts.
+- Temps de jeu public.
+- Badges récents.
+- Easter Eggs découverts si partagés.
+
+## 9.3 Activité récente
+
+Créer une page :
+
+**FRIENDS ACTIVITY**
+
+Elle présente un fil d'activité avec :
+
+- Un ami a découvert un nouveau jeu.
+- Un ami a obtenu un badge.
+- Un ami a terminé un jeu.
+- Un ami a découvert un Easter Egg.
+- Un ami joue actuellement à un jeu.
+
+Chaque événement doit être présenté de manière claire et élégante.
+
+## 9.4 Comparaison
+
+Permettre aux amis de comparer leurs statistiques lorsqu'ils autorisent cette fonctionnalité.
+
+Exemples :
+
+- Temps total de jeu.
+- Jeux différents découverts.
+- Badges obtenus.
+- Jeux les plus joués.
+- Progression dans MY UNIVERSE.
+
+Ne transforme pas cette fonctionnalité en classement obligatoire.
+
+## 9.5 Confidentialité
+
+Chaque utilisateur doit pouvoir définir précisément :
+
+- Qui peut voir son activité.
+- Qui peut voir son temps de jeu.
+- Qui peut voir ses statistiques.
+- Qui peut voir ses badges.
+- Qui peut voir son univers.
+- Qui peut lui envoyer une demande d'ami.
+
+Prévoir les fonctions de blocage et de signalement.
+
+Les informations privées ne doivent jamais être transmises au frontend pour être simplement masquées ensuite.
+
+Le backend doit respecter les permissions.
+
+---
+
+# PARTIE 10 — ENVIRONNEMENT 3D ÉVOLUTIF
+
+Je veux pousser MY UNIVERSE encore plus loin en proposant une véritable représentation 3D.
+
+## 10.1 Objectif
+
+Créer un environnement tridimensionnel représentant le parcours du joueur.
+
+Je veux que cet environnement soit :
+
+- Élégant.
+- Abstrait.
+- Immersif.
+- Minimaliste.
+- Artistique.
+- Fluide.
+- Personnalisé selon les statistiques.
+
+Il doit conserver l'identité graphique Liquid Glass du launcher.
+
+## 10.2 Direction artistique
+
+Imagine un monde abstrait composé de :
+
+- Structures cristallines.
+- Îles flottantes.
+- Reliefs.
+- Vagues 3D.
+- Portails.
+- Cristaux.
+- Formes géométriques.
+- Particules.
+- Lumières volumétriques.
+- Surfaces transparentes.
+- Reflets métalliques.
+
+Évite les environnements 3D génériques et les paysages qui ressemblent à des démos techniques.
+
+Je veux une direction artistique originale.
+
+## 10.3 Navigation 3D
+
+Permettre :
+
+- Rotation de caméra.
+- Zoom.
+- Déplacement.
+- Vue générale.
+- Vue rapprochée.
+- Interaction avec les éléments.
+- Consultation des statistiques associées.
+
+Lorsqu'un utilisateur sélectionne une structure, afficher les statistiques qui lui correspondent.
+
+Exemple : sélectionner un cristal permet de consulter les succès obtenus.
+
+## 10.4 Performance
+
+Utilise une technologie 3D adaptée à l'architecture existante.
+
+Si le projet utilise déjà une bibliothèque 3D, privilégie sa réutilisation.
+
+Sinon, étudie les solutions compatibles avant d'en ajouter une.
+
+Prévoir :
+- Niveau de détail adaptatif.
+- Limitation des particules.
+- Optimisation des shaders.
+- Chargement progressif.
+- Gestion de la mémoire.
+- Limitation des effets coûteux.
+- Fallback 2D.
+- Mode faible performance.
+
+L'environnement doit rester fluide sur des machines modestes.
+
+Ne fais pas charger inutilement un environnement 3D complet lorsque l'utilisateur ne consulte pas MY UNIVERSE.
+
+## 10.5 Évolution
+
+Les changements dans les statistiques doivent entraîner des modifications dans l'univers.
+
+Prévois une génération déterministe : à statistiques identiques et configuration identique, l'univers doit rester stable.
+
+Ne reconstruis pas aléatoirement le monde à chaque connexion.
+
+L'environnement doit conserver son identité et son histoire.
+
+---
+
+# PARTIE 11 — DESIGN ET IDENTITÉ VISUELLE
+
+Toutes les fonctionnalités doivent respecter la direction artistique générale de mon launcher.
+
+Je veux une interface premium basée sur le Liquid Glass.
+
+### Principes
+
+- Transparences travaillées.
+- Reflets subtils.
+- Effets de réfraction.
+- Ombres douces.
+- Profondeur.
+- Vagues fluides.
+- Animations naturelles.
+- Typographie lisible.
+- Espacements cohérents.
+- Hiérarchie visuelle claire.
+
+Les thèmes existants doivent être compatibles avec les nouvelles fonctionnalités.
+
+Les couleurs doivent influencer :
+- MY UNIVERSE.
+- Les badges.
+- Les graphiques.
+- Les boutons.
+- Les panneaux.
+- Les effets lumineux.
+- Les éléments interactifs.
+
+Ne crée pas une interface remplie de cartes inutiles.
+
+Le design doit être cohérent, humain, professionnel et intuitif.
+
+### Responsive
+
+Toutes les nouvelles fonctionnalités doivent être adaptées :
+
+- Desktop.
+- Laptop.
+- Tablette.
+- Smartphone.
+
+L'environnement 3D doit disposer d'une présentation mobile adaptée.
+
+Les statistiques doivent rester lisibles sur les petits écrans.
+
+---
+
+# PARTIE 12 — SUPER ADMIN ET GESTION GLOBALE
+
+Intègre les nouvelles fonctionnalités au système Super Admin existant.
+
+Le Super Admin doit pouvoir consulter et administrer les nouveaux systèmes dans le respect de ses permissions.
+
+Prévoir des sections pour :
+
+### Statistiques globales
+- Nombre de joueurs.
+- Temps de jeu cumulé.
+- Jeux les plus utilisés.
+- Jeux les plus téléchargés.
+- Nombre de sessions.
+- Activité générale.
+
+### Gestion des badges
+- Créer des badges.
+- Modifier les badges.
+- Définir les conditions.
+- Définir les récompenses.
+- Activer ou désactiver des badges.
+
+### Gestion des Easter Eggs
+- Ajouter des secrets.
+- Modifier les conditions.
+- Définir les raretés.
+- Activer ou désactiver des découvertes.
+- Consulter les statistiques de déblocage.
+
+### Gestion de MY UNIVERSE
+- Configurer les éléments visuels.
+- Configurer les seuils.
+- Ajouter des structures.
+- Définir les conditions d'apparition.
+- Gérer les environnements.
+
+### Gestion de la bibliothèque
+- Ajouter des jeux.
+- Modifier les fiches.
+- Supprimer des jeux.
+- Gérer les versions.
+- Gérer les sources de téléchargement.
+
+### Gestion sociale
+- Gérer les signalements.
+- Gérer les utilisateurs bloqués.
+- Consulter les événements de modération autorisés.
+
+Toutes les actions administratives doivent être contrôlées côté serveur et enregistrées dans le journal d'audit.
+
+---
+
+# PARTIE 13 — BASE DE DONNÉES ET BACKEND
+
+Analyse le système actuel avant toute modification.
+
+Conçois les nouvelles structures de données selon l'architecture existante.
+
+Les données nécessaires peuvent notamment inclure :
+
+- Profils joueurs.
+- Sessions de jeu.
+- Statistiques globales.
+- Statistiques par jeu.
+- Progression et XP.
+- Badges.
+- Déblocages.
+- Easter Eggs.
+- État de MY UNIVERSE.
+- Collections personnelles.
+- Téléchargements.
+- Historique des téléchargements.
+- Relations entre amis.
+- Paramètres de confidentialité.
+- Événements d'activité.
+
+Ne crée pas une table pour chaque petit élément sans raison.
+
+Utilise une architecture cohérente.
+
+### Exigences
+
+- Identifiants stables.
+- Relations cohérentes.
+- Index adaptés.
+- Validation des données.
+- Contrôle des permissions.
+- Gestion des erreurs.
+- Transactions pour les opérations importantes.
+- Prévention des doublons.
+- Sauvegardes.
+- Migrations réversibles lorsque possible.
+
+Ne supprime ni ne réinitialise les données existantes.
+
+Si une migration est nécessaire, prépare-la, vérifie-la et protège les données déjà présentes.
+
+Les statistiques et les récompenses importantes doivent être calculées ou validées côté serveur.
+
+Ne fais pas confiance aux valeurs envoyées directement par le client.
+
+---
+
+# PARTIE 14 — API ET COMMUNICATION ENTRE LES SYSTÈMES
+
+Définis des interfaces propres entre les différents modules.
+
+Par exemple, lorsqu'une session de jeu est terminée, le système peut émettre un événement interne.
+
+Cet événement peut déclencher :
+
+1. L'enregistrement de la session.
+2. La mise à jour des statistiques.
+3. Le calcul de l'XP.
+4. La vérification des badges.
+5. La vérification des Easter Eggs.
+6. La mise à jour de MY UNIVERSE.
+7. La création d'un événement social si l'utilisateur l'autorise.
+
+Évite les dépendances circulaires.
+
+Les événements doivent être idempotents lorsque nécessaire.
+
+Une même session ne doit pas attribuer plusieurs fois les mêmes récompenses.
+
+Prévois une gestion des événements échoués et leur reprise.
+
+---
+
+# PARTIE 15 — TESTS ET QUALITÉ
+
+Je veux un véritable travail de développement, pas une simple démonstration visuelle.
+
+Teste chaque fonctionnalité.
+
+### Tests statistiques
+- Calcul des sessions.
+- Temps total.
+- Statistiques par jeu.
+- Statistiques globales.
+- Périodes.
+- Prévention des doublons.
+
+### Tests MY UNIVERSE
+- Génération de l'univers.
+- Évolution selon les statistiques.
+- Persistance.
+- Déblocages.
+- Stabilité visuelle.
+- Performance 3D.
+
+### Tests badges et Easter Eggs
+- Conditions.
+- Déblocages.
+- Raretés.
+- Récompenses.
+- Absence de doublons.
+- Protection contre les manipulations côté client.
+
+### Tests bibliothèque
+- Recherche.
+- Filtres.
+- Collections.
+- Favoris.
+- Actions de lancement.
+
+### Tests téléchargements
+- Téléchargement.
+- Pause.
+- Reprise.
+- Annulation.
+- Erreurs.
+- Vérification d'intégrité.
+
+### Tests sociaux
+- Demandes d'amis.
+- Suppression.
+- Blocage.
+- Confidentialité.
+- Accès aux statistiques.
+- Visibilité des événements.
+
+### Tests généraux
+- Responsive.
+- Performance.
+- Sécurité.
+- Régressions.
+- Compatibilité web et desktop.
+
+Ne déclare pas une fonctionnalité terminée si elle n'a pas été testée.
+
+---
+
+# PARTIE 16 — ORGANISATION DU DÉVELOPPEMENT
+
+Travaille progressivement.
+
+## Phase 1 : Audit
+Analyse le projet et établis un plan d'intégration.
+
+## Phase 2 : Architecture
+Prépare les modules, les données, les événements et les interfaces.
+
+## Phase 3 : Statistiques
+Implémente le suivi des sessions et les statistiques globales et individuelles.
+
+## Phase 4 : Progression
+Implémente XP, niveaux, badges et Easter Eggs.
+
+## Phase 5 : MY UNIVERSE
+Crée le système de génération de l'univers et son évolution.
+
+## Phase 6 : Environnement 3D
+Ajoute l'environnement 3D interactif et son fallback.
+
+## Phase 7 : Bibliothèque
+Améliore la recherche, les collections et l'organisation.
+
+## Phase 8 : Téléchargements
+Implémente le gestionnaire complet.
+
+## Phase 9 : Social
+Ajoute les amis et leur activité.
+
+## Phase 10 : Super Admin
+Intègre tous les systèmes dans le tableau de bord existant.
+
+## Phase 11 : Tests
+Teste les fonctionnalités ensemble et corrige les problèmes.
+
+Ne sacrifie pas la qualité pour terminer plus vite.
+
+---
+
+# PARTIE 17 — GITHUB ET ORGANISATION DU CODE
+
+Tu dois travailler directement sur mon dépôt GitHub.
+
+Règles :
+
+- Inspecter le dépôt avant modification.
+- Identifier la branche actuelle.
+- Créer une branche de développement dédiée.
+- Ne pas écraser les modifications existantes.
+- Faire des commits cohérents.
+- Ne jamais supprimer des fonctionnalités sans autorisation.
+- Ne pas fusionner dans main sans autorisation.
+- Documenter les nouveaux modules.
+- Maintenir le projet compilable.
+
+Si tu rencontres un problème d'accès à GitHub, explique précisément ce qui bloque.
+
+Ne prétends jamais avoir modifié le dépôt si tu n'as pas réellement effectué les modifications.
+
+---
+
+# PARTIE 18 — UTILISATION DES SKILLS
+
+Tu peux rechercher des Skills pour améliorer le développement.
+
+Sources autorisées :
+- GitHub.
+- Bibliothèques publiques de Skills.
+- Mon Google Drive, uniquement si un accès autorisé est disponible.
+
+Recherche particulièrement des compétences concernant :
+
+- Architecture logicielle.
+- Développement de launchers.
+- Gestion de processus desktop.
+- Statistiques et analytics.
+- UX/UI.
+- Liquid Glass.
+- Three.js ou technologie 3D adaptée.
+- WebGL.
+- Optimisation graphique.
+- Gestion des téléchargements.
+- Sécurité backend.
+- Bases de données.
+- Tests automatisés.
+
+Avant d'installer un Skill :
+1. Vérifie sa qualité.
+2. Vérifie sa compatibilité.
+3. Analyse son contenu.
+4. Vérifie qu'il n'existe pas déjà.
+5. Vérifie ses scripts et ses permissions.
+6. Installe uniquement ce qui est nécessaire.
+
+N'invente pas un accès à Google Drive si celui-ci n'est pas disponible.
+
+Ne modifie pas les configurations globales de mon environnement sans autorisation.
+
+---
+
+# PARTIE 19 — LIVRABLES ATTENDUS
+
+À la fin, fournis un compte rendu comprenant :
+
+1. Architecture existante analysée.
+2. Architecture ajoutée.
+3. Fonctionnalités développées.
+4. Fonctionnalités déjà existantes réutilisées.
+5. Statistiques disponibles.
+6. Fonctionnement du suivi automatique.
+7. Système MY UNIVERSE.
+8. Easter Eggs créés.
+9. Badges et progression.
+10. Améliorations de la bibliothèque.
+11. Gestionnaire de téléchargements.
+12. Système social.
+13. Environnement 3D.
+14. Modifications du backend.
+15. Modifications de la base de données.
+16. Modifications frontend.
+17. Tests réalisés.
+18. Résultats des tests.
+19. Problèmes restants.
+20. Liste des fichiers modifiés.
+21. Liste des commits GitHub.
+
+Indique également les fonctionnalités qui nécessitent encore une intégration externe.
+
+---
+
+# INSTRUCTION FINALE
+
+Je veux que mon launcher devienne une véritable plateforme gaming et pas simplement un logiciel permettant de lancer des jeux.
+
+L'utilisateur doit avoir envie de revenir pour :
+- Découvrir de nouveaux jeux.
+- Consulter ses statistiques.
+- Faire évoluer son univers.
+- Débloquer des secrets.
+- Collectionner des badges.
+- Organiser sa bibliothèque.
+- Suivre ses amis.
+- Personnaliser son expérience.
+
+MY UNIVERSE doit devenir la signature visuelle de mon launcher.
+
+Je veux que chaque joueur ait un univers qui raconte son histoire gaming.
+
+Deux joueurs ayant des parcours différents doivent obtenir des univers visuellement différents.
+
+Tout doit être réellement fonctionnel, persistant, sécurisé et intégré à l'architecture existante.
+
+**Ne fais pas une maquette. Développe les véritables fonctionnalités, teste-les et intègre-les proprement dans mon projet GitHub.**

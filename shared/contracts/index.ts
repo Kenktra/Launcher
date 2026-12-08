@@ -395,3 +395,510 @@ export interface AdminDashboardStatsDto {
   }>;
 }
 
+// --- PARTIE 2 & 3 : Sessions, Suivi du Temps de Jeu & Statistiques ---
+
+export type PrivacyVisibilityLevel = 'private' | 'friends' | 'public';
+
+export type ActivePlayCalculationRule = 'strict_focus' | 'balanced_5m_grace' | 'all_open_time';
+
+export type StatisticsPeriodFilter = 'today' | 'week' | 'month' | 'year' | 'all' | 'custom';
+
+export interface PlayerPrivacySettingsDto {
+  profileVisibility: PrivacyVisibilityLevel;
+  playTimeVisibility: PrivacyVisibilityLevel;
+  gamesStatsVisibility: PrivacyVisibilityLevel;
+  badgesVisibility: PrivacyVisibilityLevel;
+  easterEggsVisibility: PrivacyVisibilityLevel;
+  universeVisibility: PrivacyVisibilityLevel;
+  activityFeedVisibility: PrivacyVisibilityLevel;
+  shareLiveActivity: boolean;
+  activityVisibility?: PrivacyVisibilityLevel;
+  statisticsVisibility?: PrivacyVisibilityLevel;
+  allowFriendRequests?: 'everyone' | 'friends_of_friends' | 'nobody';
+  activeTimeRule?: ActivePlayCalculationRule;
+}
+
+export type StatDataSourceKind = 'launcher_computed' | 'game_telemetry' | 'external_integration';
+
+export interface TimePointMetricDto {
+  label: string;
+  dateIso: string;
+  playTimeMinutes: number;
+  sessionsCount: number;
+}
+
+export interface GameAchievementTelemetryDto {
+  id: string;
+  title: string;
+  description: string;
+  unlocked: boolean;
+  unlockedAt: string | null;
+  rarityPercent?: number;
+  source?: StatDataSourceKind;
+}
+
+export interface GameSessionRecordDto {
+  id: string;
+  userId: string;
+  gameId: string;
+  gameSlug: string;
+  gameTitle: string;
+  coverImageUrl: string;
+  categorySlug?: string;
+  environment: 'web' | 'desktop';
+  platform: TargetPlatform;
+  runtime: RuntimeKind;
+  processPid?: number | null;
+  startedAt: string;
+  endedAt?: string | null;
+  lastHeartbeatAt?: string;
+  totalOpenSeconds?: number;
+  activePlaySeconds: number;
+  backgroundSeconds: number;
+  effectivePlaySeconds: number;
+  status:
+    | 'active'
+    | 'completed'
+    | 'interrupted_recovered'
+    | 'manually_corrected'
+    | 'Active'
+    | 'Completed'
+    | 'Interrupted'
+    | 'Crashed'
+    | 'Corrected';
+  wasManuallyCorrected?: boolean;
+  isCompletedRun?: boolean;
+  correctionNote?: string | null;
+  source?: StatDataSourceKind;
+}
+
+export interface PerGameStatisticsDto {
+  gameId: string;
+  gameSlug: string;
+  gameTitle: string;
+  coverImageUrl: string;
+  primaryCategory: string;
+  isFavorite: boolean;
+  isInstalled: boolean;
+  launchesCount: number;
+  sessionsCount: number;
+  totalEffectivePlaySeconds: number;
+  totalActivePlaySeconds: number;
+  totalBackgroundSeconds: number;
+  averageSessionSeconds: number;
+  bestSessionSeconds: number;
+  firstPlayedAt: string | null;
+  lastPlayedAt: string | null;
+  playTimeThisWeekSeconds: number;
+  playTimeThisMonthSeconds: number;
+  playTimeLastMonthSeconds: number;
+  reallyPlayed: boolean;
+  gameTelemetryAvailable: boolean;
+  completionPercent: number | null;
+  isCompleted: boolean;
+  achievements: GameAchievementTelemetryDto[] | null;
+  dailySeries: TimePointMetricDto[];
+  weeklySeries: TimePointMetricDto[];
+  monthlySeries: TimePointMetricDto[];
+  recentSessions: GameSessionRecordDto[];
+}
+
+export interface PlayerGlobalStatisticsDto {
+  userId: string;
+  userName: string;
+  displayName: string;
+  avatarUrl: string | null;
+  accountCreatedAt: string;
+  accountAgeDays: number;
+  level: number;
+  levelTitle: string;
+  totalXp: number;
+  currentLevelXp: number;
+  nextLevelXp: number;
+  levelProgressPercent: number;
+  totalCatalogGamesCount: number;
+  ownedOrAccessibleGamesCount: number;
+  launchedGamesCount: number;
+  reallyPlayedGamesCount: number;
+  completedGamesCount: number;
+  installedGamesCount: number;
+  favoriteGamesCount: number;
+  totalEffectivePlaySeconds: number;
+  totalActivePlaySeconds: number;
+  totalBackgroundSeconds: number;
+  totalSessionsCount: number;
+  averageSessionSeconds: number;
+  bestSessionSeconds: number;
+  firstSessionAt: string | null;
+  lastActivityAt: string | null;
+  favoriteGame: {
+    gameId: string;
+    slug: string;
+    title: string;
+    coverImageUrl: string;
+    playTimeSeconds: number;
+  } | null;
+  mostPlayedGame: {
+    gameId: string;
+    slug: string;
+    title: string;
+    coverImageUrl: string;
+    playTimeSeconds: number;
+  } | null;
+  activePlayCalcRule: ActivePlayCalculationRule;
+  gameDistribution: Array<{
+    gameId: string;
+    gameSlug: string;
+    gameTitle: string;
+    coverImageUrl: string;
+    playTimeSeconds: number;
+    sharePercent: number;
+    sessionsCount: number;
+  }>;
+  dailyPlayTimeSeries: TimePointMetricDto[];
+  weeklyPlayTimeSeries: TimePointMetricDto[];
+  monthlyPlayTimeSeries: TimePointMetricDto[];
+  perGameStats: PerGameStatisticsDto[];
+  recentSessions: GameSessionRecordDto[];
+}
+
+// --- PARTIE 4 & 10 : MY UNIVERSE (2D & 3D Évolutif) ---
+
+export type UniverseNodeKind =
+  | 'floating_island'
+  | 'crystal_spire'
+  | 'stargate_portal'
+  | 'fluid_wave_ridge'
+  | 'geometric_monolith'
+  | 'secret_artifact'
+  | 'particle_constellation';
+
+export interface UniverseStructureNodeDto {
+  id: string;
+  category: UniverseNodeKind;
+  kind?: UniverseNodeKind;
+  title: string;
+  name?: string;
+  subtitle: string;
+  description: string;
+  statLabel: string;
+  statValueFormatted: string;
+  linkedGameId?: string | null;
+  linkedGameSlug?: string | null;
+  linkedEasterEggId?: string | null;
+  rarity: 'common' | 'rare' | 'epic' | 'legendary' | 'secret';
+  position: [number, number, number];
+  scale: number;
+  rotationSpeed: number;
+  orbitRadius: number;
+  orbitAngle: number;
+  elevationY: number;
+  colorTone: 'primary' | 'secondary' | 'crystal' | 'gold' | 'emerald' | 'secret';
+  unlockedAt: string;
+}
+
+export interface UniverseThresholdsConfigDto {
+  hoursPerWaveLayer: number;
+  sessionsPerParticleCluster: number;
+  maxFloatingIslands: number;
+  maxCrystalSpires: number;
+  maxOrbitalParticles: number;
+  enable3DWebGLByDefault: boolean;
+  gamesPerIslandStructure?: number;
+  hoursPerWorldDepthTier?: number;
+  sessionsPerParticleWave?: number;
+  completedGamesPerPortal?: number;
+  achievementsPerCrystal?: number;
+  maxVisibleStructures?: number;
+  enable3DByDefault?: boolean;
+}
+
+export interface PlayerUniverseStateDto {
+  userId: string;
+  userName?: string;
+  seedHash: string;
+  evolutionStage: number;
+  evolutionTitle: string;
+  worldRadius: number;
+  oceanWaveLayers: number;
+  waveComplexityLayers: number;
+  orbitalParticleCount: number;
+  particleDensity?: number;
+  ambientLightIntensity?: number;
+  preferredRenderMode: '3d' | '2d';
+  cameraAutoRotate: boolean;
+  ambientPreset: 'liquid_chrome' | 'obsidian_nebula' | 'crystalline_frost';
+  structures: UniverseStructureNodeDto[];
+  generatedAt: string;
+  lastUpdatedAt?: string;
+}
+
+// --- PARTIE 5 : Easter Eggs & Secrets (DISCOVERIES) ---
+
+export type RarityTier = 'common' | 'rare' | 'epic' | 'legendary' | 'secret';
+export type BadgeRarity = RarityTier;
+
+export type EasterEggMetricType =
+  | 'really_played_games'
+  | 'launched_games'
+  | 'total_play_hours'
+  | 'total_sessions'
+  | 'completed_games'
+  | 'achievements_unlocked'
+  | 'unlocked_badges'
+  | 'genres_explored'
+  | 'categories_played'
+  | 'long_sessions'
+  | 'account_age_days'
+  | 'account_days'
+  | 'universe_zones_explored'
+  | 'night_session'
+  | 'player_level';
+
+export interface EasterEggConditionRuleDto {
+  metric: EasterEggMetricType;
+  operator: 'gte' | '>=';
+  threshold?: number;
+  targetValue?: number;
+}
+
+export interface EasterEggDefinitionDto {
+  id: string;
+  code: string;
+  title: string;
+  mysteriousHint: string;
+  unlockedDescription: string;
+  revealedDescription?: string;
+  originStory: string;
+  category?: 'Paysage' | 'Cristal' | 'Portail' | 'Constellation' | 'Relique Combinée';
+  rarity: RarityTier;
+  isCombinedSecret?: boolean;
+  keepConditionHiddenUntilUnlocked: boolean;
+  conditions: EasterEggConditionRuleDto[];
+  rewardXp: number;
+  visualEffectKey: string;
+  rewardUniverseNodeKind?: UniverseNodeKind;
+  rewardVisualEffect?: string;
+  isActive: boolean;
+  isEnabled?: boolean;
+  globalUnlockCount?: number;
+}
+
+export interface PlayerEasterEggDiscoveryDto {
+  id: string;
+  eggId?: string;
+  code: string;
+  title: string;
+  rarity: RarityTier;
+  isDiscovered: boolean;
+  discoveredAt: string | null;
+  mysteriousHint: string;
+  unlockedDescription: string;
+  originStory: string;
+  rewardXp: number;
+  visualEffectKey: string;
+  keepConditionHiddenUntilUnlocked: boolean;
+  progressPercent: number | null;
+  conditionSummary: string | null;
+  conditionsSummary: string | null;
+}
+
+// --- PARTIE 6 : Badges, XP & Progression (MY COLLECTION) ---
+
+export type BadgeCategoryKind =
+  | 'Exploration'
+  | 'Expérience'
+  | 'Progression'
+  | 'Collection'
+  | 'Secrets';
+
+export type BadgeCategory = BadgeCategoryKind;
+
+export interface BadgeDefinitionDto {
+  id: string;
+  code: string;
+  title: string;
+  description: string;
+  category: BadgeCategoryKind;
+  rarity: RarityTier;
+  iconName: string;
+  xpReward: number;
+  rewardXp?: number;
+  isSecret: boolean;
+  isActive: boolean;
+  isEnabled?: boolean;
+  conditionMetric: EasterEggMetricType;
+  metric?: EasterEggMetricType;
+  conditionThreshold: number;
+  targetValue?: number;
+}
+
+export interface PlayerBadgeStatusDto {
+  id: string;
+  badgeId?: string;
+  code: string;
+  title: string;
+  description: string;
+  category: BadgeCategoryKind;
+  rarity: RarityTier;
+  iconName: string;
+  xpReward: number;
+  rewardXp?: number;
+  isSecret: boolean;
+  isUnlocked: boolean;
+  unlockedAt: string | null;
+  currentValue: number;
+  conditionThreshold: number;
+  targetValue?: number;
+  progressPercent: number;
+}
+
+export interface LevelMilestoneDto {
+  level: number;
+  title: string;
+  titleRank?: string;
+  minXp: number;
+  requiredXp?: number;
+  rewardDescription: string;
+  reachedAt?: string | null;
+}
+
+// --- PARTIE 7 : Bibliothèque Intelligente & Collections Personnelles ---
+
+export type LibrarySmartCategory =
+  | 'all'
+  | 'installed'
+  | 'not_installed'
+  | 'web'
+  | 'desktop'
+  | 'recently_played'
+  | 'favorites'
+  | 'completed'
+  | 'in_progress'
+  | 'recommended'
+  | 'downloaded'
+  | 'recently_updated';
+
+export type LibraryViewMode = 'grid' | 'list' | 'compact' | 'detailed';
+
+export interface PersonalGameCollectionDto {
+  id: string;
+  userId?: string;
+  name: string;
+  description: string;
+  iconName: string;
+  gameIds: string[];
+  isSystemSmartCategory: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+// --- PARTIE 8 : Download Center ---
+
+export interface ManagedDownloadItemDto {
+  taskId: string;
+  gameId: string;
+  gameSlug: string;
+  gameTitle: string;
+  coverImageUrl: string;
+  versionNumber: string;
+  platform: TargetPlatform;
+  architecture: CpuArchitecture;
+  runtime: RuntimeKind;
+  state: InstallationState;
+  bytesDownloaded: number;
+  totalBytes: number;
+  progressPercent: number;
+  speedBytesPerSec: number;
+  etaSeconds: number | null;
+  destinationPath: string;
+  sha256Expected: string;
+  sha256Verified: boolean;
+  isOfficialSourceVerified: boolean;
+  startedAt: string;
+  completedAt: string | null;
+  errorMessage: string | null;
+}
+
+// --- PARTIE 9 : Activité des Amis & Social (FRIENDS ACTIVITY) ---
+
+export interface FriendProfileSummaryDto {
+  userId: string;
+  userName: string;
+  displayName: string;
+  avatarUrl: string | null;
+  status: 'accepted' | 'pending_incoming' | 'pending_outgoing' | 'blocked';
+  isOnline: boolean;
+  currentActivity: string | null;
+  level: number | null;
+  totalPlayTimeHours: number | null;
+  reallyPlayedGamesCount: number | null;
+  badgesUnlockedCount: number | null;
+  easterEggsDiscoveredCount: number | null;
+  favoriteGameTitle: string | null;
+  privacyRedacted: boolean;
+}
+
+export interface SocialActivityEventDto {
+  id: string;
+  actorUserId: string;
+  actorUserName: string;
+  actorDisplayName: string;
+  actorAvatarUrl: string | null;
+  eventType:
+    | 'game_discovered'
+    | 'game_playing'
+    | 'game_completed'
+    | 'badge_unlocked'
+    | 'easter_egg_discovered'
+    | 'level_reached';
+  title: string;
+  description: string;
+  targetId: string | null;
+  targetName: string | null;
+  createdAt: string;
+}
+
+export interface FriendComparisonDto {
+  friendUserName: string;
+  friendDisplayName: string;
+  friendAvatarUrl: string | null;
+  friendPlayTimeAllowed: boolean;
+  friendStatsAllowed: boolean;
+  metrics: {
+    myLevel: number;
+    friendLevel: number | null;
+    myTotalPlayTimeHours: number;
+    friendTotalPlayTimeHours: number | null;
+    myReallyPlayedGames: number;
+    friendReallyPlayedGames: number | null;
+    myCompletedGames: number;
+    friendCompletedGames: number | null;
+    myBadgesCount: number;
+    friendBadgesCount: number | null;
+    myEasterEggsCount: number;
+    friendEasterEggsCount: number | null;
+  };
+  sharedGamesComparison: Array<{
+    gameId: string;
+    gameTitle: string;
+    coverImageUrl: string;
+    myPlayTimeHours: number;
+    friendPlayTimeHours: number | null;
+  }>;
+}
+
+export interface PlayerEcosystemBundleDto {
+  statistics: PlayerGlobalStatisticsDto;
+  universe: PlayerUniverseStateDto;
+  easterEggs: PlayerEasterEggDiscoveryDto[];
+  badges: PlayerBadgeStatusDto[];
+  privacy: PlayerPrivacySettingsDto;
+  collections: PersonalGameCollectionDto[];
+  downloads: ManagedDownloadItemDto[];
+  friends: FriendProfileSummaryDto[];
+  activityFeed: SocialActivityEventDto[];
+}
+
+
+

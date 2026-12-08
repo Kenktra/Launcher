@@ -69,11 +69,13 @@ import {
   AdminSettingsSection,
   AdminSystemHealthSection,
 } from '@/components/admin/AdminModerationAndSystemSections';
+import { AdminEcosystemGovernanceSection } from '@/components/admin/AdminEcosystemGovernanceSection';
 
 export type AdminSectionKey =
   | 'dashboard'
   | 'users'
   | 'rbac'
+  | 'ecosystem'
   | 'games'
   | 'categories'
   | 'files'
@@ -252,6 +254,12 @@ export function AdminPage() {
         icon: KeyRound,
         badge: roles.length,
         superAdminOnly: false,
+      },
+      {
+        key: 'ecosystem',
+        label: 'Écosystème & MY UNIVERSE',
+        group: 'Gouvernance',
+        icon: Sparkles,
       },
       {
         key: 'games',
@@ -736,6 +744,13 @@ export function AdminPage() {
               permissions={permissions}
               isSuperAdmin={isSuperAdmin}
               onRefresh={loadAllAdminData}
+              pushToast={pushToast}
+            />
+          )}
+
+          {activeSection === 'ecosystem' && (
+            <AdminEcosystemGovernanceSection
+              onRefreshAudit={loadAllAdminData}
               pushToast={pushToast}
             />
           )}

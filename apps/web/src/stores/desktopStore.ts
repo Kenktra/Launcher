@@ -333,6 +333,14 @@ export const useDesktopStore = create<DesktopState>((set, get) => ({
         runtime: inst.runtime,
         environment: 'desktop',
       }),
+      import('./ecosystemStore').then(({ useEcosystemStore }) =>
+        useEcosystemStore.getState().startTrackedSession({
+          gameId: inst.gameId,
+          environment: 'desktop',
+          platform: inst.platform,
+          runtime: inst.runtime,
+        }),
+      ),
     ]);
   },
 
@@ -362,6 +370,16 @@ export const useDesktopStore = create<DesktopState>((set, get) => ({
       }
     }
 
+    // Automatically start play-time tracking session
+    void import('./ecosystemStore').then(({ useEcosystemStore }) =>
+      useEcosystemStore.getState().startTrackedSession({
+        gameId: game.id,
+        environment: 'web',
+        platform: 'web',
+        runtime,
+      }),
+    );
+
     const iframeUrl = /^https?:\/\//i.test(resolvedRelativeUrl)
       ? resolvedRelativeUrl
       : `${API_URL}${resolvedRelativeUrl.startsWith('/') ? resolvedRelativeUrl : `/${resolvedRelativeUrl}`}`;
@@ -390,16 +408,21 @@ export const useDesktopStore = create<DesktopState>((set, get) => ({
   stopWebGame: async (isAuthenticated) => {
     const session = get().activeWebSession;
     set({ activeWebSession: null });
-    if (session && isAuthenticated) {
+    if (session) {
       const durationSeconds = Math.max(1, Math.round((Date.now() - session.startedAtMs) / 1000));
-      await gamesApi
-        .recordLaunch(session.gameId, {
-          platform: 'web',
-          runtime: session.runtime,
-          environment: 'web',
-          durationSeconds,
-        })
-        .catch(() => {});
+      await Promise.allSettled([
+        isAuthenticated
+          ? gamesApi.recordLaunch(session.gameId, {
+              platform: 'web',
+              runtime: session.runtime,
+              environment: 'web',
+              durationSeconds,
+            })
+          : Promise.resolve(),
+        import('./ecosystemStore').then(({ useEcosystemStore }) =>
+          useEcosystemStore.getState().endTrackedSession(),
+        ),
+      ]);
     }
   },
 }));

@@ -2,6 +2,8 @@ import { type FormEvent, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
+  Award,
+  BarChart3,
   Bell,
   Check,
   Code2,
@@ -23,6 +25,7 @@ import {
   Search,
   Settings,
   Shield,
+  Sparkles,
   User,
   Users,
   X,
@@ -162,7 +165,7 @@ export function AppShell() {
     }>;
   }> = [
     {
-      label: 'Catalogue',
+      label: 'Catalogue & Bibliothèque',
       items: [
         { to: '/', label: 'Accueil', Icon: Home, end: true },
         { to: '/discover', label: 'Découvrir', Icon: Compass },
@@ -171,18 +174,28 @@ export function AppShell() {
       ],
     },
     {
+      label: 'Univers & Progression',
+      items: [
+        { to: '/universe', label: 'MY UNIVERSE', Icon: Globe },
+        { to: '/statistics', label: 'MY STATISTICS', Icon: BarChart3 },
+        { to: '/discoveries', label: 'DISCOVERIES', Icon: Sparkles },
+        { to: '/collection', label: 'MY COLLECTION', Icon: Award },
+        { to: '/friends', label: 'FRIENDS ACTIVITY', Icon: Users },
+      ],
+    },
+    {
       label: 'Exécution & Système',
       items: [
+        {
+          to: '/downloads',
+          label: 'DOWNLOAD CENTER',
+          Icon: Download,
+          badge: activeDownloadsCount > 0 ? String(activeDownloadsCount) : undefined,
+        },
         {
           to: '/installed',
           label: 'Jeux installés',
           Icon: HardDrive,
-        },
-        {
-          to: '/downloads',
-          label: 'Téléchargements',
-          Icon: Download,
-          badge: activeDownloadsCount > 0 ? String(activeDownloadsCount) : undefined,
         },
         {
           to: '/notifications',

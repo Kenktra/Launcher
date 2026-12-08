@@ -39,9 +39,11 @@ export type InstallationState =
   | 'Verifying'
   | 'Extracting'
   | 'Installed'
+  | 'Completed'
   | 'UpdateAvailable'
   | 'Repairing'
   | 'Failed'
+  | 'Cancelled'
   | 'Uninstalling';
 
 export type LaunchLifecycleStep =

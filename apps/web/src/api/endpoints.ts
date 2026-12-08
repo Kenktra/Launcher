@@ -514,3 +514,198 @@ export const adminApi = {
     ),
 };
 
+// 4.11 /api/ecosystem (Player Statistics, MY UNIVERSE, DISCOVERIES, MY COLLECTION, DOWNLOAD CENTER, FRIENDS ACTIVITY)
+export const ecosystemApi = {
+  getMyEcosystem: (params: {
+    period?: import('@shared/contracts').StatisticsPeriodFilter;
+    customFrom?: string;
+    customTo?: string;
+  } = {}) =>
+    http.get<import('@shared/contracts').PlayerEcosystemBundleDto>(
+      `/api/ecosystem/me${toQueryString({
+        period: params.period,
+        customFrom: params.customFrom,
+        customTo: params.customTo,
+      })}`,
+    ),
+  getGameStats: (idOrSlug: string) =>
+    http.get<import('@shared/contracts').PerGameStatisticsDto>(
+      `/api/ecosystem/games/${encodeURIComponent(idOrSlug)}/stats`,
+    ),
+  startSession: (payload: {
+    gameId: string;
+    environment?: 'web' | 'desktop';
+    platform?: TargetPlatform;
+    runtime?: RuntimeKind;
+  }) =>
+    http.post<import('@shared/contracts').GameSessionRecordDto>(
+      '/api/ecosystem/sessions/start',
+      payload,
+    ),
+  heartbeatSession: (
+    sessionId: string,
+    payload: {
+      deltaActiveSeconds?: number;
+      deltaBackgroundSeconds?: number;
+      totalActiveSeconds?: number;
+      totalBackgroundSeconds?: number;
+      unlockAchievementId?: string;
+      completionPercent?: number;
+    },
+  ) =>
+    http.post<import('@shared/contracts').GameSessionRecordDto>(
+      `/api/ecosystem/sessions/${encodeURIComponent(sessionId)}/heartbeat`,
+      payload,
+    ),
+  endSession: (
+    sessionId: string,
+    payload: { totalActiveSeconds?: number; totalBackgroundSeconds?: number } = {},
+  ) =>
+    http.post<{
+      session: import('@shared/contracts').GameSessionRecordDto;
+      bundle: import('@shared/contracts').PlayerEcosystemBundleDto;
+    }>(`/api/ecosystem/sessions/${encodeURIComponent(sessionId)}/end`, payload),
+  correctSession: (
+    sessionId: string,
+    payload: { correctedEffectiveMinutes: number; correctionNote?: string },
+  ) =>
+    http.put<import('@shared/contracts').PlayerEcosystemBundleDto>(
+      `/api/ecosystem/sessions/${encodeURIComponent(sessionId)}/correct`,
+      payload,
+    ),
+  updateActiveTimeRule: (
+    activePlayCalcRule: import('@shared/contracts').ActivePlayCalculationRule,
+  ) =>
+    http.put<import('@shared/contracts').PlayerEcosystemBundleDto>(
+      '/api/ecosystem/settings/active-time-rule',
+      { activePlayCalcRule },
+    ),
+  updateUniversePreferences: (payload: {
+    preferredRenderMode?: '3d' | '2d';
+    cameraAutoRotate?: boolean;
+    ambientPreset?: 'liquid_chrome' | 'obsidian_nebula' | 'crystalline_frost';
+    exploreZoneKey?: string;
+  }) =>
+    http.put<import('@shared/contracts').PlayerEcosystemBundleDto>(
+      '/api/ecosystem/universe/preferences',
+      payload,
+    ),
+  updatePrivacy: (payload: Partial<import('@shared/contracts').PlayerPrivacySettingsDto>) =>
+    http.put<import('@shared/contracts').PlayerEcosystemBundleDto>(
+      '/api/ecosystem/privacy',
+      payload,
+    ),
+  createCollection: (payload: {
+    name: string;
+    description?: string;
+    iconName?: string;
+    gameIds?: string[];
+  }) =>
+    http.post<import('@shared/contracts').PlayerEcosystemBundleDto>(
+      '/api/ecosystem/collections',
+      payload,
+    ),
+  updateCollection: (
+    id: string,
+    payload: { name?: string; description?: string; gameIds?: string[] },
+  ) =>
+    http.put<import('@shared/contracts').PlayerEcosystemBundleDto>(
+      `/api/ecosystem/collections/${encodeURIComponent(id)}`,
+      payload,
+    ),
+  deleteCollection: (id: string) =>
+    http.del<import('@shared/contracts').PlayerEcosystemBundleDto>(
+      `/api/ecosystem/collections/${encodeURIComponent(id)}`,
+    ),
+  getDownloads: () =>
+    http.get<{
+      defaultInstallDirectory: string;
+      downloads: import('@shared/contracts').ManagedDownloadItemDto[];
+    }>('/api/ecosystem/downloads'),
+  startDownload: (payload: { gameId: string; destinationPath?: string }) =>
+    http.post<import('@shared/contracts').PlayerEcosystemBundleDto>(
+      '/api/ecosystem/downloads/start',
+      payload,
+    ),
+  updateDownloadDirectory: (defaultInstallDirectory: string) =>
+    http.put<{
+      defaultInstallDirectory: string;
+      downloads: import('@shared/contracts').ManagedDownloadItemDto[];
+    }>('/api/ecosystem/downloads/directory', { defaultInstallDirectory }),
+  updateDownloadState: (
+    taskId: string,
+    action: 'pause' | 'resume' | 'retry' | 'complete' | 'cancel',
+  ) =>
+    http.put<import('@shared/contracts').PlayerEcosystemBundleDto>(
+      `/api/ecosystem/downloads/${encodeURIComponent(taskId)}/state`,
+      { action },
+    ),
+  deleteDownload: (taskId: string) =>
+    http.del<import('@shared/contracts').PlayerEcosystemBundleDto>(
+      `/api/ecosystem/downloads/${encodeURIComponent(taskId)}`,
+    ),
+  sendFriendRequest: (userNameOrEmail: string) =>
+    http.post<import('@shared/contracts').PlayerEcosystemBundleDto>(
+      '/api/ecosystem/friends/request',
+      { userNameOrEmail },
+    ),
+  respondToFriend: (userId: string, action: 'accept' | 'decline' | 'remove' | 'block') =>
+    http.put<import('@shared/contracts').PlayerEcosystemBundleDto>(
+      `/api/ecosystem/friends/${encodeURIComponent(userId)}/respond`,
+      { action },
+    ),
+  compareWithFriend: (userName: string) =>
+    http.get<import('@shared/contracts').FriendComparisonDto>(
+      `/api/ecosystem/friends/${encodeURIComponent(userName)}/compare`,
+    ),
+};
+
+export interface AdminEcosystemOverviewDto {
+  globalMetrics: {
+    totalEffectivePlayHours: number;
+    totalRecordedSessions: number;
+    totalUnlockedBadges: number;
+    totalDiscoveredEasterEggs: number;
+    activeUniversesCount: number;
+    averagePlayerLevel: number;
+  };
+  badges: import('@shared/contracts').BadgeDefinitionDto[];
+  easterEggs: import('@shared/contracts').EasterEggDefinitionDto[];
+  universeThresholds: import('@shared/contracts').UniverseThresholdsConfigDto;
+}
+
+export const adminEcosystemApi = {
+  getOverview: () => http.get<AdminEcosystemOverviewDto>('/api/admin/ecosystem/overview'),
+  createBadge: (payload: Partial<import('@shared/contracts').BadgeDefinitionDto>) =>
+    http.post<import('@shared/contracts').BadgeDefinitionDto>(
+      '/api/admin/ecosystem/badges',
+      payload,
+    ),
+  updateBadge: (id: string, payload: Partial<import('@shared/contracts').BadgeDefinitionDto>) =>
+    http.put<import('@shared/contracts').BadgeDefinitionDto>(
+      `/api/admin/ecosystem/badges/${encodeURIComponent(id)}`,
+      payload,
+    ),
+  createEasterEgg: (payload: Partial<import('@shared/contracts').EasterEggDefinitionDto>) =>
+    http.post<import('@shared/contracts').EasterEggDefinitionDto>(
+      '/api/admin/ecosystem/easter-eggs',
+      payload,
+    ),
+  updateEasterEgg: (
+    id: string,
+    payload: Partial<import('@shared/contracts').EasterEggDefinitionDto>,
+  ) =>
+    http.put<import('@shared/contracts').EasterEggDefinitionDto>(
+      `/api/admin/ecosystem/easter-eggs/${encodeURIComponent(id)}`,
+      payload,
+    ),
+  updateUniverseThresholds: (
+    payload: Partial<import('@shared/contracts').UniverseThresholdsConfigDto>,
+  ) =>
+    http.put<import('@shared/contracts').UniverseThresholdsConfigDto>(
+      '/api/admin/ecosystem/universe-thresholds',
+      payload,
+    ),
+};
+
+
