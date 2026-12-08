@@ -48,9 +48,10 @@ test('generateFallbackCoverSvg and resolveAssetUrl produce bespoke Studio Liquid
   assert.ok(decodedGeneric.includes('Custom Title'));
 });
 
-test('Centralized 8-Theme Liquid Glass system defines all 8 requested themes and physical optical parameters', () => {
-  assert.equal(LIQUID_GLASS_THEME_LIST.length, 8);
+test('Centralized theme system defines the neutral default plus all 8 Liquid Glass themes', () => {
+  assert.equal(LIQUID_GLASS_THEME_LIST.length, 9);
   const expectedIds = [
+    'neutral-gray',
     'silver-mist',
     'arctic-cyan',
     'crimson',
@@ -67,7 +68,7 @@ test('Centralized 8-Theme Liquid Glass system defines all 8 requested themes and
   }
 
   const state = useThemeStore.getState();
-  assert.equal(state.themeId, 'silver-mist');
+  assert.equal(state.themeId, 'neutral-gray');
   assert.equal(state.glassMaterial.blurPercent, DEFAULT_GLASS_MATERIAL.blurPercent);
 
   state.setThemeId('arctic-cyan');

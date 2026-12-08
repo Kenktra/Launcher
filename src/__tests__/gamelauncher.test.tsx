@@ -81,8 +81,8 @@ describe('GameLauncher Frontend — Stores, RBAC, Formulaires & Cartes', () => {
   });
 
   it('applique par défaut Silver Mist clair et conserve les accents personnalisables', () => {
-    expect(useThemeStore.getState().themeId).toBe('silver-mist');
-    expect(LIQUID_GLASS_THEMES['silver-mist'].textPrimary).toBe('#171A21');
+    expect(useThemeStore.getState().themeId).toBe('neutral-gray');
+    expect(LIQUID_GLASS_THEMES['neutral-gray'].textPrimary).toBe('#F1F2F4');
     expect(Object.keys(ACCENT_PRESETS).length).toBeGreaterThan(0);
     const theme = useThemeStore.getState();
     theme.setAccentPreset('system-emerald');

@@ -693,3 +693,84 @@ dialog::backdrop {
 [data-theme="silver-mist"] .text-lime-300 {
   color: #3f6212;
 }
+
+/* ============================================================================
+   THÈME NEUTRE (par défaut) — surfaces opaques, cadre discret, zéro verre.
+   Liquid Glass reste intact via [data-theme-style="glass"].
+   ============================================================================ */
+[data-theme-style="neutral"] {
+  color-scheme: dark;
+}
+
+[data-theme-style="neutral"] .glass-card,
+[data-theme-style="neutral"] .glass-panel,
+[data-theme-style="neutral"] .glass-frame,
+[data-theme-style="neutral"] .glass-pill,
+[data-theme-style="neutral"] .glass-button,
+[data-theme-style="neutral"] .glass-tier-1,
+[data-theme-style="neutral"] .glass-tier-2,
+[data-theme-style="neutral"] .glass-tier-3,
+[data-theme-style="neutral"] .glass-tier-4,
+[data-theme-style="neutral"] .bg-base,
+[data-theme-style="neutral"] .bg-surface,
+[data-theme-style="neutral"] .bg-elevated {
+  background: var(--bg-elevated) !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-color: var(--border-subtle) !important;
+  box-shadow: var(--shadow-soft) !important;
+}
+
+[data-theme-style="neutral"] .glass-card::before,
+[data-theme-style="neutral"] .glass-card::after,
+[data-theme-style="neutral"] .glass-panel::before,
+[data-theme-style="neutral"] .glass-panel::after {
+  display: none;
+}
+
+[data-theme-style="neutral"] .glass-button {
+  background: var(--bg-hover) !important;
+}
+
+[data-theme-style="neutral"] .glass-button:hover:not(:disabled) {
+  background: var(--bg-hover) !important;
+  border-color: var(--border-strong) !important;
+  transform: none;
+}
+
+[data-theme-style="neutral"] .bg-accent {
+  background: var(--accent-primary) !important;
+  color: var(--accent-contrast) !important;
+  border-color: var(--accent-primary) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+[data-theme-style="neutral"] input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="color"]):not([type="range"]),
+[data-theme-style="neutral"] select,
+[data-theme-style="neutral"] textarea {
+  background: var(--bg-base) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.28) !important;
+}
+
+[data-theme-style="neutral"] .liquid-wave-layer-1,
+[data-theme-style="neutral"] .liquid-wave-layer-2,
+[data-theme-style="neutral"] .liquid-wave-layer-3,
+[data-theme-style="neutral"] .liquid-wave-layer-4,
+[data-theme-style="neutral"] .liquid-wave-orb-slow,
+[data-theme-style="neutral"] .liquid-wave-orb-reverse {
+  opacity: 0.18;
+  animation: none !important;
+}
+
+[data-theme-style="neutral"] .glass-card,
+[data-theme-style="neutral"] .glass-panel {
+  border-radius: var(--radius-card) !important;
+}
+
+[data-theme-style="neutral"] button,
+[data-theme-style="neutral"] a[class*="bg-"] {
+  transition-duration: var(--theme-transition, 150ms);
+}

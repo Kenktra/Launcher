@@ -1,7 +1,17 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type {
+  AppearancePayloadDto,
+  AppearanceSettingsDto,
+  AppearanceThemeDto,
+  EffectiveModuleDto,
+  UserPreferencesDto,
+} from '@shared/contracts';
+import { controlCenterApi } from '@/api/controlCenterApi';
+import { useAuthStore } from '@/stores/authStore';
 
 export type LiquidGlassThemeId =
+  | 'neutral-gray'
   | 'silver-mist'
   | 'arctic-cyan'
   | 'crimson'
@@ -32,7 +42,18 @@ export interface LiquidGlassMaterialConfig {
 }
 
 export interface LiquidGlassThemeDefinition {
-  id: LiquidGlassThemeId;
+  id: string;
+  style?: 'neutral' | 'glass';
+  fontSans?: string;
+  fontMono?: string;
+  radiusCard?: number;
+  radiusControl?: number;
+  spacingUnit?: number;
+  shadowSoft?: string;
+  shadowStrong?: string;
+  transitionMs?: number;
+  borderSubtle?: string;
+  borderStrong?: string;
   name: string;
   subtitle: string;
   description: string;
@@ -80,7 +101,61 @@ export interface LiquidGlassThemeDefinition {
   chartTertiary: string;
 }
 
-export const LIQUID_GLASS_THEMES: Record<LiquidGlassThemeId, LiquidGlassThemeDefinition> = {
+export const LIQUID_GLASS_THEMES: Record<string, LiquidGlassThemeDefinition> = {
+  'neutral-gray': {
+    id: 'neutral-gray',
+    style: 'neutral',
+    name: 'Neutral Gray',
+    subtitle: 'Gris neutre & cadres sobres',
+    description:
+      'Thème par défaut : surfaces opaques grises, hiérarchie lisible et aucun effet ne déforme les visuels des jeux.',
+    badge: 'Défaut',
+    previewSwatches: ['#D7DBE0', '#4A4E56', '#17181B'],
+    canvas: '#0D0E10',
+    base: '#17181B',
+    surface: '#1D1F23',
+    elevated: '#25272C',
+    hover: '#2F3238',
+    textPrimary: '#F1F2F4',
+    textSecondary: '#A9ADB5',
+    textMuted: '#71767F',
+    accentPrimary: '#D7DBE0',
+    accentHover: '#F2F4F7',
+    accentSoft: 'rgba(215, 219, 224, 0.14)',
+    accentSecondary: '#9BA1AA',
+    accentContrast: '#111214',
+    rimTop: 'rgba(255, 255, 255, 0.10)',
+    rimSide: 'rgba(255, 255, 255, 0.06)',
+    rimBottom: 'rgba(0, 0, 0, 0.30)',
+    specularGlow: 'rgba(255, 255, 255, 0.04)',
+    causticHighlight: 'rgba(255, 255, 255, 0.03)',
+    ambientShadow: 'rgba(0, 0, 0, 0.42)',
+    elevatedShadow: 'rgba(0, 0, 0, 0.30)',
+    waveDeepStart: '#101114',
+    waveDeepMid: '#17191D',
+    waveDeepEnd: '#0C0D0F',
+    waveMidStart: '#202329',
+    waveMidCenter: '#2A2D34',
+    waveMidEnd: '#121316',
+    waveCrestPrimary: '#8B9098',
+    waveCrestSecondary: '#545962',
+    orbPrimary: 'rgba(160, 166, 176, 0.10)',
+    orbSecondary: 'rgba(120, 126, 136, 0.08)',
+    orbTertiary: 'rgba(80, 85, 94, 0.10)',
+    chartPrimary: '#D7DBE0',
+    chartSecondary: '#9BA1AA',
+    chartTertiary: '#656A73',
+    borderSubtle: '#303339',
+    borderStrong: '#474B53',
+    fontSans: '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    fontMono: '"JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace',
+    radiusCard: 12,
+    radiusControl: 9,
+    spacingUnit: 4,
+    shadowSoft: '0 1px 2px rgba(0, 0, 0, 0.24), 0 8px 24px -16px rgba(0, 0, 0, 0.55)',
+    shadowStrong: '0 2px 6px rgba(0, 0, 0, 0.30), 0 18px 48px -24px rgba(0, 0, 0, 0.72)',
+    transitionMs: 150,
+  },
   'silver-mist': {
     id: 'silver-mist',
     name: 'Silver Mist',
@@ -527,15 +602,28 @@ export const DEFAULT_GLASS_MATERIAL: LiquidGlassMaterialConfig = {
 };
 
 export function applyLiquidGlassThemeToDom(
-  themeId: LiquidGlassThemeId,
+  themeId: string,
   material: LiquidGlassMaterialConfig = DEFAULT_GLASS_MATERIAL,
+  override?: LiquidGlassThemeDefinition,
 ): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
-  const theme = LIQUID_GLASS_THEMES[themeId] ?? LIQUID_GLASS_THEMES['silver-mist'];
+  const theme =
+    override ?? LIQUID_GLASS_THEMES[themeId] ?? LIQUID_GLASS_THEMES['neutral-gray'];
 
   root.setAttribute('data-theme', theme.id);
+  root.setAttribute('data-theme-style', theme.style ?? 'glass');
   root.classList.toggle('low-power-glass', Boolean(material.lowPowerMode));
+  root.style.setProperty('--font-sans', theme.fontSans ?? LIQUID_GLASS_THEMES['neutral-gray'].fontSans ?? '');
+  root.style.setProperty('--font-mono', theme.fontMono ?? LIQUID_GLASS_THEMES['neutral-gray'].fontMono ?? '');
+  root.style.setProperty('--radius-card', `${theme.radiusCard ?? 12}px`);
+  root.style.setProperty('--radius-control', `${theme.radiusControl ?? 9}px`);
+  root.style.setProperty('--spacing-unit', `${theme.spacingUnit ?? 4}px`);
+  root.style.setProperty('--shadow-soft', theme.shadowSoft ?? LIQUID_GLASS_THEMES['neutral-gray'].shadowSoft ?? '');
+  root.style.setProperty('--shadow-strong', theme.shadowStrong ?? LIQUID_GLASS_THEMES['neutral-gray'].shadowStrong ?? '');
+  root.style.setProperty('--theme-transition', `${theme.transitionMs ?? 150}ms`);
+  root.style.setProperty('--border-subtle', theme.borderSubtle ?? 'rgba(255,255,255,0.12)');
+  root.style.setProperty('--border-strong', theme.borderStrong ?? 'rgba(255,255,255,0.24)');
 
   // Core surface & text tokens
   root.style.setProperty('--bg-canvas', theme.canvas);
@@ -610,15 +698,81 @@ export function applyThemeCssVariables(
   applyLiquidGlassThemeToDom(map[accentPreset] ?? 'silver-mist', DEFAULT_GLASS_MATERIAL);
 }
 
+export function serverThemeToDefinition(theme: AppearanceThemeDto): LiquidGlassThemeDefinition {
+  const t = theme.tokens;
+  return {
+    id: theme.id,
+    style: theme.style,
+    name: theme.name,
+    subtitle: theme.description.slice(0, 90),
+    description: theme.description,
+    badge: theme.recommended ? 'Recommandé' : theme.style === 'neutral' ? 'Neutre' : 'Liquid Glass',
+    previewSwatches: [t.accentPrimary, t.elevated, t.canvas],
+    canvas: t.canvas,
+    base: t.base,
+    surface: t.surface,
+    elevated: t.elevated,
+    hover: t.hover,
+    textPrimary: t.textPrimary,
+    textSecondary: t.textSecondary,
+    textMuted: t.textMuted,
+    accentPrimary: t.accentPrimary,
+    accentHover: t.accentHover,
+    accentSoft: t.accentSoft,
+    accentSecondary: t.accentSecondary,
+    accentContrast: t.accentContrast,
+    rimTop: t.rimTop,
+    rimSide: t.rimSide,
+    rimBottom: t.rimBottom,
+    specularGlow: t.specularGlow,
+    causticHighlight: t.causticHighlight,
+    ambientShadow: t.ambientShadow,
+    elevatedShadow: t.elevatedShadow,
+    waveDeepStart: t.waveDeepStart,
+    waveDeepMid: t.waveDeepMid,
+    waveDeepEnd: t.waveDeepEnd,
+    waveMidStart: t.waveMidStart,
+    waveMidCenter: t.waveMidCenter,
+    waveMidEnd: t.waveMidEnd,
+    waveCrestPrimary: t.waveCrestPrimary,
+    waveCrestSecondary: t.waveCrestSecondary,
+    orbPrimary: t.orbPrimary,
+    orbSecondary: t.orbSecondary,
+    orbTertiary: t.orbTertiary,
+    chartPrimary: t.chartPrimary,
+    chartSecondary: t.chartSecondary,
+    chartTertiary: t.chartTertiary,
+    borderSubtle: t.borderSubtle,
+    borderStrong: t.borderStrong,
+    fontSans: t.fontSans,
+    fontMono: t.fontMono,
+    radiusCard: t.radiusCard,
+    radiusControl: t.radiusControl,
+    spacingUnit: t.spacingUnit,
+    shadowSoft: t.shadowSoft,
+    shadowStrong: t.shadowStrong,
+    transitionMs: t.transitionMs,
+  };
+}
+
 interface ThemeState {
-  themeId: LiquidGlassThemeId;
+  themeId: string;
+  activeTheme: LiquidGlassThemeDefinition;
+  availableThemes: LiquidGlassThemeDefinition[];
+  appearanceSettings: AppearanceSettingsDto | null;
+  themeLocked: boolean;
+  themeLockReason: string | null;
+  effectiveModules: EffectiveModuleDto[];
+  preferences: UserPreferencesDto | null;
   glassMaterial: LiquidGlassMaterialConfig;
   accentPreset: AccentPresetKey;
   surfacePreset: SurfaceThemeKey;
   customAccentHex: string;
   sidebarCollapsed: boolean;
   installRoot: string;
-  setThemeId: (themeId: LiquidGlassThemeId) => void;
+  loadAppearance: () => Promise<AppearancePayloadDto | null>;
+  selectTheme: (themeId: string) => Promise<void>;
+  setThemeId: (themeId: string) => void;
   setGlassMaterial: (partial: Partial<LiquidGlassMaterialConfig>) => void;
   resetGlassMaterial: () => void;
   setAccentPreset: (preset: AccentPresetKey) => void;
@@ -633,32 +787,89 @@ interface ThemeState {
 export const useThemeStore = create<ThemeState>()(
   persist(
     (set, get) => ({
-      themeId: 'silver-mist',
+      themeId: 'neutral-gray',
+      activeTheme: LIQUID_GLASS_THEMES['neutral-gray'],
+      availableThemes: LIQUID_GLASS_THEME_LIST,
+      appearanceSettings: null,
+      themeLocked: false,
+      themeLockReason: null,
+      effectiveModules: [],
+      preferences: null,
       glassMaterial: DEFAULT_GLASS_MATERIAL,
       accentPreset: 'nebula-violet',
       surfacePreset: 'abyss',
-      customAccentHex: '#E4E8F0',
+      customAccentHex: '#D7DBE0',
       sidebarCollapsed: false,
       installRoot: 'C:\\GameLauncher\\Games',
 
+      loadAppearance: async () => {
+        try {
+          const payload = await controlCenterApi.appearance();
+          const active = serverThemeToDefinition(payload.activeTheme);
+          const available = payload.availableThemes.map(serverThemeToDefinition);
+          set({
+            themeId: active.id,
+            activeTheme: active,
+            availableThemes: available.length > 0 ? available : [active],
+            appearanceSettings: payload.appearance,
+            themeLocked: payload.themeLocked,
+            themeLockReason: payload.themeLockReason,
+            effectiveModules: payload.modules,
+            preferences: payload.preferences,
+            customAccentHex: active.accentPrimary,
+          });
+          applyLiquidGlassThemeToDom(active.id, get().glassMaterial, active);
+          return payload;
+        } catch {
+          return null;
+        }
+      },
+
+      selectTheme: async (themeId) => {
+        if (get().themeLocked) return;
+        const next = get().availableThemes.find((theme) => theme.id === themeId);
+        if (!next) return;
+        const previousTheme = get().activeTheme;
+        const previousId = get().themeId;
+        set({ themeId: next.id, activeTheme: next, customAccentHex: next.accentPrimary });
+        applyLiquidGlassThemeToDom(next.id, get().glassMaterial, next);
+        if (!useAuthStore.getState().accessToken) return;
+        try {
+          const result = await controlCenterApi.updatePreferences({ themeId: next.id });
+          const active = serverThemeToDefinition(result.activeTheme);
+          set({
+            preferences: result.preferences,
+            activeTheme: active,
+            themeId: active.id,
+            availableThemes: result.availableThemes.map(serverThemeToDefinition),
+          });
+          applyLiquidGlassThemeToDom(active.id, get().glassMaterial, active);
+        } catch (err) {
+          set({ themeId: previousId, activeTheme: previousTheme });
+          applyLiquidGlassThemeToDom(previousId, get().glassMaterial, previousTheme);
+          throw err;
+        }
+      },
+
       setThemeId: (themeId) => {
-        const theme = LIQUID_GLASS_THEMES[themeId] ?? LIQUID_GLASS_THEMES['silver-mist'];
+        const theme = LIQUID_GLASS_THEMES[themeId] ?? LIQUID_GLASS_THEMES['neutral-gray'];
         set({
           themeId: theme.id,
+          activeTheme: theme,
           customAccentHex: theme.accentPrimary,
         });
-        applyLiquidGlassThemeToDom(theme.id, get().glassMaterial);
+        applyLiquidGlassThemeToDom(theme.id, get().glassMaterial, theme);
       },
 
       setGlassMaterial: (partial) => {
         const next = { ...get().glassMaterial, ...partial };
         set({ glassMaterial: next });
-        applyLiquidGlassThemeToDom(get().themeId, next);
+        applyLiquidGlassThemeToDom(get().themeId, next, get().activeTheme);
       },
 
       resetGlassMaterial: () => {
         set({ glassMaterial: DEFAULT_GLASS_MATERIAL });
-        applyLiquidGlassThemeToDom(get().themeId, DEFAULT_GLASS_MATERIAL);
+        applyLiquidGlassThemeToDom(get().themeId, DEFAULT_GLASS_MATERIAL, get().activeTheme);
       },
 
       setAccentPreset: (accentPreset) => {
@@ -671,8 +882,8 @@ export const useThemeStore = create<ThemeState>()(
           custom: 'amethyst',
         };
         const nextThemeId = presetToTheme[accentPreset] ?? 'silver-mist';
-        set({ accentPreset, themeId: nextThemeId });
-        applyLiquidGlassThemeToDom(nextThemeId, get().glassMaterial);
+        set({ accentPreset, themeId: nextThemeId, activeTheme: LIQUID_GLASS_THEMES[nextThemeId] });
+        applyLiquidGlassThemeToDom(nextThemeId, get().glassMaterial, LIQUID_GLASS_THEMES[nextThemeId]);
       },
 
       setSurfacePreset: (surfacePreset) => {
@@ -682,13 +893,14 @@ export const useThemeStore = create<ThemeState>()(
           slate: 'arctic-cyan',
         };
         const nextThemeId = surfaceToTheme[surfacePreset] ?? get().themeId;
-        set({ surfacePreset, themeId: nextThemeId });
-        applyLiquidGlassThemeToDom(nextThemeId, get().glassMaterial);
+        const nextTheme = LIQUID_GLASS_THEMES[nextThemeId] ?? get().activeTheme;
+        set({ surfacePreset, themeId: nextThemeId, activeTheme: nextTheme });
+        applyLiquidGlassThemeToDom(nextThemeId, get().glassMaterial, nextTheme);
       },
 
       setCustomAccentHex: (customAccentHex) => {
         set({ customAccentHex, accentPreset: 'custom' });
-        applyLiquidGlassThemeToDom(get().themeId, get().glassMaterial);
+        applyLiquidGlassThemeToDom(get().themeId, get().glassMaterial, get().activeTheme);
       },
 
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
@@ -696,8 +908,8 @@ export const useThemeStore = create<ThemeState>()(
       setInstallRoot: (installRoot) => set({ installRoot }),
 
       syncCssVariables: () => {
-        const { themeId, glassMaterial } = get();
-        applyLiquidGlassThemeToDom(themeId, glassMaterial);
+        const { themeId, glassMaterial, activeTheme } = get();
+        applyLiquidGlassThemeToDom(themeId, glassMaterial, activeTheme);
       },
     }),
     {
@@ -705,8 +917,9 @@ export const useThemeStore = create<ThemeState>()(
       onRehydrateStorage: () => (state) => {
         if (state) {
           applyLiquidGlassThemeToDom(
-            state.themeId ?? 'silver-mist',
+            state.themeId ?? 'neutral-gray',
             state.glassMaterial ?? DEFAULT_GLASS_MATERIAL,
+            state.activeTheme ?? LIQUID_GLASS_THEMES['neutral-gray'],
           );
         }
       },

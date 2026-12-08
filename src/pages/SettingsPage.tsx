@@ -18,11 +18,7 @@ import { ConfirmDialog } from '@/components/ui/ModalDialog';
 import { formatBytes, formatDateTime } from '@/config/env';
 import { useAuthStore } from '@/stores/authStore';
 import { useDesktopStore } from '@/stores/desktopStore';
-import {
-  LIQUID_GLASS_THEME_LIST,
-  type LiquidGlassThemeId,
-  useThemeStore,
-} from '@/stores/themeStore';
+import { useThemeStore } from '@/stores/themeStore';
 import { useToastStore } from '@/stores/toastStore';
 
 export function SettingsPage() {
@@ -30,9 +26,14 @@ export function SettingsPage() {
   const pushToast = useToastStore((s) => s.pushToast);
 
   const themeId = useThemeStore((s) => s.themeId);
+  const activeTheme = useThemeStore((s) => s.activeTheme);
+  const availableThemes = useThemeStore((s) => s.availableThemes);
+  const appearanceSettings = useThemeStore((s) => s.appearanceSettings);
   const glassMaterial = useThemeStore((s) => s.glassMaterial);
   const installRoot = useThemeStore((s) => s.installRoot);
-  const setThemeId = useThemeStore((s) => s.setThemeId);
+  const selectTheme = useThemeStore((s) => s.selectTheme);
+  const themeLocked = useThemeStore((s) => s.themeLocked);
+  const themeLockReason = useThemeStore((s) => s.themeLockReason);
   const setGlassMaterial = useThemeStore((s) => s.setGlassMaterial);
   const resetGlassMaterial = useThemeStore((s) => s.resetGlassMaterial);
   const setInstallRoot = useThemeStore((s) => s.setInstallRoot);
@@ -72,13 +73,22 @@ export function SettingsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
-  const handleSelectTheme = (id: LiquidGlassThemeId, name: string) => {
-    setThemeId(id);
-    pushToast({
-      tone: 'success',
-      title: `Thème activé : ${name}`,
-      description: 'Les surfaces Liquid Glass, reflets spéculaires et vagues ont été mis à jour.',
-    });
+  const handleSelectTheme = async (id: string, name: string) => {
+    try {
+      await selectTheme(id);
+      pushToast({
+        tone: 'success',
+        title: `Thème activé : ${name}`,
+        description: 'Votre préférence est enregistrée sur votre compte et sera restaurée après reconnexion.',
+      });
+    } catch (err) {
+      pushToast({
+        tone: 'warning',
+        title: 'Changement de thème refusé',
+        description:
+          err instanceof Error ? err.message : 'Un thème obligatoire est imposé à votre compte.',
+      });
+    }
   };
 
   const handleChangePassword = async (e: FormEvent) => {
@@ -146,11 +156,11 @@ export function SettingsPage() {
     <div className="space-y-8 pb-12">
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-ink-primary sm:text-3xl">
-          Paramètres &amp; Personnalisation Liquid Glass
+          Paramètres &amp; Personnalisation
         </h1>
         <p className="mt-1 text-sm text-ink-secondary">
-          Changez intégralement l’ambiance de l’application parmi les 8 thèmes Liquid Glass, réglez
-          les propriétés optiques du verre, synchronisez votre Google Drive IA et gérez vos sessions.
+          Le thème neutre gris est appliqué par défaut. Liquid Glass reste disponible, avec ses
+          propriétés optiques, selon les thèmes autorisés par le Super Admin.
         </p>
       </div>
 
@@ -161,11 +171,12 @@ export function SettingsPage() {
             <Palette className="h-5 w-5 text-accent" strokeWidth={1.75} aria-hidden="true" />
             <div>
               <h2 className="text-base font-bold text-ink-primary">
-                Système de Thèmes Premium Liquid Glass (8 Ambiances)
+                Thèmes autorisés pour votre compte ({availableThemes.length})
               </h2>
               <p className="text-xs text-ink-secondary">
-                Chaque thème transforme dynamiquement les vagues d’arrière-plan, la réfraction du
-                verre, les reflets spéculaires, les ombres teintées et les graphiques.
+                {themeLocked
+                  ? themeLockReason ?? 'La sélection personnelle est verrouillée par le Super Admin.'
+                  : 'Votre choix est enregistré côté serveur. Seuls les thèmes publiés et autorisés apparaissent ici.'}
               </p>
             </div>
           </div>
@@ -176,15 +187,16 @@ export function SettingsPage() {
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {LIQUID_GLASS_THEME_LIST.map((theme) => {
+          {availableThemes.map((theme) => {
             const selected = themeId === theme.id;
             return (
               <button
                 key={theme.id}
                 type="button"
                 data-testid={`theme-card-${theme.id}`}
-                onClick={() => handleSelectTheme(theme.id, theme.name)}
-                className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border p-4 text-left transition-all ${
+                disabled={themeLocked}
+                onClick={() => void handleSelectTheme(theme.id, theme.name)}
+                className={`group relative flex flex-col justify-between overflow-hidden rounded-2xl border p-4 text-left transition-all disabled:cursor-not-allowed ${
                   selected
                     ? 'glass-tier-4 ring-1 ring-accent'
                     : 'glass-tier-2 border-border-subtle hover:border-border-strong'
@@ -246,7 +258,7 @@ export function SettingsPage() {
 
                 <div className="mt-3 flex items-center justify-between border-t border-border-subtle/60 pt-2.5 font-mono text-[10px] text-ink-muted">
                   <span>{theme.accentPrimary}</span>
-                  <span>{selected ? 'THÈME ACTIF' : 'Cliquer pour appliquer'}</span>
+                  <span>{selected ? 'THÈME ACTIF' : themeLocked ? 'IMPOSÉ — VERROUILLÉ' : 'Cliquer pour appliquer'}</span>
                 </div>
               </button>
             );
@@ -255,6 +267,7 @@ export function SettingsPage() {
       </section>
 
       {/* Section 2: Physical Liquid Glass Optical Inspector (Inspired by Apple WWDC25 Reference 1) */}
+      {activeTheme.style !== 'neutral' && (
       <section className="glass-tier-3 space-y-5 rounded-2xl border border-border-subtle p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -394,6 +407,7 @@ export function SettingsPage() {
           </div>
         </div>
       </section>
+      )}
 
       {/* Desktop Installation Directory & Diagnostics */}
       <section className="glass-tier-3 space-y-4 rounded-2xl border border-border-subtle p-6">
