@@ -2210,8 +2210,12 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
   app.get('/api/admin/storage', (req, res) => {
     const auth = requirePermission(req, res, 'admin.catalog');
     if (!auth) return undefined;
+    const isSuperAdmin = auth.user.roles.includes(SUPER_ADMIN_ROLE);
     const objects = store.projects.flatMap((project) =>
-      project.versions.flatMap((version) =>
+      (isSuperAdmin
+        ? project.versions
+        : project.versions.filter((version) => version.status !== 'Draft')
+      ).flatMap((version) =>
         version.files.map((file) => ({
           key: `builds/${project.slug}/${version.versionNumber}/${file.name}`,
           sizeBytes: file.sizeBytes,

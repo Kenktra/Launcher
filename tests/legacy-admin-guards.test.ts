@@ -57,6 +57,15 @@ test('le catalogue et les faux profils legacy ne sont pas publics en production'
   assert.equal(profile.status, 404);
   const quickCreate = await fetch(`${base}/api/admin/games/quick-create`, { method: 'POST' });
   assert.equal(quickCreate.status, 401);
+
+  const legacyLaunch = await fetch(`${base}/api/games/game-void-drift-3d/launch`, { method: 'POST' });
+  assert.equal(legacyLaunch.status, 404, 'Un jeu legacy ne doit pas être lançable en production.');
+  const legacyVersions = await fetch(`${base}/api/versions/game/game-void-drift-3d`);
+  assert.equal(legacyVersions.status, 404);
+  const legacyPublish = await fetch(`${base}/api/versions/ver-1/publish`, { method: 'POST' });
+  assert.equal(legacyPublish.status, 410);
+  const legacyManifest = await fetch(`${base}/api/builds/build-void-drift-3d-v1/manifest`);
+  assert.equal(legacyManifest.status, 404);
 });
 
 test.after(async () => {

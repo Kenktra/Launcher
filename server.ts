@@ -1291,7 +1291,12 @@ export async function createApp() {
   });
 
   app.post('/api/games/:id/launch', (req, res) => {
-    const found = GAMES.find((g) => g.id === req.params.id || g.slug === req.params.id) || GAMES[0];
+    if (!includeLegacyCatalog) return fail(res, 404, 'Jeu introuvable dans le catalogue publié.');
+    const found = GAMES.find(
+      (g) =>
+        (g.id === req.params.id || g.slug === req.params.id) && g.status === 'Published',
+    );
+    if (!found) return fail(res, 404, 'Jeu introuvable dans le catalogue publié.');
     found.launchesCount += 1;
     return ok(res, {
       launchId: `launch-${Date.now()}`,
@@ -1304,7 +1309,13 @@ export async function createApp() {
 
   // --- 4.6 /api/versions & /api/builds ---
   app.get('/api/versions/game/:gameId', (req, res) => {
-    const found = GAMES.find((g) => g.id === req.params.gameId || g.slug === req.params.gameId) || GAMES[0];
+    if (!includeLegacyCatalog) return fail(res, 404, 'Jeu introuvable dans le catalogue publié.');
+    const found = GAMES.find(
+      (g) =>
+        (g.id === req.params.gameId || g.slug === req.params.gameId) &&
+        g.status === 'Published',
+    );
+    if (!found) return fail(res, 404, 'Jeu introuvable dans le catalogue publié.');
     return ok(res, buildGameDetail(found).versions);
   });
 
@@ -1330,18 +1341,20 @@ export async function createApp() {
     }),
   );
 
-  app.post('/api/versions/:versionId/publish', (req, res) =>
-    ok(res, {
-      id: req.params.versionId,
-      status: 'Published',
-      publishedAt: new Date().toISOString(),
-      createdAt: new Date().toISOString(),
-      builds: [],
-    }),
+  app.post('/api/versions/:versionId/publish', (_req, res) =>
+    fail(
+      res,
+      410,
+      'La publication legacy est retirée : utilisez la revue de publication de la plateforme.',
+    ),
   );
 
   app.get('/api/builds/:buildId/manifest', (req, res) => {
-    const slug = GAMES.find((g) => req.params.buildId.includes(g.slug))?.slug || 'nebula-vanguard';
+    if (!includeLegacyCatalog) return fail(res, 404, 'Build introuvable.');
+    const slug = GAMES.find(
+      (g) => g.status === 'Published' && req.params.buildId.includes(g.slug),
+    )?.slug;
+    if (!slug) return fail(res, 404, 'Build introuvable.');
     return ok(res, loadSampleManifest(slug));
   });
 
@@ -1404,13 +1417,17 @@ export async function createApp() {
     return ok(res, true);
   });
 
-  app.get('/api/reviews/game/:gameId', (req, res) =>
-    ok(
+  app.get('/api/reviews/game/:gameId', (req, res) => {
+    if (!includeLegacyCatalog) return ok(res, []);
+    return ok(
       res,
       REVIEWS.filter((r) => r.gameId === req.params.gameId),
-    ),
-  );
+    );
+  });
   app.post('/api/reviews/game/:gameId', (req, res) => {
+    if (!includeLegacyCatalog) {
+      return fail(res, 410, 'Les avis legacy sont retirés ; utilisez la plateforme.');
+    }
     const user = getAuthenticatedUser(req) || USERS[4];
     const { rating, title, content } = req.body || {};
     const rev = {

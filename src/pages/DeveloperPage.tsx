@@ -1,5 +1,5 @@
 import { type ChangeEvent, type FormEvent, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   BarChart3,
@@ -68,6 +68,7 @@ const SEMVER_REGEX = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 type StudioWorkspaceTab = 'metadata' | 'versions' | 'moderation' | 'analytics';
 
 export function DeveloperPage() {
+  const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
   const hasAnyRole = useAuthStore((s) => s.hasAnyRole);
   const refreshMe = useAuthStore((s) => s.refreshMe);
@@ -388,14 +389,14 @@ export function DeveloperPage() {
       };
 
       if (selectedGameId === 'new') {
-        const created = await gamesApi.create(payload);
         pushToast({
-          tone: 'success',
-          title: `Fiche « ${created.title} » créée`,
-          description: 'Créez maintenant une version SemVer et téléversez votre archive .zip.',
+          tone: 'info',
+          title: 'Créez votre jeu depuis un studio',
+          description:
+            'La création legacy est retirée : le studio gère la fiche et la publication vérifiée.',
         });
-        await loadStudioWorkspace(created.id);
-        setWorkspaceTab('versions');
+        navigate('/studio');
+        return;
       } else {
         const updated = await gamesApi.update(selectedGameId, payload);
         pushToast({
