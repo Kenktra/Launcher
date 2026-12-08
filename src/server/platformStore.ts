@@ -366,7 +366,6 @@ const PUBLICATION_MANAGER_PERMISSIONS = [
   'catalog.read',
   'moderation.review',
   'publication.review',
-  'studios.manage',
 ];
 
 export const INITIAL_ROLES: RoleDefinition[] = [
@@ -605,6 +604,7 @@ export class PlatformStore {
     this.data = this.load();
     this.seedIfNeeded();
     this.ensureReservedSuperAdmin();
+    this.normalizeSystemRolePermissions();
     this.backfillPublishedSnapshots();
     this.persist();
   }
@@ -651,6 +651,33 @@ export class PlatformStore {
       },
       seededDemoAccounts: false,
     };
+  }
+
+  /** Le Gestionnaire de publication consulte la revue, il n'administre pas les studios. */
+  private normalizeSystemRolePermissions(): void {
+    const publicationManager = this.data.roles.find((role) => role.name === 'Publication Manager');
+    if (publicationManager) {
+      publicationManager.permissions = publicationManager.permissions.filter(
+        (permission) => permission !== 'studios.manage',
+      );
+      if (!publicationManager.permissions.includes('publication.review')) {
+        publicationManager.permissions.push('publication.review');
+      }
+    }
+    for (const user of this.data.users) {
+      if (!user.roles.includes('Publication Manager')) continue;
+      user.permissions = user.permissions.filter((permission) => permission !== 'studios.manage');
+      if (!user.permissions.includes('publication.review')) {
+        user.permissions.push('publication.review');
+      }
+    }
+  }
+
+  countActiveSessions(): number {
+    const now = Date.now();
+    return Array.from(this.sessions.values()).filter(
+      (session) => !session.revoked && new Date(session.expiresAt).getTime() > now,
+    ).length;
   }
 
   /** Migre les jeux déjà publiés avant l'introduction du snapshot public figé. */

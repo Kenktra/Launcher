@@ -345,8 +345,8 @@ export function MyStatisticsPage() {
             >
               <defs>
                 <linearGradient id="stat-bar-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stopColor="rgba(244,246,250,0.82)" />
-                  <stop offset="100%" stopColor="rgba(160,170,190,0.22)" />
+                  <stop offset="0%" stopColor="var(--chart-primary)" />
+                  <stop offset="100%" stopColor="var(--chart-tertiary)" />
                 </linearGradient>
               </defs>
 
@@ -406,7 +406,7 @@ export function MyStatisticsPage() {
                       x={xCenter}
                       y={yTop - 6}
                       textAnchor="middle"
-                      fill="rgba(244,246,250,0.92)"
+                      fill="var(--chart-primary)"
                       fontSize="10"
                       fontFamily="JetBrains Mono, monospace"
                     >

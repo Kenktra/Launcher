@@ -520,6 +520,68 @@ test('Plateforme — sécurité, rôles, studios et publication', async (t: Test
     assert.equal(after.data.description, UPDATED_DESCRIPTION);
   });
 
+  await t.test('le Gestionnaire de publication ne peut pas écrire dans un studio étranger', async () => {
+    const projects = await api<Array<{ id: string }>>('/api/studio/projects', { token: pmToken });
+    assert.equal(projects.status, 200);
+    assert.equal(
+      projects.data.some((project) => project.id === projectId),
+      false,
+      'La liste « Mon studio » ne doit pas exposer les projets des autres studios.',
+    );
+
+    const editStudio = await api(`/api/studios/${studioId}`, {
+      method: 'PUT',
+      token: pmToken,
+      body: { description: 'Modification non autorisée.' },
+    });
+    assert.equal(editStudio.status, 403);
+
+    const newVersion = await api(`/api/studio/projects/${projectId}/versions`, {
+      token: pmToken,
+      body: { versionNumber: '9.9.9', changelog: 'Injection.' },
+    });
+    assert.equal(newVersion.status, 403);
+  });
+
+  await t.test('le tableau de bord et les signalements utilisent les données réelles', async () => {
+    const dashboard = await api<{
+      totalUsers: number;
+      totalGames: number;
+      totalLaunches: number;
+      activitySeries: unknown[];
+    }>('/api/admin/dashboard', { token: superToken });
+    assert.equal(dashboard.status, 200);
+    assert.ok(dashboard.data.totalUsers >= 5);
+    assert.ok(dashboard.data.totalGames >= 1);
+    assert.equal(dashboard.data.totalLaunches, 0, 'Aucune statistique de lancement inventée.');
+    assert.deepEqual(dashboard.data.activitySeries, []);
+
+    const created = await api<{ id: string }>('/api/reports/studio', {
+      token: leadToken,
+      body: {
+        targetType: 'project',
+        targetId: projectId,
+        reason: 'Contenu de test à vérifier',
+        details: 'Signalement créé par le test d’intégration.',
+      },
+    });
+    assert.equal(created.status, 200);
+
+    const list = await api<Array<{ id: string; status: string }>>('/api/admin/reports', {
+      token: superToken,
+    });
+    assert.equal(list.status, 200);
+    assert.ok(list.data.some((report) => report.id === created.data.id));
+
+    const resolved = await api<{ status: string }>(`/api/admin/reports/${created.data.id}/resolve`, {
+      method: 'PUT',
+      token: superToken,
+      body: { status: 'Resolved', resolutionNotes: 'Traité par le test.' },
+    });
+    assert.equal(resolved.status, 200);
+    assert.equal(resolved.data.status, 'Resolved');
+  });
+
   await t.test('cloisonnement des accès API et journal d’audit', async () => {
     const unauthorized = await api('/api/admin/users');
     assert.equal(unauthorized.status, 401);

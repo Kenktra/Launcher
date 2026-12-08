@@ -1,53 +1,36 @@
-# GameLauncher — État d'Avancement du Projet (`PROJECT_STATUS.md`)
+# État du projet — GameLauncher
 
-> **Note de mise à jour — 8 décembre 2026.** Ce document décrit l'historique du prototype
-> d'origine (backend C# / Tauri). L'implémentation **opérationnelle et testée dans ce dépôt**
-> est désormais le serveur Node/Express `server.ts` : Super Admin unique `Kenktra_7003`,
-> rôles, studios, publication vérifiée, catalogue DISCOVER et profil Liquid Glass.
-> Voir le [README](../README.md) et les tests `tests/platform-api.test.ts`. Les chiffres de
-> tests ci-dessous concernent l'ancien prototype et ne doivent pas être lus comme la
-> validation de la plateforme actuelle.
+> Dernière mise à jour : 8 décembre 2026, branche `freebuff/7a212379637cb0a90312a44e`.
 
-> Dernière mise à jour : `2026-12-07` — Phases 1 à 9 exécutées, compilées et vérifiées par tests automatisés réels.
+## Ce qui est opérationnel
 
-## 1. Synthèse des Phases de Développement
-
-| Phase | Périmètre | Statut | Preuves & Tests Réalisés |
-|---|---|:-:|---|
-| **Pré-Phase** | Audit Windows 11 + Sélection/Installation Skillia (`.agents/skills/`) | `TESTED` | 325 Skills audités, 28 installés et vérifiés, `skillia/` intacte (`docs/SKILLS_REPORT.md`). |
-| **Phase 1** | Fondations (Monorepo, React 19/Vite, Tauri 2/Rust, ASP.NET Core 10, PostgreSQL 17.2, MinIO S3) | `TESTED` | `dotnet build` (`0` erreur), `vite build` (`0` erreur), `cargo build` (`0` erreur), services `:5432` & `:9000` actifs. |
-| **Phase 2** | Authentification, 6 Rôles, Permissions RBAC serveur, Sessions révocables | `TESTED` | ASP.NET Core Identity + JWT + Refresh Sessions hachées + Rate Limiting ; validé par xUnit, Vitest & Playwright E2E. |
-| **Phase 3** | Bibliothèque dynamique, Catégories, Recherche/Filtres/Tri, Favoris, Fiches détaillées | `TESTED` | Catalogue servi depuis PostgreSQL 17.2 + couvertures originales HD ; validé par xUnit, Vitest & Playwright E2E. |
-| **Phase 4** | Game Runtime Manager Universel (7 runtimes + cycle 12 étapes + `game.manifest.json`) | `TESTED` | `Runtime.Abstractions` + `Web`, `Native`, `DotNet`, `Java`, `Python`, `Unity`, `Godot` (C# & Rust) + lecteur `WebRuntime` isolé. |
-| **Phase 5** | Administration complète (16 sections), Espace Développeur & Workflow de Modération (10 étapes) | `TESTED` | Création rapide utilisateur/jeu, soumission `PendingReview` (non publique auto), approbation/rejet motivé, `AuditLogs`. |
-| **Phase 6** | Stockage objet S3, Upload vérifié, Téléchargement HTTP `Range` (pause/reprise), Installation & MAJ | `TESTED` | MinIO S3 (`AWSSDK.S3`) + moteur Rust `Range` (`206 Partial Content`), `SHA-256` streaming, anti-Zip-Slip, réparation & préservation `userdata`. |
-| **Phase 7** | Communauté (Profils publics, Avatars, Avis, Commentaires, Signalements, Notifications SignalR, Classements) | `TESTED` | Endpoints `/api/users`, `/api/reviews`, `/api/notifications` + Hub SignalR `/hubs/launcher`. |
-| **Phase 8** | Architecture de Plugins & Intégrations externes | `TESTED` | Plugins indépendants `Steam`, `Discord`, `TelemetryStats`, `EngineRegistry` activables/synchronisables sans secret côté client. |
-| **Phase 9** | Suites de Tests (xUnit, Vitest, Cargo, Playwright), Sécurité, Packaging & Documentation | `TESTED` | `47/47` xUnit + `11/11` Vitest + `15/15` Cargo Rust + `2/2` Playwright E2E (`75/75` tests automatisés réussis). |
-
-## 2. État Détaillé des Fonctionnalités et Plateformes
-
-| Fonctionnalité / Cible | Statut | Détail Vérifié |
+| Domaine | État | Détail |
 |---|---|---|
-| Application Web (Chrome / Edge / Firefox / Safari moderne) | `TESTED` | Testée de bout en bout sous Chromium/Chrome via Playwright sur `http://localhost:5173` connectée à `:5080`. |
-| Application Desktop **Windows x64** (`Tauri 2 + Rust`) | `TESTED` | Compilée nativement avec MSVC x64 + WebView2 (`gamelauncher-desktop.exe`) et validée par `15/15` tests Rust. |
-| Application Desktop **Linux** (`AppImage`, `DEB`, `RPM`) | `IMPLEMENTED` | Cibles configurées dans `tauri.conf.json` et `.github/workflows/ci.yml` *(non exécutées localement sur hôte Windows 11)*. |
-| Application Desktop **macOS** (`DMG`, `.app`) | `IMPLEMENTED` | Cibles configurées dans `tauri.conf.json` et `.github/workflows/ci.yml` *(non exécutées localement sur hôte Windows 11)*. |
-| Partage des comptes, permissions et données Web <-> Desktop | `TESTED` | Même API ASP.NET Core 10, même PostgreSQL 17.2 et même stockage objet S3 MinIO. |
-| Exécution `WebRuntime` (4 jeux `[DÉMO]` jouables) | `TESTED` | Jeux HTML5/Canvas/3D servis depuis S3 et lancés dans l'`iframe sandbox` avec historique `GameLaunchHistory`. |
-| Exécution native Desktop & confirmation de 1er lancement | `TESTED` | Barrière `firstLaunchConfirmed` obligatoire, lancement sans shell ni élévation admin, suivi PID & code retour. |
-| Conteneurisation Docker & Docker Compose | `IMPLEMENTED` | `docker-compose.yml` + `Dockerfile.backend` + `Dockerfile.web` livrés ; exécution Docker locale `BLOCKED` (requiert UAC Admin + WSL2). |
+| Serveur | Opérationnel | `server.ts` (Express + Vite), port `3000`, persistance JSON atomique |
+| Super Admin unique | Opérationnel | `Kenktra_7003`, bootstrap par jeton à usage unique, compte protégé |
+| Rôles & permissions | Opérationnel | Rôles globaux configurables, décisions de publication réservées au Super Admin |
+| Studios | Opérationnel | Création, membres, rôles internes, page publique, espace de gestion |
+| Publication | Opérationnel | Assistant 7 étapes, autosave, SHA-256, file de revue, décisions et publication |
+| Mise à jour de jeu | Opérationnel | Nouvelle version, version publique conservée pendant la revue, snapshot public figé |
+| DISCOVER | Opérationnel | Catalogue des jeux publiés, recherche, filtres, fiches détaillées |
+| Profil joueur | Opérationnel | Statistiques, historique, badges, XP, récompenses ; MY UNIVERSE 3D supprimé |
+| Thèmes | Opérationnel | 8 palettes Liquid Glass, Silver Mist clair comme direction de référence |
+| Signalements | Opérationnel | Création par les joueurs, file réelle dans l'administration, résolution auditée |
 
-## 3. Résultats Réels des Suites de Tests
+## Vérifications réelles
 
-- **Backend & 7 Runtimes (`dotnet test GameLauncher.sln`)** : **`47 / 47` réussis** (`0` échec).
-- **Moteur Desktop Rust Tauri 2 (`cargo test`)** : **`15 / 15` réussis** (`0` échec).
-- **Frontend React / TypeScript / Zustand (`vitest run`)** : **`11 / 11` réussis** (`0` échec).
-- **Parcours End-to-End Complet (`npx playwright test`)** : **`2 / 2` réussis** (`0` échec).
-- **Total consolidé** : **`75 / 75` tests automatisés réussis**.
+| Commande | Résultat |
+|---|---|
+| `npx tsc --noEmit` | 0 erreur |
+| `bunx vite build` | build réussi |
+| `bunx tsx --test tests/platform-api.test.ts tests/legacy-admin-guards.test.ts` | 12 sous-tests API + 1 test de garde legacy, 0 échec |
+| `npx vitest run` | 11 tests UI, 0 échec |
 
-## 4. Limitations Documentées et Suites Possibles
+## Limites connues
 
-1. **Tests natifs Linux & macOS** : conformément à la Section 17 (*« Ne déclare jamais une plateforme compatible si aucun test réel n'a été effectué »*), seuls Web et Windows x64 ont été exécutés réellement sur ce poste Windows 11 ; la compilation et le packaging Linux/macOS sont automatisés dans `.github/workflows/ci.yml` pour exécution sur runners Ubuntu et macOS.
-2. **Docker Desktop local** : non installé automatiquement afin de ne pas déclencher d'élévation Administrateur UAC système ni redémarrage Windows ; PostgreSQL 17.2 natif et MinIO S3 AGPLv3 natif assurent 100 % des services localement (`.local-services/`).
-3. **Évolutions post-v1 prévues par le cahier des charges** : messagerie privée temps réel entre membres, signature asymétrique Ed25519 détachée des manifestes développeurs et signature Authenticode/Notarization publique des installateurs de production.
+- Aucun antivirus n'est installé : les fichiers sont contrôlés structurellement (taille, extension,
+  magic bytes, SHA-256) et l'absence d'analyse antivirus est affichée honnêtement.
+- Aucun installateur desktop signé n'est distribué : le launcher s'ouvre dans le navigateur.
+- Les prototypes `backend/` (C#) et `apps/desktop/` (Tauri) ne sont pas exécutés par l'application.
+- Le catalogue de démonstration n'est exposé qu'en développement
+  (`NODE_ENV !== 'production'` et `SEED_DEMO_ACCOUNTS !== 'false'`).

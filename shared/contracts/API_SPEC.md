@@ -1,5 +1,9 @@
 # GameLauncher — Contrat d'Interface API & SignalR Verrouillé (`API_SPEC.md`)
 
+> **Document historique (prototype C#/PostgreSQL).** L'API réellement servie est décrite dans
+> `docs/ARCHITECTURE.md` et implémentée dans `src/server/platformRouter.ts` (Express, port 3000).
+> Les ports 5080 et le hub SignalR ci-dessous ne concernent pas l'application actuelle.
+
 Ce contrat fait foi entre `backend/` (ASP.NET Core 10), `apps/web/` (React + TypeScript) et `apps/desktop/` (Tauri 2 + Rust).
 
 ## 1. Configuration Réseau & Enveloppe JSON

@@ -27,5 +27,5 @@
   4. **Capabilities Tauri v2 minimales** : seules les commandes IPC explicitement déclarées dans `src-tauri/src/lib.rs` sont exposées au frontend.
 
 ## 4. Protection des Secrets & Journalisation d'Audit
-- Aucune clé privée S3, clé de signature JWT ou clé d'API externe (Steam, Discord) n'est présente dans `apps/web` ni versionnée dans Git (`.env` exclu dans `.gitignore`, modèle `.env.example` fourni).
+- Aucune clé privée S3, clé de signature JWT ou clé d'API externe (Steam, Discord) n'est présente dans `src/` ni versionnée dans Git (`.env` exclu dans `.gitignore`, modèle `.env.example` fourni).
 - Toutes les opérations sensibles (création/blocage d'utilisateur, changement de rôle, approbation/rejet de publication, suppression de jeu, modification de paramètres) sont enregistrées dans `AuditLogs`.

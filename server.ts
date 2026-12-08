@@ -524,6 +524,8 @@ export async function createApp() {
   const samplesPath = path.resolve(process.cwd(), 'shared/manifests/samples');
   app.use('/samples', express.static(samplesPath));
   app.use('/api/builds/web-play', express.static(samplesPath));
+  // Documentation publique : servie en dev comme en production.
+  app.use('/docs', express.static(path.resolve(process.cwd(), 'docs')));
 
   registerPlatformRoutes({
     app,
@@ -1100,7 +1102,13 @@ export async function createApp() {
   });
 
   // --- 4.5 /api/games ---
-  const allPublishedGames = () => [...listPublishedStudioGames(), ...GAMES];
+  // Le catalogue de démonstration n'est exposé qu'en développement.
+  const includeLegacyCatalog =
+    process.env.SEED_DEMO_ACCOUNTS !== 'false' && process.env.NODE_ENV !== 'production';
+  const allPublishedGames = () => [
+    ...listPublishedStudioGames(),
+    ...(includeLegacyCatalog ? GAMES : []),
+  ];
 
   app.get('/api/games/featured', (_req, res) => ok(res, allPublishedGames()));
   app.get('/api/games/recommended', (_req, res) =>
@@ -1177,7 +1185,9 @@ export async function createApp() {
 
   app.get('/api/games/:idOrSlug', (req, res) => {
     const key = req.params.idOrSlug.toLowerCase();
-    const found = GAMES.find((g) => g.id.toLowerCase() === key || g.slug.toLowerCase() === key);
+    const found = includeLegacyCatalog
+      ? GAMES.find((g) => g.id.toLowerCase() === key || g.slug.toLowerCase() === key)
+      : undefined;
     if (found) return ok(res, buildGameDetail(found));
     const studioGame = getPublishedStudioGameDetail(key);
     if (studioGame) return ok(res, studioGame);

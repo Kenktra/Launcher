@@ -11,15 +11,14 @@ ARG VITE_SIGNALR_HUB_URL=/hubs/launcher
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL} \
     VITE_SIGNALR_HUB_URL=${VITE_SIGNALR_HUB_URL}
 
-# Contrats partagés requis par `apps/web`
+# Application React servie par server.ts (le dossier apps/web a été supprimé)
 COPY shared/ ./shared/
-COPY apps/web/package*.json ./apps/web/
+COPY package.json package-lock.json* bun.lock* ./
 
-WORKDIR /workspace/apps/web
-RUN if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
+RUN if [ -f bun.lock ]; then npm install -g bun && bun install --frozen-lockfile; elif [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-audit --no-fund; fi
 
-COPY apps/web/ ./
-RUN npm run build
+COPY . .
+RUN if [ -f bun.lock ]; then bunx vite build; else npm run build; fi
 
 # ==============================================================================
 # Stage 2 : Serveur Web Nginx non-root (port 8080, UID 101)

@@ -57,7 +57,8 @@ Les Skills ont guidé les décisions suivantes, vérifiables dans le code :
   Liquid Glass à quatre niveaux, classes `.glass-card/.glass-panel/.glass-pill/.glass-frame`,
   8 palettes, corrections responsive.
 - **javascript-testing-patterns / e2e-testing-patterns** → `tests/platform-api.test.ts`
-  (10 scénarios, données isolées dans un répertoire temporaire).
+  (12 scénarios API, données isolées), `tests/legacy-admin-guards.test.ts` et
+  `src/__tests__/gamelauncher.test.tsx` (11 tests UI sous Vitest).
 
 ## 5. Limites
 

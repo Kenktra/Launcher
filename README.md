@@ -90,12 +90,14 @@ majuscules, minuscules et chiffres. La page `/welcome` est le point d'entrée pu
 ```bash
 npx tsc --noEmit                              # typage strict
 bunx vite build                               # build de production
-bunx tsx --test tests/platform-api.test.ts    # 10 scénarios d'intégration API
+bunx tsx --test tests/platform-api.test.ts tests/legacy-admin-guards.test.ts
+npx vitest run                                # 11 tests UI (stores, RBAC, formulaires, cartes)
 ```
 
 Les tests d'intégration couvrent le bootstrap unique, l'interdiction d'un second Super Admin,
 la protection du compte réservé, les rôles personnalisés, les studios et membres, le cycle complet
-de publication, la mise à jour d'un jeu publié, les accès non autorisés et le journal d'audit.
+de publication, la mise à jour d'un jeu publié, le verrouillage d'une version approuvée, le périmètre
+du Gestionnaire de publication, les signalements réels, les accès non autorisés et le journal d'audit.
 
 ## Structure
 

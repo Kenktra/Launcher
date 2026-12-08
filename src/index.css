@@ -649,6 +649,10 @@ dialog::backdrop {
 
 /* Sur Silver Mist (thème clair), les badges de statut passent en teintes profondes
    pour rester lisibles sur les surfaces vitrées lumineuses. */
+[data-theme="silver-mist"] .text-accent,
+[data-theme="silver-mist"] .hover\:text-accent:hover {
+  color: #262b35;
+}
 [data-theme="silver-mist"] .text-emerald-100,
 [data-theme="silver-mist"] .text-emerald-200,
 [data-theme="silver-mist"] .text-emerald-300,
@@ -678,4 +682,14 @@ dialog::backdrop {
 }
 [data-theme="silver-mist"] .text-indigo-200 {
   color: #3730a3;
+}
+
+[data-theme="silver-mist"] .text-green-100,
+[data-theme="silver-mist"] .text-green-200,
+[data-theme="silver-mist"] .text-green-300 {
+  color: #166534;
+}
+[data-theme="silver-mist"] .text-lime-200,
+[data-theme="silver-mist"] .text-lime-300 {
+  color: #3f6212;
 }

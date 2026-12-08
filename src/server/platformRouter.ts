@@ -1317,11 +1317,18 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
   /* ------------------------------- Studios ------------------------------ */
 
   function studioAccess(user: StoredUser, studio: StudioRecord, write = false) {
-    if (user.roles.includes(SUPER_ADMIN_ROLE) || hasPermission(user, 'studios.manage')) return true;
+    if (user.roles.includes(SUPER_ADMIN_ROLE)) return true;
     const membership = studio.members.find((m) => m.userId === user.id);
-    if (!membership) return false;
-    if (!write) return true;
-    return membership.role === 'Owner' || membership.role === 'Manager' || membership.role === 'Developer';
+    if (write) {
+      // Aucune permission globale ne donne le droit d'écrire dans un studio :
+      // seuls ses membres Owner/Manager/Developer (ou le Super Admin) le peuvent.
+      return Boolean(
+        membership &&
+          ['Owner', 'Manager', 'Developer'].includes(membership.role),
+      );
+    }
+    if (membership) return true;
+    return hasPermission(user, 'studios.manage');
   }
 
   function projectStudio(project: StudioProject): StudioRecord | undefined {
@@ -1331,7 +1338,19 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
   function projectAccess(user: StoredUser, project: StudioProject, write = false) {
     const studio = projectStudio(project);
     if (!studio) return false;
-    return studioAccess(user, studio, write);
+    if (studioAccess(user, studio, write)) return true;
+    if (write) return false;
+    if (!hasPermission(user, 'publication.review')) return false;
+    // Un réviseur ne voit pas les brouillons privés : uniquement les dossiers soumis.
+    return ['PendingReview', 'Approved', 'Scheduled', 'Published', 'Suspended', 'ChangesRequested', 'Rejected'].includes(
+      project.status,
+    );
+  }
+
+  function isStudioMember(user: StoredUser, studio: StudioRecord | undefined): boolean {
+    if (!studio) return false;
+    if (user.roles.includes(SUPER_ADMIN_ROLE)) return true;
+    return studio.members.some((member) => member.userId === user.id);
   }
 
   app.get('/api/studios', (_req, res) => {
@@ -1698,7 +1717,8 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
   app.get('/api/studio/projects', (req, res) => {
     const auth = requireAuth(req, res);
     if (!auth) return undefined;
-    const accessible = store.projects.filter((p) => projectAccess(auth.user, p));
+    // L'espace « Mon studio » ne liste que les projets des studios dont on est membre.
+    const accessible = store.projects.filter((p) => isStudioMember(auth.user, projectStudio(p)));
     return ok(
       res,
       accessible.map((p) => projectManageView(p, projectStudio(p))),
@@ -2090,6 +2110,161 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
   });
 
   /* ------------------------- Publication workflow ----------------------- */
+
+  /* ---------------------- Tableau de bord & signalements ---------------- */
+
+  app.get('/api/admin/dashboard', (req, res) => {
+    const auth = requirePermission(req, res, 'admin.catalog');
+    if (!auth) return undefined;
+    const now = Date.now();
+    const sevenDaysAgo = now - 7 * 24 * 60 * 60 * 1000;
+    const files = store.projects.flatMap((project) =>
+      project.versions.flatMap((version) => version.files),
+    );
+    const studioMemberIds = new Set(
+      store.studios.flatMap((studio) => studio.members.map((member) => member.userId)),
+    );
+    return ok(res, {
+      totalUsers: store.users.length,
+      activeUsers: store.users.filter((user) => user.isActive).length,
+      newUsersCount: store.users.filter(
+        (user) => new Date(user.createdAt).getTime() >= sevenDaysAgo,
+      ).length,
+      suspendedUsersCount: store.users.filter((user) => !user.isActive).length,
+      activeSessionsCount: store.countActiveSessions(),
+      totalConnectionsCount: store.countActiveSessions(),
+      totalDevelopers: studioMemberIds.size,
+      totalGames: store.projects.length,
+      publishedGames: store.projects.filter(isPubliclyVisible).length,
+      pendingModerations: store.projects.filter((project) => project.status === 'PendingReview').length,
+      openReports: store.reports.filter((report) => ['Open', 'Reviewing'].includes(report.status)).length,
+      totalDownloads: 0,
+      totalLaunches: 0,
+      storageUsedBytes: files.reduce((sum, file) => sum + file.sizeBytes, 0),
+      storageObjectsCount: files.length,
+      recentAuditLogs: store.auditLogs.slice(0, 12).map((entry) => ({
+        id: entry.id,
+        actorUserName: entry.actorUserName,
+        action: entry.action,
+        entityType: entry.entityType,
+        entityId: entry.entityId,
+        summary: entry.summary,
+        ipAddress: entry.ipAddress,
+        createdAt: entry.createdAt,
+        previousState: entry.previousState,
+        newState: entry.newState,
+        severity: entry.severity,
+      })),
+      activitySeries: [],
+    });
+  });
+
+  app.get('/api/admin/audit-logs', (req, res) => {
+    const auth = requirePermission(req, res, 'admin.users');
+    if (!auth) return undefined;
+    return ok(
+      res,
+      store.auditLogs.slice(0, 500).map((entry) => ({
+        id: entry.id,
+        actorUserName: entry.actorUserName,
+        action: entry.action,
+        entityType: entry.entityType,
+        entityId: entry.entityId,
+        summary: entry.summary,
+        ipAddress: entry.ipAddress,
+        createdAt: entry.createdAt,
+        previousState: entry.previousState,
+        newState: entry.newState,
+        severity: entry.severity,
+      })),
+    );
+  });
+
+  app.get('/api/admin/storage', (req, res) => {
+    const auth = requirePermission(req, res, 'admin.catalog');
+    if (!auth) return undefined;
+    const objects = store.projects.flatMap((project) =>
+      project.versions.flatMap((version) =>
+        version.files.map((file) => ({
+          key: `builds/${project.slug}/${version.versionNumber}/${file.name}`,
+          sizeBytes: file.sizeBytes,
+          lastModified: file.uploadedAt,
+          contentType: 'application/octet-stream',
+        })),
+      ),
+    );
+    const usedBytes = objects.reduce((sum, object) => sum + object.sizeBytes, 0);
+    return ok(res, {
+      bucketName: path.basename(store.uploadsDir),
+      endpoint: 'stockage local du serveur',
+      provider: 'Filesystem',
+      isHealthy: true,
+      totalBytes: usedBytes,
+      usedBytes,
+      objectsCount: objects.length,
+      recentObjects: objects.slice(0, 12),
+      objects,
+    });
+  });
+
+  function toReportDto(report: (typeof store.reports)[number]) {
+    return {
+      id: report.id,
+      reporterUserName: report.reportedBy,
+      targetType:
+        report.targetType === 'project'
+          ? ('Game' as const)
+          : report.targetType === 'studio'
+            ? ('User' as const)
+            : ('Review' as const),
+      targetId: report.targetId,
+      reason: report.reason,
+      details: report.details,
+      status:
+        report.status === 'Reviewing'
+          ? ('Investigating' as const)
+          : report.status === 'Resolved'
+            ? ('Resolved' as const)
+            : report.status === 'Dismissed'
+              ? ('Dismissed' as const)
+              : ('Open' as const),
+      resolutionNotes: report.resolutionNote ?? null,
+      createdAt: report.createdAt,
+    };
+  }
+
+  app.get('/api/admin/reports', (req, res) => {
+    const auth = requirePermission(req, res, 'moderation.review');
+    if (!auth) return undefined;
+    return ok(res, store.reports.map(toReportDto));
+  });
+
+  app.put('/api/admin/reports/:id/resolve', (req, res) => {
+    const auth = requirePermission(req, res, 'moderation.review');
+    if (!auth) return undefined;
+    const report = store.reports.find((item) => item.id === req.params.id);
+    if (!report) return fail(res, 404, 'Signalement introuvable.');
+    const status = String(req.body?.status || 'Resolved');
+    const mappedStatus =
+      status === 'Investigating'
+        ? ('Reviewing' as const)
+        : status === 'Dismissed'
+          ? ('Dismissed' as const)
+          : ('Resolved' as const);
+    report.status = mappedStatus;
+    report.resolutionNote = str(req.body?.resolutionNotes, 2000) || null;
+    store.save();
+    store.audit({
+      actorUserName: auth.user.userName,
+      action: 'report.resolved',
+      entityType: 'Report',
+      entityId: report.id,
+      summary: `Signalement ${report.id} → ${mappedStatus}.`,
+      newState: { status: mappedStatus, note: report.resolutionNote },
+      severity: 'info',
+    });
+    return ok(res, toReportDto(report), 'Signalement mis à jour.');
+  });
 
   app.get('/api/admin/publication-queue', (req, res) => {
     const auth = requirePermission(req, res, 'publication.review');
@@ -2633,7 +2808,9 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
 
   /* ----------------------------- Demo content --------------------------- */
 
-  seedDemoStudios(store);
+  if (process.env.SEED_DEMO_ACCOUNTS !== 'false' && process.env.NODE_ENV !== 'production') {
+    seedDemoStudios(store);
+  }
   return store;
 }
 
