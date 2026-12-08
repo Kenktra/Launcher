@@ -482,6 +482,13 @@ test('Centre de contrôle — modules, thèmes, préférences et inspecteur', as
     assert.equal(entry.addedBy, 'Kenktra_7003');
     assert.equal(entry.installed, false);
 
+    // Le joueur voit immédiatement le jeu ajouté dans sa propre bibliothèque.
+    const playerBundle = await api<{ libraryGameIds: string[] }>('/api/ecosystem/me', {
+      token: playerToken,
+    });
+    assert.equal(playerBundle.status, 200);
+    assert.ok(playerBundle.data.libraryGameIds.includes(TEST_GAME.id));
+
     const auditAfterAdd = await api<Array<{ action: string; entityId: string }>>(
       '/api/admin/audit-logs',
       { token: superToken },
@@ -498,6 +505,10 @@ test('Centre de contrôle — modules, thèmes, préférences et inspecteur', as
     );
     assert.equal(removed.status, 200);
     assert.equal(removed.data.library.some((item) => item.gameId === TEST_GAME.id), false);
+    const playerAfterRemove = await api<{ libraryGameIds: string[] }>('/api/ecosystem/me', {
+      token: playerToken,
+    });
+    assert.equal(playerAfterRemove.data.libraryGameIds.includes(TEST_GAME.id), false);
 
     const auditAfterRemove = await api<Array<{ action: string }>>('/api/admin/audit-logs', {
       token: superToken,

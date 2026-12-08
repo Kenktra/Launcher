@@ -1267,6 +1267,19 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
       return canViewerAccessDomain(actorData.privacy, 'activityFeedVisibility', rel);
     });
 
+    // Bibliothèque personnelle autoritaire : sessions réellement jouées,
+    // collections, favoris et ajouts explicites du Super Admin, moins les retraits.
+    const overrides = platformStore.getLibraryOverride(user.id);
+    const hiddenGames = new Set(overrides.hidden);
+    const libraryGameIds = new Set<string>();
+    for (const session of data.sessions) libraryGameIds.add(session.gameId);
+    for (const collection of data.collections) {
+      for (const gameId of collection.gameIds) libraryGameIds.add(gameId);
+    }
+    for (const gameId of platformStore.getUserFavoriteIds(user.id)) libraryGameIds.add(gameId);
+    for (const addition of overrides.added) libraryGameIds.add(addition.gameId);
+    for (const gameId of hiddenGames) libraryGameIds.delete(gameId);
+
     return {
       statistics,
       easterEggs: finalEasterEggs,
@@ -1274,6 +1287,7 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
       privacy: data.privacy,
       collections: data.collections,
       downloads: data.downloads,
+      libraryGameIds: Array.from(libraryGameIds),
       friends,
       activityFeed: visibleFeed.slice(0, 25),
     };

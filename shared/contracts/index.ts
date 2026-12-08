@@ -842,6 +842,8 @@ export interface PlayerEcosystemBundleDto {
   privacy: PlayerPrivacySettingsDto;
   collections: PersonalGameCollectionDto[];
   downloads: ManagedDownloadItemDto[];
+  /** Jeux réellement présents dans la bibliothèque de ce compte. */
+  libraryGameIds: string[];
   friends: FriendProfileSummaryDto[];
   activityFeed: SocialActivityEventDto[];
 }

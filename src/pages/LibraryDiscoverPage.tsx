@@ -157,7 +157,13 @@ export function LibraryDiscoverPage() {
   }, [bundle]);
 
   const filteredGames = useMemo(() => {
-    let list = [...games];
+    // La bibliothèque ne montre que les jeux réellement rattachés au compte ;
+    // Discover reste le catalogue public complet.
+    const ownedIds = new Set(bundle?.libraryGameIds ?? []);
+    let list =
+      location.pathname === '/library'
+        ? games.filter((game) => ownedIds.has(game.id))
+        : [...games];
 
     // If a custom personal collection is selected
     if (activeCollectionId && bundle) {
@@ -210,7 +216,7 @@ export function LibraryDiscoverPage() {
     }
 
     return list;
-  }, [games, activeCollectionId, bundle, smartCategory, perGameStatsMap, favoriteIds]);
+  }, [games, activeCollectionId, bundle, smartCategory, perGameStatsMap, favoriteIds, location.pathname]);
 
   const handleCreateCollection = async (e: FormEvent) => {
     e.preventDefault();
