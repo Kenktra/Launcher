@@ -454,7 +454,12 @@ export function sanitizeThemeTokens(
   }
   for (const key of ['shadowSoft', 'shadowStrong'] as const) {
     const candidate = source[key];
-    if (typeof candidate === 'string' && candidate.length <= 240 && !/[{}<>]/.test(candidate)) {
+    if (
+      typeof candidate === 'string' &&
+      candidate.length <= 240 &&
+      !/[{}<>]/.test(candidate) &&
+      !/url\s*\(|@import|expression\s*\(|javascript:/i.test(candidate)
+    ) {
       out[key] = candidate.trim();
     }
   }
