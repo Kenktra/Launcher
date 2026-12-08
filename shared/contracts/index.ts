@@ -86,6 +86,7 @@ export interface PublicProfileDto {
   totalLaunchesCount: number;
   totalPlayTimeMinutes: number;
   favoriteGames: GameSummaryDto[];
+  studios?: Array<{ slug: string; name: string; logoUrl?: string | null }>;
   developerStudio?: DeveloperProfileDto | null;
 }
 
@@ -890,7 +891,8 @@ export interface FriendComparisonDto {
 
 export interface PlayerEcosystemBundleDto {
   statistics: PlayerGlobalStatisticsDto;
-  universe: PlayerUniverseStateDto;
+  /** MY UNIVERSE 3D a été retiré : plus aucun état de monde 3D n'est exposé. */
+  universe?: never;
   easterEggs: PlayerEasterEggDiscoveryDto[];
   badges: PlayerBadgeStatusDto[];
   privacy: PlayerPrivacySettingsDto;

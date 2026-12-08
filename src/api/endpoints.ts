@@ -514,7 +514,7 @@ export const adminApi = {
     ),
 };
 
-// 4.11 /api/ecosystem (Player Statistics, MY UNIVERSE, DISCOVERIES, MY COLLECTION, DOWNLOAD CENTER, FRIENDS ACTIVITY)
+// 4.11 /api/ecosystem (Player Statistics, votre espace joueur, DISCOVERIES, MY COLLECTION, DOWNLOAD CENTER, FRIENDS ACTIVITY)
 export const ecosystemApi = {
   getMyEcosystem: (params: {
     period?: import('@shared/contracts').StatisticsPeriodFilter;
@@ -579,16 +579,6 @@ export const ecosystemApi = {
     http.put<import('@shared/contracts').PlayerEcosystemBundleDto>(
       '/api/ecosystem/settings/active-time-rule',
       { activePlayCalcRule },
-    ),
-  updateUniversePreferences: (payload: {
-    preferredRenderMode?: '3d' | '2d';
-    cameraAutoRotate?: boolean;
-    ambientPreset?: 'liquid_chrome' | 'obsidian_nebula' | 'crystalline_frost';
-    exploreZoneKey?: string;
-  }) =>
-    http.put<import('@shared/contracts').PlayerEcosystemBundleDto>(
-      '/api/ecosystem/universe/preferences',
-      payload,
     ),
   updatePrivacy: (payload: Partial<import('@shared/contracts').PlayerPrivacySettingsDto>) =>
     http.put<import('@shared/contracts').PlayerEcosystemBundleDto>(
@@ -697,13 +687,6 @@ export const adminEcosystemApi = {
   ) =>
     http.put<import('@shared/contracts').EasterEggDefinitionDto>(
       `/api/admin/ecosystem/easter-eggs/${encodeURIComponent(id)}`,
-      payload,
-    ),
-  updateUniverseThresholds: (
-    payload: Partial<import('@shared/contracts').UniverseThresholdsConfigDto>,
-  ) =>
-    http.put<import('@shared/contracts').UniverseThresholdsConfigDto>(
-      '/api/admin/ecosystem/universe-thresholds',
       payload,
     ),
 };

@@ -1,37 +1,119 @@
-# GameLauncher
+# GameLauncher — plateforme gaming & launcher
 
-Plateforme communautaire multiplateforme (**Web** & **Desktop Windows / Linux / macOS**) permettant de découvrir, publier, modérer, télécharger, installer, vérifier et lancer des jeux vidéo et mini-jeux multi-langages et multi-moteurs.
+Plateforme communautaire **Web** (et conteneur Desktop Tauri optionnel) pour découvrir des jeux,
+suivre sa progression, créer un studio et publier ses créations. Chaque jeu passe par une
+vérification humaine du Super Admin avant d'apparaître dans le catalogue public.
 
-## Stack Technique
+Direction artistique : **Liquid Glass** (surfaces vitrées, reflets, bordures lumineuses, profondeur)
+avec 8 palettes premium : Silver Mist, Arctic Cyan, Crimson, Turquoise Abyss, Champagne Gold,
+Amethyst, Obsidian, Emerald.
 
-- **Frontend Web & UI Partagée** : React 19, TypeScript, Vite, Tailwind CSS, Framer Motion, Zustand, React Router, SignalR Client
-- **Application Desktop** : Tauri 2, Rust (`tokio`, `reqwest` HTTP Range, vérification `SHA-256`, extraction protégée contre Zip Slip, gestion sécurisée des processus enfants)
-- **Backend** : C# (.NET 10), ASP.NET Core REST API, SignalR, Entity Framework Core, ASP.NET Core Identity, OpenAPI
-- **Base de Données & Stockage** : PostgreSQL 17 + Stockage objet compatible S3 (MinIO / AWS S3 via `AWSSDK.S3`)
-- **Game Runtime Manager** : Architecture modulaire commune prenant en charge `WebRuntime`, `NativeRuntime`, `DotNetRuntime`, `JavaRuntime`, `PythonRuntime`, `UnityRuntime` et `GodotRuntime` autour du format standard `game.manifest.json`
-- **Qualité & Tests** : xUnit (Backend & Runtimes), Vitest (Frontend), Cargo Test (Rust Desktop), Playwright (E2E)
+## Ce qui est réellement opérationnel dans ce dépôt
 
-## Structure du Monorepo
+Le serveur exécutable de la plateforme est **`server.ts` (Node.js + Express + Vite middleware)**.
+Il héberge l'API et sert l'application React. Le projet C# `backend/` et le conteneur Tauri
+`apps/desktop/` restent des prototypes/legacy : ils ne sont **pas** le backend utilisé par
+l'application en développement et ne sont pas requis pour lancer la plateforme.
+
+### Comptes & sécurité
+
+- Un seul Super Admin réservé : **`Kenktra_7003`**, jamais deux.
+- Initialisation par **jeton de bootstrap à usage unique** (`SUPER_ADMIN_BOOTSTRAP_TOKEN` ou jeton
+  généré au premier démarrage, fichier `0600` + log console).
+- Aucun mot de passe par défaut pour ce compte ; hachage **scrypt**, jetons stockés hachés.
+- Sessions révocables, refresh tokens, rate limiting (connexion, inscription, bootstrap),
+  comptes désactivés refusés, récupération de compte par jeton.
+- Rôles globaux + permissions contrôlés **côté serveur** à chaque route ; les rôles internes de
+  studio sont un système distinct et ne donnent aucun pouvoir administratif global.
+- Journal d'audit persistant des actions sensibles.
+
+### Studios
+
+Création, fiche publique (`/studios`, `/studios/:slug`), espace de gestion (`/studio`) :
+informations, logo/bannière, membres, rôles internes (Propriétaire, Responsable, Développeur,
+Designer, Testeur, Collaborateur), projets et brouillons.
+
+### Publication de jeux
+
+Assistant en 7 étapes (`/studio/projects/:id/publish`) : informations, fichiers, configuration,
+présentation, vérification, soumission, suivi. Sauvegarde automatique du brouillon, adaptation
+web/desktop, empreinte **SHA-256** calculée côté serveur, extensions dangereuses bloquées,
+lecture des magic bytes, aucun exécution de fichier soumis.
+
+Workflow serveur : `Draft → Preparing → PendingReview → Approved → Published`, avec
+`ChangesRequested`, `Rejected`, `Scheduled`, `Suspended`, `Archived`. La file
+**Publication Review** du tableau de bord Super Admin permet approuver, refuser, demander des
+modifications, publier et suspendre. Une mise à jour crée une nouvelle version : la version
+publique reste en ligne pendant la vérification.
+
+### Catalogue
+
+`DISCOVER` et les routes `/api/games` fusionnent les jeux legacy et les jeux de studios publiés.
+Seuls les projets ayant une version publiée sont visibles ; les brouillons, soumissions et refus
+restent privés. Pagination, recherche, filtres catégorie/plateforme/runtime/tri.
+
+### Profil joueur
+
+Profil personnalisable (nom, bio, avatar par URL), statistiques globales et par jeu, temps de jeu,
+historique de sessions, favoris, jeux récents, badges, XP/niveaux, Easter Eggs, collections et
+récompenses. **MY UNIVERSE 3D a été supprimé** (monde, caméra, paysages et structures 3D) ;
+les données statistiques existantes sont conservées.
+
+## Démarrage rapide
+
+Prérequis : **Node.js 20+** et **Bun** (recommandé pour l'installation des dépendances).
+
+```bash
+bun install --frozen-lockfile
+bunx tsx server.ts        # http://localhost:3000
+```
+
+Variables utiles :
+
+| Variable | Rôle |
+|---|---|
+| `PORT` | Port HTTP (défaut `3000`) |
+| `SUPER_ADMIN_BOOTSTRAP_TOKEN` | Jeton d'initialisation du Super Admin (sinon généré au démarrage) |
+| `PLATFORM_DATA_DIR` | Répertoire de persistance (défaut `backend/data`) |
+| `SEED_DEMO_ACCOUNTS` | `false` pour désactiver les comptes de démonstration hors production |
+| `NODE_ENV` | `production` désactive les seeds de démonstration |
+
+Première utilisation : ouvrir **`/superadmin-bootstrap`** avec le jeton affiché dans les logs
+(ou fourni par le déploiement), puis choisir un mot de passe de 12 caractères minimum avec
+majuscules, minuscules et chiffres. La page `/welcome` est le point d'entrée public du launcher.
+
+> Les comptes de démonstration (`admin`, `moderator`, `publication`, `studio_nova`, `player_one`)
+> ne sont créés qu'en développement et uniquement si `SEED_DEMO_ACCOUNTS` n'est pas `false`.
+
+## Vérifications
+
+```bash
+npx tsc --noEmit                              # typage strict
+bunx vite build                               # build de production
+bunx tsx --test tests/platform-api.test.ts    # 10 scénarios d'intégration API
+```
+
+Les tests d'intégration couvrent le bootstrap unique, l'interdiction d'un second Super Admin,
+la protection du compte réservé, les rôles personnalisés, les studios et membres, le cycle complet
+de publication, la mise à jour d'un jeu publié, les accès non autorisés et le journal d'audit.
+
+## Structure
 
 | Dossier | Contenu |
 |---|---|
-| `apps/web/` | Application Web React/TypeScript et interface unifiée du launcher |
-| `apps/desktop/` | Conteneur Desktop multiplateforme **Tauri 2** et moteur système **Rust** (`src-tauri/`) |
-| `backend/` | Clean Architecture ASP.NET Core (`Domain`, `Application`, `Infrastructure`, `Api`, `Tests`) |
-| `runtimes/` | Interfaces communes (`Runtime.Abstractions`) et les 7 runtimes spécialisés |
-| `shared/` | Contrats TypeScript, spécification `API_SPEC.md`, schéma JSON `game.manifest.schema.json` et jeux démo jouables |
-| `infrastructure/` | Docker Compose, Dockerfiles, scripts PostgreSQL et démarrage des services locaux |
-| `.agents/skills/` | Sélection dédiée et vérifiée de 28 Skills techniques issus de `skillia/` |
-| `docs/` | Documentation complète d'architecture, BDD, API, sécurité, environnement, statut et guide utilisateur |
+| `server.ts` | Serveur Express + Vite, API legacy et montage des routes plateforme |
+| `src/server/` | Store persistant, routeur plateforme, routeur écosystème |
+| `src/pages/`, `src/components/` | Application React et composants Liquid Glass |
+| `shared/contracts/` | Contrats TypeScript partagés |
+| `tests/` | Tests d'intégration HTTP (`node:test`) |
+| `.agents/skills/` | 14 Skills vérifiés issus de la bibliothèque Google Drive |
+| `docs/` | Architecture, API, sécurité, installation, audit des Skills |
+| `backend/`, `apps/desktop/`, `runtimes/` | Prototypes C# / Tauri / runtimes legacy |
 
 ## Documentation
 
-- [État d'avancement du projet](docs/PROJECT_STATUS.md)
-- [Environnement de développement](docs/ENVIRONMENT.md) · [Statut des outils](docs/ENVIRONMENT_STATUS.md)
-- [Rapport de sélection des Skills](docs/SKILLS_REPORT.md)
-- [Architecture générale](docs/ARCHITECTURE.md)
-- [Modèle de base de données PostgreSQL](docs/DATABASE.md)
-- [Documentation API REST & SignalR](docs/API.md)
-- [Sécurité & Isolation des jeux](docs/SECURITY.md)
-- [Installation & Démarrage rapide](docs/INSTALLATION.md)
-- [Guide Utilisateur, Développeur & Admin](docs/USER_GUIDE.md)
+- [Audit de la bibliothèque de Skills](docs/SKILLS_LIBRARY_AUDIT.md)
+- [Rapport des Skills installés et utilisés](docs/SKILLS_REPORT.md)
+- [Installation & démarrage](docs/INSTALLATION.md)
+- [Architecture](docs/ARCHITECTURE.md) · [Sécurité](docs/SECURITY.md) · [API](docs/API.md)
+- [Guide utilisateur / studio / admin](docs/USER_GUIDE.md)

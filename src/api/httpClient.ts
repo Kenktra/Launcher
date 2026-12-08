@@ -4,12 +4,15 @@ import { buildApiUrl } from '@/config/env';
 export class ApiClientError extends Error {
   public readonly status: number;
   public readonly errors: string[];
+  /** Code machine renvoyé par l'API (ex. SUPERADMIN_BOOTSTRAP_REQUIRED, RATE_LIMITED). */
+  public readonly code?: string;
 
-  constructor(message: string, status = 500, errors: string[] = []) {
+  constructor(message: string, status = 500, errors: string[] = [], code?: string) {
     super(message);
     this.name = 'ApiClientError';
     this.status = status;
     this.errors = errors;
+    this.code = code;
   }
 }
 
@@ -165,7 +168,8 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
         envelope.message ||
         errorList[0] ||
         `La requête a échoué (HTTP ${response.status})`;
-      throw new ApiClientError(msg, response.status, errorList);
+      const code = (json as { code?: unknown }).code;
+      throw new ApiClientError(msg, response.status, errorList, typeof code === 'string' ? code : undefined);
     }
     return envelope.data;
   }

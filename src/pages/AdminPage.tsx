@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Activity,
   AlertTriangle,
+  ArrowRight,
   Archive,
   CheckCircle2,
   Cpu,
@@ -14,6 +15,8 @@ import {
   History,
   KeyRound,
   LayoutDashboard,
+  ClipboardCheck,
+  Store,
   Lock,
   PlugZap,
   Plus,
@@ -70,9 +73,13 @@ import {
   AdminSystemHealthSection,
 } from '@/components/admin/AdminModerationAndSystemSections';
 import { AdminEcosystemGovernanceSection } from '@/components/admin/AdminEcosystemGovernanceSection';
+import { AdminPublicationReviewSection, AdminStudiosSection } from '@/components/admin/AdminPublicationReviewSection';
+import { platformApi } from '@/api/platformApi';
 
 export type AdminSectionKey =
   | 'dashboard'
+  | 'publication-review'
+  | 'studios'
   | 'users'
   | 'rbac'
   | 'ecosystem'
@@ -131,6 +138,7 @@ export function AdminPage() {
   const [developerGames, setDeveloperGames] = useState<GameDetailDto[]>([]);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [pendingPubs, setPendingPubs] = useState<PendingPublicationItemDto[]>([]);
+  const [platformSummary, setPlatformSummary] = useState<{ pendingPublications: number; studios: number; publishedGames: number } | null>(null);
   const [reports, setReports] = useState<ReportDto[]>([]);
   const [storage, setStorage] = useState<AdminStorageStatsDto | null>(null);
   const [auditLogs, setAuditLogs] = useState<AuditLogDto[]>([]);
@@ -163,6 +171,7 @@ export function AdminPage() {
         auditRes,
         intRes,
         setRes,
+        platformRes,
       ] = await Promise.all([
         adminApi.getDashboard().catch(() => null),
         isAdmin ? adminApi.listUsers().catch(() => []) : Promise.resolve([]),
@@ -183,6 +192,16 @@ export function AdminPage() {
         isAdmin ? adminApi.listAuditLogs().catch(() => []) : Promise.resolve([]),
         integrationsApi.list().catch(() => []),
         isAdmin ? adminApi.getSettings().catch(() => null) : Promise.resolve(null),
+        isAdmin
+          ? platformApi
+              .platformSummary()
+              .then((res) => ({
+                pendingPublications: res.pendingReviews,
+                studios: res.studiosCount,
+                publishedGames: res.publishedGamesCount,
+              }))
+              .catch(() => null)
+          : Promise.resolve(null),
       ]);
 
       if (dashRes) setDashboard(dashRes);
@@ -202,6 +221,8 @@ export function AdminPage() {
       if (storageRes) setStorage(storageRes);
       setAuditLogs(Array.isArray(auditRes) ? auditRes : []);
       setIntegrations(Array.isArray(intRes) ? intRes : []);
+
+      if (platformRes) setPlatformSummary(platformRes);
 
       if (setRes) {
         if (Array.isArray(setRes)) {
@@ -241,6 +262,13 @@ export function AdminPage() {
         icon: LayoutDashboard,
       },
       {
+        key: 'publication-review',
+        label: 'Publication Review',
+        group: 'Gouvernance',
+        icon: ClipboardCheck,
+        badge: platformSummary?.pendingPublications ?? 0,
+      },
+      {
         key: 'users',
         label: 'Utilisateurs & Sessions',
         group: 'Gouvernance',
@@ -256,8 +284,15 @@ export function AdminPage() {
         superAdminOnly: false,
       },
       {
+        key: 'studios',
+        label: 'Studios',
+        group: 'Gouvernance',
+        icon: Store,
+        badge: platformSummary?.studios ?? 0,
+      },
+      {
         key: 'ecosystem',
-        label: 'Écosystème & MY UNIVERSE',
+        label: 'Écosystème & Progression',
         group: 'Gouvernance',
         icon: Sparkles,
       },
@@ -720,12 +755,17 @@ export function AdminPage() {
               roles={roles}
               games={games}
               pendingCount={pendingPubs.length}
+              platformPendingCount={platformSummary?.pendingPublications ?? 0}
               openReportsCount={openReportsCount}
               storage={storage}
               auditLogs={auditLogs}
               onNavigateSection={setActiveSection}
             />
           )}
+
+          {activeSection === 'publication-review' && <AdminPublicationReviewSection />}
+
+          {activeSection === 'studios' && <AdminStudiosSection />}
 
           {activeSection === 'users' && (
             <AdminUsersSection
@@ -833,6 +873,7 @@ function AdminDashboardOverview({
   roles,
   games,
   pendingCount,
+  platformPendingCount,
   openReportsCount,
   storage,
   auditLogs,
@@ -843,16 +884,17 @@ function AdminDashboardOverview({
   roles: RoleDefinitionDto[];
   games: GameSummaryDto[];
   pendingCount: number;
+  platformPendingCount: number;
   openReportsCount: number;
   storage: AdminStorageStatsDto | null;
   auditLogs: AuditLogDto[];
   onNavigateSection: (key: AdminSectionKey) => void;
 }) {
-  const activeUsersCount = users.filter((u) => u.isActive !== false).length || dashboard?.activeUsers || 5;
+  const activeUsersCount = users.filter((u) => u.isActive !== false).length || dashboard?.activeUsers || 0;
   const suspendedUsersCount = users.filter((u) => u.isActive === false).length || dashboard?.suspendedUsersCount || 0;
-  const newUsersCount = dashboard?.newUsersCount ?? Math.max(2, users.length - 3);
-  const activeSessionsCount = dashboard?.activeSessionsCount ?? 4;
-  const totalConnectionsCount = dashboard?.totalConnectionsCount ?? 152;
+  const newUsersCount = dashboard?.newUsersCount ?? 0;
+  const activeSessionsCount = dashboard?.activeSessionsCount ?? 0;
+  const totalConnectionsCount = dashboard?.totalConnectionsCount ?? 0;
   const totalLaunches =
     dashboard?.totalLaunches ?? games.reduce((sum, g) => sum + (g.launchesCount ?? 0), 0);
   const totalDownloads =
@@ -863,21 +905,49 @@ function AdminDashboardOverview({
     dashboard?.storageUsedBytes ??
     games.reduce((sum, g) => sum + (g.totalSizeBytes ?? 0), 0);
 
-  const activitySeries = dashboard?.activitySeries ?? [
-    { label: 'Lun', launches: 185, downloads: 92, activeUsers: 4 },
-    { label: 'Mar', launches: 210, downloads: 118, activeUsers: 5 },
-    { label: 'Mer', launches: 194, downloads: 105, activeUsers: 4 },
-    { label: 'Jeu', launches: 248, downloads: 142, activeUsers: 5 },
-    { label: 'Ven', launches: 276, downloads: 164, activeUsers: 5 },
-    { label: 'Sam', launches: 312, downloads: 185, activeUsers: activeUsersCount },
-    { label: 'Auj.', launches: 324, downloads: 196, activeUsers: activeUsersCount },
-  ];
+  const activitySeries = dashboard?.activitySeries?.length
+    ? dashboard.activitySeries
+    : ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Auj.'].map((label) => ({
+        label,
+        launches: 0,
+        downloads: 0,
+        activeUsers: 0,
+      }));
 
   const maxLaunchVal = Math.max(...activitySeries.map((d) => d.launches), 100);
   const sysHealth = dashboard?.systemHealth;
 
   return (
     <div className="space-y-6">
+      <button
+        type="button"
+        onClick={() => onNavigateSection('publication-review')}
+        className={`flex w-full flex-col gap-3 rounded-2xl border p-4 text-left transition-colors sm:flex-row sm:items-center sm:justify-between ${
+          platformPendingCount > 0
+            ? 'border-amber-400/30 bg-amber-400/[0.08] hover:bg-amber-400/[0.12]'
+            : 'border-white/12 bg-white/[0.04] hover:bg-white/[0.07]'
+        }`}
+      >
+        <span className="flex items-center gap-3">
+          <span className={`inline-flex h-10 w-10 items-center justify-center rounded-xl ${platformPendingCount > 0 ? 'bg-amber-400/15 text-amber-200' : 'bg-white/[0.06] text-ink-secondary'}`}>
+            <ClipboardCheck className="h-5 w-5" />
+          </span>
+          <span>
+            <span className="block text-sm font-semibold">
+              {platformPendingCount > 0
+                ? `${platformPendingCount} publication(s) attendent une décision`
+                : 'Aucune publication en attente'}
+            </span>
+            <span className="block text-[11px] text-ink-secondary">
+              Vérifier les dossiers, approuver, demander des modifications ou refuser.
+            </span>
+          </span>
+        </span>
+        <span className="inline-flex items-center gap-1.5 rounded-lg border border-white/16 px-3 py-1.5 text-[11px] font-medium">
+          Ouvrir Publication Review <ArrowRight className="h-3 w-3" />
+        </span>
+      </button>
+
       {/* Row 1: Primary Consolidated KPIs (Tier 2 & Tier 4 Liquid Glass Cards) */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div
@@ -890,7 +960,7 @@ function AdminDashboardOverview({
           </div>
           <div className="mt-2 flex items-baseline gap-2">
             <span className="font-mono text-2xl font-bold text-ink-primary tabular-nums">
-              {users.length || dashboard?.totalUsers || 5}
+              {users.length || dashboard?.totalUsers || 0}
             </span>
             <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[11px] text-emerald-300">
               +{newUsersCount} récents
@@ -959,7 +1029,7 @@ function AdminDashboardOverview({
               {formatBytes(storageBytes)}
             </span>
             <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[11px] text-emerald-300">
-              99.98% SLA
+              {dashboard ? 'Mesures live' : 'En attente'}
             </span>
           </div>
           <div className="mt-2 flex items-center justify-between text-[11px] text-ink-muted">

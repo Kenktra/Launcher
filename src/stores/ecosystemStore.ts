@@ -56,12 +56,6 @@ interface EcosystemStoreState {
     correctionNote?: string,
   ) => Promise<void>;
   updateActiveTimeRule: (rule: ActivePlayCalculationRule) => Promise<void>;
-  updateUniversePreferences: (payload: {
-    preferredRenderMode?: '3d' | '2d';
-    cameraAutoRotate?: boolean;
-    ambientPreset?: 'liquid_chrome' | 'obsidian_nebula' | 'crystalline_frost';
-    exploreZoneKey?: string;
-  }) => Promise<void>;
   updatePrivacy: (payload: Partial<PlayerPrivacySettingsDto>) => Promise<void>;
   createCollection: (payload: {
     name: string;
@@ -159,7 +153,7 @@ export const useEcosystemStore = create<EcosystemStoreState>((set, get) => ({
       useToastStore.getState().pushToast({
         tone: 'info',
         title: `Session enregistrée : ${active.gameTitle}`,
-        description: `Temps de jeu effectif synchronisé avec MY STATISTICS et MY UNIVERSE.`,
+        description: `Temps de jeu effectif synchronisé avec MY STATISTICS et votre espace joueur.`,
       });
     } catch {
       await get().loadEcosystem();
@@ -175,7 +169,7 @@ export const useEcosystemStore = create<EcosystemStoreState>((set, get) => ({
     useToastStore.getState().pushToast({
       tone: 'success',
       title: 'Session corrigée',
-      description: 'Les statistiques, XP, badges et MY UNIVERSE ont été recalculés.',
+      description: 'Les statistiques, XP et badges ont été recalculés.',
     });
   },
 
@@ -187,21 +181,6 @@ export const useEcosystemStore = create<EcosystemStoreState>((set, get) => ({
       title: 'Règle de calcul mise à jour',
       description: 'Le temps de jeu effectif est désormais évalué selon ce mode.',
     });
-  },
-
-  updateUniversePreferences: async (payload) => {
-    const prevDiscovered =
-      get().bundle?.easterEggs.filter((e) => e.isDiscovered).length ?? 0;
-    const bundle = await ecosystemApi.updateUniversePreferences(payload);
-    set({ bundle });
-    const nextDiscovered = bundle.easterEggs.filter((e) => e.isDiscovered).length;
-    if (nextDiscovered > prevDiscovered) {
-      useToastStore.getState().pushToast({
-        tone: 'success',
-        title: 'Secret découvert dans MY UNIVERSE !',
-        description: 'Un nouvel artéfact astral a été ajouté à vos DISCOVERIES.',
-      });
-    }
   },
 
   updatePrivacy: async (payload) => {

@@ -4,174 +4,22 @@ import fs from 'fs';
 import crypto from 'crypto';
 import { createServer as createViteServer } from 'vite';
 import { registerGamingEcosystemRoutes } from './src/server/ecosystemRouter';
+import {
+  USERS,
+  ROLES,
+  PERMISSIONS,
+  activeTokens,
+  platformStore,
+  toSafeUser,
+  type StoredUser,
+} from './src/server/platformStore';
+import {
+  getPublishedStudioGameDetail,
+  listPublishedStudioGames,
+  registerPlatformRoutes,
+} from './src/server/platformRouter';
 
 // --- Domain Seed Data matching C# DatabaseSeeder.cs ---
-
-const PERMISSIONS = [
-  { id: 'perm-1', key: 'catalog.read', name: 'Lecture du catalogue', displayName: 'Lecture du catalogue', category: 'Catalogue', description: 'Consulter les jeux publiés et leurs métadonnées publiques.' },
-  { id: 'perm-2', key: 'games.launch', name: 'Lancement de jeux', displayName: 'Lancement de jeux', category: 'Exécution', description: 'Lancer et enregistrer des sessions WebRuntime ou Desktop.' },
-  { id: 'perm-3', key: 'games.download', name: 'Téléchargement de builds', displayName: 'Téléchargement de builds', category: 'Exécution', description: 'Télécharger des archives vérifiées SHA-256 pour installation locale.' },
-  { id: 'perm-4', key: 'reviews.write', name: 'Publication d’avis', displayName: 'Publication d’avis', category: 'Communauté', description: 'Publier des avis, commentaires et signalements.' },
-  { id: 'perm-5', key: 'developer.publish', name: 'Soumission développeur', displayName: 'Soumission développeur', category: 'Studio', description: 'Créer des fiches de jeux, versions et soumettre des archives de builds.' },
-  { id: 'perm-6', key: 'moderation.review', name: 'Modération des versions', displayName: 'Modération des versions', category: 'Modération', description: 'Examiner, approuver ou rejeter les versions soumises et traiter les signalements.' },
-  { id: 'perm-7', key: 'admin.users', name: 'Gestion des utilisateurs', displayName: 'Gestion des utilisateurs', category: 'Administration', description: 'Créer, suspendre ou attribuer des rôles aux comptes utilisateurs.' },
-  { id: 'perm-8', key: 'admin.catalog', name: 'Gouvernance catalogue & S3', displayName: 'Gouvernance catalogue & S3', category: 'Administration', description: 'Superviser le catalogue global, les catégories et le stockage objet S3.' },
-  { id: 'perm-9', key: 'rbac.manage', name: 'Gouvernance RBAC', displayName: 'Gouvernance RBAC', category: 'Sécurité', description: 'Modifier la matrice des permissions par rôle et par utilisateur.' },
-];
-
-const ROLES = [
-  {
-    id: 'role-visitor',
-    name: 'Visitor',
-    description: 'Visiteur non authentifié ou en lecture seule du catalogue public.',
-    isSystem: true,
-    isSystemRole: true,
-    usersCount: 0,
-    permissions: ['catalog.read'],
-  },
-  {
-    id: 'role-member',
-    name: 'Member',
-    description: 'Joueur inscrit : téléchargement, lancement, favoris, avis et signalements.',
-    isSystem: true,
-    isSystemRole: true,
-    usersCount: 1,
-    permissions: ['catalog.read', 'games.launch', 'games.download', 'reviews.write'],
-  },
-  {
-    id: 'role-developer',
-    name: 'Developer',
-    description: 'Créateur / Studio : soumission de jeux, versions et archives de builds vérifiées.',
-    isSystem: true,
-    isSystemRole: true,
-    usersCount: 1,
-    permissions: ['catalog.read', 'games.launch', 'games.download', 'reviews.write', 'developer.publish'],
-  },
-  {
-    id: 'role-moderator',
-    name: 'Moderator',
-    description: 'Équipe de modération : revue des publications soumises et traitement des signalements.',
-    isSystem: true,
-    isSystemRole: true,
-    usersCount: 1,
-    permissions: ['catalog.read', 'games.launch', 'games.download', 'reviews.write', 'moderation.review'],
-  },
-  {
-    id: 'role-admin',
-    name: 'Administrator',
-    description: 'Administrateur plateforme : gestion utilisateurs, catalogue, stockage et paramètres.',
-    isSystem: true,
-    isSystemRole: true,
-    usersCount: 1,
-    permissions: [
-      'catalog.read',
-      'games.launch',
-      'games.download',
-      'reviews.write',
-      'developer.publish',
-      'moderation.review',
-      'admin.users',
-      'admin.catalog',
-    ],
-  },
-  {
-    id: 'role-superadmin',
-    name: 'SuperAdmin',
-    description: 'Super-administrateur : contrôle intégral incluant la matrice RBAC des rôles.',
-    isSystem: true,
-    isSystemRole: true,
-    usersCount: 1,
-    permissions: PERMISSIONS.map((p) => p.key),
-  },
-];
-
-interface StoredUser {
-  id: string;
-  userName: string;
-  email: string;
-  password: string;
-  emailConfirmed: boolean;
-  displayName: string;
-  avatarUrl: string | null;
-  bio: string | null;
-  isActive: boolean;
-  roles: string[];
-  permissions: string[];
-  createdAt: string;
-}
-
-const USERS: StoredUser[] = [
-  {
-    id: 'user-superadmin',
-    userName: 'superadmin',
-    email: 'superadmin@gamelauncher.local',
-    password: 'Admin!Game2026#',
-    emailConfirmed: true,
-    displayName: 'Super Administrateur [DÉMO]',
-    avatarUrl: '/assets/covers/logo-mark.png',
-    bio: 'Compte de démonstration SuperAdmin disposant de la gouvernance RBAC complète.',
-    isActive: true,
-    roles: ['SuperAdmin'],
-    permissions: PERMISSIONS.map((p) => p.key),
-    createdAt: '2026-12-01T10:00:00Z',
-  },
-  {
-    id: 'user-admin',
-    userName: 'admin',
-    email: 'admin@gamelauncher.local',
-    password: 'Admin!Game2026#',
-    emailConfirmed: true,
-    displayName: 'Administrateur Système [DÉMO]',
-    avatarUrl: '/assets/covers/logo-mark.png',
-    bio: 'Compte de démonstration Administrateur pour la gestion opérationnelle.',
-    isActive: true,
-    roles: ['Administrator'],
-    permissions: ROLES.find((r) => r.name === 'Administrator')!.permissions,
-    createdAt: '2026-12-01T10:05:00Z',
-  },
-  {
-    id: 'user-mod',
-    userName: 'moderator',
-    email: 'mod@gamelauncher.local',
-    password: 'Mod!Game2026#',
-    emailConfirmed: true,
-    displayName: 'Modérateur Communauté [DÉMO]',
-    avatarUrl: null,
-    bio: 'Compte de démonstration dédié à la revue des versions et aux signalements.',
-    isActive: true,
-    roles: ['Moderator'],
-    permissions: ROLES.find((r) => r.name === 'Moderator')!.permissions,
-    createdAt: '2026-12-01T10:10:00Z',
-  },
-  {
-    id: 'user-dev',
-    userName: 'studio_nova',
-    email: 'dev@gamelauncher.local',
-    password: 'Dev!Game2026#',
-    emailConfirmed: true,
-    displayName: 'Studio Nova [DÉMO]',
-    avatarUrl: '/assets/covers/nebula-vanguard.png',
-    bio: 'Studio indépendant de démonstration créateur des 4 jeux jouables intégrés.',
-    isActive: true,
-    roles: ['Developer'],
-    permissions: ROLES.find((r) => r.name === 'Developer')!.permissions,
-    createdAt: '2026-12-01T10:15:00Z',
-  },
-  {
-    id: 'user-player',
-    userName: 'player_one',
-    email: 'player@gamelauncher.local',
-    password: 'Player!Game2026#',
-    emailConfirmed: true,
-    displayName: 'Player One [DÉMO]',
-    avatarUrl: '/assets/covers/cybergrid-protocol.png',
-    bio: 'Compte joueur de démonstration pour tester la bibliothèque, les avis et les favoris.',
-    isActive: true,
-    roles: ['Member'],
-    permissions: ROLES.find((r) => r.name === 'Member')!.permissions,
-    createdAt: '2026-12-01T10:20:00Z',
-  },
-];
 
 const CATEGORIES = [
   {
@@ -546,7 +394,6 @@ let PLATFORM_SETTINGS: Record<string, string> = {
   announcementBanner: 'Catalogue unifié Web & Desktop actif — Builds vérifiés par empreinte SHA-256.',
 };
 
-const activeTokens = new Map<string, string>(); // token -> userId
 const userFavorites = new Map<string, Set<string>>(); // userId -> Set<gameId>
 userFavorites.set('user-player', new Set(['game-nebula-vanguard', 'game-cybergrid-protocol', 'game-iron-citadel']));
 
@@ -643,9 +490,12 @@ function getAuthenticatedUser(req: Request): StoredUser | null {
   const auth = req.headers.authorization;
   if (!auth || !auth.startsWith('Bearer ')) return null;
   const token = auth.slice('Bearer '.length).trim();
-  const userId = activeTokens.get(token);
-  if (!userId) return USERS[0]; // graceful fallback for restored token
-  return USERS.find((u) => u.id === userId) || null;
+  const session = platformStore.getSessionByToken(token);
+  if (!session) return null;
+  const user = platformStore.findUserById(session.userId);
+  if (!user || !user.isActive) return null;
+  session.lastSeenAt = new Date().toISOString();
+  return user;
 }
 
 function ok<T>(res: Response, data: T, message?: string) {
@@ -664,9 +514,9 @@ function fail(res: Response, status: number, message: string) {
   });
 }
 
-async function startServer() {
+export async function createApp() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
 
   app.use(express.json({ limit: '25mb' }));
 
@@ -675,116 +525,14 @@ async function startServer() {
   app.use('/samples', express.static(samplesPath));
   app.use('/api/builds/web-play', express.static(samplesPath));
 
-  // --- 4.1 /api/auth ---
-  app.post('/api/auth/login', (req, res) => {
-    const { identifier, password } = req.body || {};
-    const cleanId = String(identifier || '').trim().toLowerCase();
-    const user = USERS.find(
-      (u) => u.userName.toLowerCase() === cleanId || u.email.toLowerCase() === cleanId,
-    );
-    if (!user || user.password !== password) {
-      return fail(res, 401, 'Identifiants invalides ou compte verrouillé.');
-    }
-    const token = `jwt-${user.id}-${Date.now()}`;
-    activeTokens.set(token, user.id);
-    const { password: _, ...safeUser } = user;
-    return ok(res, {
-      accessToken: token,
-      refreshToken: `refresh-${token}`,
-      expiresAt: new Date(Date.now() + 86400_000).toISOString(),
-      sessionId: `sess-${user.id}`,
-      user: safeUser,
-    });
+  registerPlatformRoutes({
+    app,
+    store: platformStore,
+    legacyAuditLogs: AUDIT_LOGS as unknown as Array<Record<string, unknown>>,
+    legacyNotifications: NOTIFICATIONS as unknown as Array<Record<string, unknown>>,
   });
 
-  app.post('/api/auth/register', (req, res) => {
-    const { userName, email, password, displayName } = req.body || {};
-    if (!userName || !email || !password) {
-      return fail(res, 400, 'Tous les champs obligatoires doivent être renseignés.');
-    }
-    const exists = USERS.some(
-      (u) =>
-        u.userName.toLowerCase() === String(userName).toLowerCase() ||
-        u.email.toLowerCase() === String(email).toLowerCase(),
-    );
-    if (exists) {
-      return fail(res, 409, "Ce nom d'utilisateur ou cette adresse e-mail est déjà utilisé.");
-    }
-    const newUser: StoredUser = {
-      id: `user-${Date.now()}`,
-      userName: String(userName).trim(),
-      email: String(email).trim(),
-      password: String(password),
-      emailConfirmed: true,
-      displayName: String(displayName || userName).trim(),
-      avatarUrl: null,
-      bio: 'Membre de la communauté GameLauncher.',
-      isActive: true,
-      roles: ['Member'],
-      permissions: ROLES.find((r) => r.name === 'Member')!.permissions,
-      createdAt: new Date().toISOString(),
-    };
-    USERS.push(newUser);
-    const token = `jwt-${newUser.id}-${Date.now()}`;
-    activeTokens.set(token, newUser.id);
-    const { password: _, ...safeUser } = newUser;
-    return ok(res, {
-      accessToken: token,
-      refreshToken: `refresh-${token}`,
-      expiresAt: new Date(Date.now() + 86400_000).toISOString(),
-      sessionId: `sess-${newUser.id}`,
-      user: safeUser,
-    });
-  });
-
-  app.post('/api/auth/refresh', (req, res) => {
-    const user = USERS[0];
-    const token = `jwt-${user.id}-${Date.now()}`;
-    activeTokens.set(token, user.id);
-    const { password: _, ...safeUser } = user;
-    return ok(res, {
-      accessToken: token,
-      refreshToken: `refresh-${token}`,
-      expiresAt: new Date(Date.now() + 86400_000).toISOString(),
-      sessionId: `sess-${user.id}`,
-      user: safeUser,
-    });
-  });
-
-  app.post('/api/auth/logout', (_req, res) => ok(res, true));
-
-  app.get('/api/auth/me', (req, res) => {
-    const user = getAuthenticatedUser(req);
-    if (!user) return fail(res, 401, 'Non authentifié');
-    const { password: _, ...safeUser } = user;
-    return ok(res, safeUser);
-  });
-
-  app.post('/api/auth/forgot-password', (_req, res) =>
-    ok(res, { resetTokenPreview: 'RESET-GL-2026-TOKEN' }),
-  );
-  app.post('/api/auth/reset-password', (_req, res) => ok(res, true));
-  app.post('/api/auth/confirm-email', (_req, res) => ok(res, true));
-  app.post('/api/auth/change-password', (_req, res) => ok(res, true));
-
-  app.get('/api/auth/sessions', (req, res) => {
-    const user = getAuthenticatedUser(req) || USERS[0];
-    return ok(res, [
-      {
-        id: `sess-${user.id}-current`,
-        deviceName: 'Navigateur Web — Liquid Glass Client',
-        platform: 'Web (HTML5 / Vite)',
-        ipAddress: '127.0.0.1',
-        createdAt: new Date(Date.now() - 3600_000).toISOString(),
-        lastSeenAt: new Date().toISOString(),
-        expiresAt: new Date(Date.now() + 86400_000).toISOString(),
-        isCurrent: true,
-        isRevoked: false,
-      },
-    ]);
-  });
-
-  app.delete('/api/auth/sessions/:id', (_req, res) => ok(res, true));
+  app.post('/api/uploads/image', (_req, res) => fail(res, 501, 'Téléversement d’images non activé dans cet environnement.'));
 
   // --- 4.2 /api/users ---
   app.get('/api/users/leaderboard', (_req, res) => {
@@ -809,7 +557,8 @@ async function startServer() {
 
   app.get('/api/users/profile/:userName', (req, res) => {
     const target =
-      USERS.find((u) => u.userName.toLowerCase() === req.params.userName.toLowerCase()) || USERS[0];
+      USERS.find((u) => u.userName.toLowerCase() === req.params.userName.toLowerCase()) || null;
+    if (!target) return fail(res, 404, 'Profil introuvable.');
     const devStudio = DEVELOPERS.find((d) => d.userId === target.id) || null;
     return ok(res, {
       id: target.id,
@@ -829,12 +578,13 @@ async function startServer() {
   });
 
   app.put('/api/users/me/profile', (req, res) => {
-    const user = getAuthenticatedUser(req) || USERS[0];
+    const user = getAuthenticatedUser(req);
+    if (!user) return fail(res, 401, 'Authentification requise.');
     const { displayName, bio, avatarUrl } = req.body || {};
     if (displayName) user.displayName = displayName;
     if (bio !== undefined) user.bio = bio;
     if (avatarUrl !== undefined) user.avatarUrl = avatarUrl;
-    const { password: _, ...safeUser } = user;
+    const safeUser = toSafeUser(user);
     return ok(res, safeUser);
   });
 
@@ -961,7 +711,11 @@ async function startServer() {
   }
 
   function requirePermission(req: Request, res: Response, permissionKey: string): StoredUser | null {
-    const user = getAuthenticatedUser(req) || USERS[0];
+    const user = getAuthenticatedUser(req);
+    if (!user) {
+      fail(res, 401, 'Authentification requise.');
+      return null;
+    }
     if (!hasPermissionOrAdmin(user, permissionKey)) {
       fail(
         res,
@@ -973,7 +727,7 @@ async function startServer() {
     return user;
   }
 
-  function serializeRoleWithUsers(role: (typeof ROLES)[0]) {
+  function serializeRoleWithUsers(role: (typeof ROLES)[number]) {
     const associatedUsers = USERS.filter((u) =>
       u.roles.some((r) => r.toLowerCase() === role.name.toLowerCase()),
     ).map((u) => ({
@@ -1140,7 +894,7 @@ async function startServer() {
       role.permissions = req.body.permissions;
     }
     if (Array.isArray(req.body?.allowedSections)) {
-      (role as Record<string, unknown>).allowedSections = req.body.allowedSections;
+      (role as unknown as Record<string, unknown>).allowedSections = req.body.allowedSections;
     }
     recordAuditLog({
       actorUserName: actor.userName,
@@ -1323,9 +1077,13 @@ async function startServer() {
   });
 
   // --- 4.5 /api/games ---
-  app.get('/api/games/featured', (_req, res) => ok(res, GAMES));
-  app.get('/api/games/recommended', (_req, res) => ok(res, [...GAMES].reverse()));
-  app.get('/api/games/recently-launched', (_req, res) => ok(res, GAMES.slice(0, 3)));
+  const allPublishedGames = () => [...listPublishedStudioGames(), ...GAMES];
+
+  app.get('/api/games/featured', (_req, res) => ok(res, allPublishedGames()));
+  app.get('/api/games/recommended', (_req, res) =>
+    ok(res, [...allPublishedGames()].reverse()),
+  );
+  app.get('/api/games/recently-launched', (_req, res) => ok(res, allPublishedGames().slice(0, 3)));
 
   app.get('/api/games', (req, res) => {
     const search = String(req.query.search || '').trim().toLowerCase();
@@ -1335,7 +1093,7 @@ async function startServer() {
     const language = String(req.query.language || '').trim().toLowerCase();
     const sort = String(req.query.sort || 'popular');
 
-    let filtered = GAMES.filter((g) => {
+    let filtered = allPublishedGames().filter((g) => {
       if (
         search &&
         !g.title.toLowerCase().includes(search) &&
@@ -1376,24 +1134,37 @@ async function startServer() {
       filtered = [...filtered].sort((a, b) => b.launchesCount - a.launchesCount);
     }
 
+    const page = Math.max(1, Number.parseInt(String(req.query.page ?? '1'), 10) || 1);
+    const pageSize = Math.min(
+      48,
+      Math.max(1, Number.parseInt(String(req.query.pageSize ?? '12'), 10) || 12),
+    );
+    const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+    const safePage = Math.min(page, totalPages);
+    const items = filtered.slice((safePage - 1) * pageSize, safePage * pageSize);
+
     return ok(res, {
-      items: filtered,
+      items,
       totalCount: filtered.length,
-      page: 1,
-      pageSize: 12,
-      totalPages: 1,
+      page: safePage,
+      pageSize,
+      totalPages,
     });
   });
 
   app.get('/api/games/:idOrSlug', (req, res) => {
     const key = req.params.idOrSlug.toLowerCase();
     const found = GAMES.find((g) => g.id.toLowerCase() === key || g.slug.toLowerCase() === key);
-    if (!found) return fail(res, 404, 'Jeu introuvable dans le catalogue.');
-    return ok(res, buildGameDetail(found));
+    if (found) return ok(res, buildGameDetail(found));
+    const studioGame = getPublishedStudioGameDetail(key);
+    if (studioGame) return ok(res, studioGame);
+    return fail(res, 404, 'Jeu introuvable dans le catalogue.');
   });
 
   app.post('/api/games', (req, res) => {
-    const actor = getAuthenticatedUser(req) || USERS[0];
+    if (!requirePermission(req, res, 'admin.catalog')) return;
+    const actor = getAuthenticatedUser(req);
+    if (!actor) return fail(res, 401, 'Authentification requise.');
     const body = req.body || {};
     const slug =
       body.slug ||
@@ -1418,7 +1189,7 @@ async function startServer() {
       currentVersion: '1.0.0',
       totalSizeBytes: 24576,
       publishedAt: new Date().toISOString(),
-      status: 'Published',
+      status: 'Draft',
       supportedPlatforms: body.supportedPlatforms || ['web', 'windows'],
       supportedRuntimes: body.supportedRuntimes || ['html5', 'web'],
       averageRating: 5.0,
@@ -1442,7 +1213,9 @@ async function startServer() {
   });
 
   app.put('/api/games/:id', (req, res) => {
-    const actor = getAuthenticatedUser(req) || USERS[0];
+    if (!requirePermission(req, res, 'admin.catalog')) return;
+    const actor = getAuthenticatedUser(req);
+    if (!actor) return fail(res, 401, 'Authentification requise.');
     const found = GAMES.find((g) => g.id === req.params.id || g.slug === req.params.id);
     if (!found) return fail(res, 404, 'Jeu introuvable');
     const prev = { title: found.title, shortDescription: found.shortDescription, primaryCategory: found.primaryCategory };
@@ -1460,6 +1233,7 @@ async function startServer() {
   });
 
   app.delete('/api/games/:id', (req, res) => {
+    if (!requirePermission(req, res, 'admin.catalog')) return;
     const actor = requirePermission(req, res, 'admin.catalog');
     if (!actor) return;
     const idx = GAMES.findIndex((g) => g.id === req.params.id || g.slug === req.params.id);
@@ -1696,7 +1470,8 @@ async function startServer() {
     return ok(res, found || INTEGRATIONS[0]);
   });
   app.put('/api/integrations/:providerKey/toggle', (req, res) => {
-    const actor = getAuthenticatedUser(req) || USERS[0];
+    const actor = getAuthenticatedUser(req);
+    if (!actor) return fail(res, 401, 'Authentification requise.');
     const found = INTEGRATIONS.find((i) => i.providerKey === req.params.providerKey);
     if (found) {
       const prev = found.isEnabled;
@@ -1843,7 +1618,7 @@ async function startServer() {
     if (!actor) return;
     return ok(
       res,
-      USERS.map(({ password: _, ...u }) => u),
+      USERS.map((u) => toSafeUser(u)),
     );
   });
 
@@ -1879,74 +1654,6 @@ async function startServer() {
         },
       ],
       recentAuditEvents: userAudit,
-    });
-  });
-
-  app.post('/api/admin/users', (req, res) => {
-    const actor = requirePermission(req, res, 'admin.users');
-    if (!actor) return;
-    const {
-      userName,
-      email,
-      password,
-      temporaryPassword,
-      displayName,
-      bio,
-      role,
-      allowedGameIds,
-      isActive,
-    } = req.body || {};
-    const cleanUser = String(userName || `user_${Date.now()}`).trim();
-    const cleanEmail = String(email || `${cleanUser}@gamelauncher.local`).trim();
-    if (
-      USERS.some(
-        (u) =>
-          u.userName.toLowerCase() === cleanUser.toLowerCase() ||
-          u.email.toLowerCase() === cleanEmail.toLowerCase(),
-      )
-    ) {
-      return fail(res, 409, "Ce nom d'utilisateur ou cet e-mail est déjà enregistré.");
-    }
-    const roleName = String(role || 'Member');
-    const roleDef = ROLES.find((r) => r.name.toLowerCase() === roleName.toLowerCase());
-    const generatedTemporaryPassword =
-      String(temporaryPassword || password || '').trim() ||
-      `GL-${Math.random().toString(36).slice(2, 8).toUpperCase()}!26`;
-
-    const created: StoredUser & { allowedGameIds?: string[] } = {
-      id: `user-${Date.now()}`,
-      userName: cleanUser,
-      email: cleanEmail,
-      password: generatedTemporaryPassword,
-      emailConfirmed: true,
-      displayName: String(displayName || cleanUser).trim(),
-      avatarUrl: null,
-      bio: bio ? String(bio).trim() : 'Compte créé via le Super Admin Control Center.',
-      isActive: isActive !== undefined ? Boolean(isActive) : true,
-      roles: [roleDef ? roleDef.name : roleName],
-      permissions: roleDef ? [...roleDef.permissions] : ['catalog.read', 'games.launch'],
-      createdAt: new Date().toISOString(),
-      allowedGameIds: Array.isArray(allowedGameIds) ? allowedGameIds : undefined,
-    };
-    USERS.push(created);
-    const { password: _, ...safe } = created;
-    recordAuditLog({
-      actorUserName: actor.userName,
-      action: 'admin.user.created',
-      entityType: 'User',
-      entityId: created.userName,
-      summary: `Création du compte @${created.userName} avec le rôle ${created.roles[0]}.`,
-      previousState: null,
-      newState: {
-        userName: created.userName,
-        email: created.email,
-        roles: created.roles,
-        isActive: created.isActive,
-      },
-    });
-    return ok(res, {
-      user: safe,
-      generatedTemporaryPassword,
     });
   });
 
@@ -2033,155 +1740,15 @@ async function startServer() {
         roles: u.roles,
       },
     });
-    const { password: _, ...safe } = u;
+    const safe = toSafeUser(u);
     return ok(res, safe);
-  });
-
-  app.put('/api/admin/users/:id/status', (req, res) => {
-    const actor = requirePermission(req, res, 'admin.users');
-    if (!actor) return;
-    const u = USERS.find((item) => item.id === req.params.id);
-    if (!u) return fail(res, 404, 'Utilisateur introuvable.');
-    const nextActive = Boolean(req.body?.isActive);
-    if (!nextActive && (u.id === actor.id || u.userName === 'superadmin')) {
-      return fail(
-        res,
-        403,
-        'Protection anti-blocage : impossible de suspendre le compte SuperAdmin actif.',
-      );
-    }
-    const prevActive = u.isActive;
-    u.isActive = nextActive;
-    recordAuditLog({
-      actorUserName: actor.userName,
-      action: nextActive ? 'admin.user.reactivated' : 'admin.user.suspended',
-      entityType: 'User',
-      entityId: u.userName,
-      summary: `${nextActive ? 'Réactivation' : 'Suspension'} du compte @${u.userName}.`,
-      previousState: { isActive: prevActive },
-      newState: { isActive: u.isActive },
-      severity: nextActive ? 'info' : 'warning',
-    });
-    const { password: _, ...safe } = u;
-    return ok(res, safe);
-  });
-
-  app.put('/api/admin/users/:id/role', (req, res) => {
-    const actor = requirePermission(req, res, 'admin.users');
-    if (!actor) return;
-    const u = USERS.find((item) => item.id === req.params.id);
-    if (!u) return fail(res, 404, 'Utilisateur introuvable.');
-    const nextRole = String(req.body?.role || 'Member');
-    if (
-      (u.id === actor.id || u.userName === 'superadmin') &&
-      nextRole !== 'SuperAdmin'
-    ) {
-      return fail(
-        res,
-        403,
-        'Protection anti-blocage : impossible de rétrograder le compte SuperAdmin principal.',
-      );
-    }
-    const prevState = { roles: [...u.roles], permissions: [...u.permissions] };
-    u.roles = [nextRole];
-    const roleDef = ROLES.find((r) => r.name.toLowerCase() === nextRole.toLowerCase());
-    if (Array.isArray(req.body?.permissions)) {
-      u.permissions = req.body.permissions;
-    } else if (roleDef) {
-      u.permissions = [...roleDef.permissions];
-    }
-    recordAuditLog({
-      actorUserName: actor.userName,
-      action: 'admin.user.role_changed',
-      entityType: 'User',
-      entityId: u.userName,
-      summary: `Attribution du rôle « ${nextRole} » à @${u.userName}.`,
-      previousState: prevState,
-      newState: { roles: u.roles, permissions: u.permissions },
-    });
-    const { password: _, ...safe } = u;
-    return ok(res, safe);
-  });
-
-  app.put('/api/admin/users/:id/roles', (req, res) => {
-    const actor = requirePermission(req, res, 'admin.users');
-    if (!actor) return;
-    const u = USERS.find((item) => item.id === req.params.id);
-    if (!u) return fail(res, 404, 'Utilisateur introuvable.');
-    if (Array.isArray(req.body?.roles)) {
-      if (
-        (u.id === actor.id || u.userName === 'superadmin') &&
-        !req.body.roles.includes('SuperAdmin')
-      ) {
-        return fail(
-          res,
-          403,
-          'Protection anti-blocage : impossible de retirer le rôle SuperAdmin du compte actif.',
-        );
-      }
-      u.roles = req.body.roles;
-    }
-    const { password: _, ...safe } = u;
-    return ok(res, safe);
-  });
-
-  app.post('/api/admin/users/:id/reset-access', (req, res) => {
-    const actor = requirePermission(req, res, 'admin.users');
-    if (!actor) return;
-    const u = USERS.find((item) => item.id === req.params.id);
-    if (!u) return fail(res, 404, 'Utilisateur introuvable.');
-    const temporaryPassword = `GL-${Math.random().toString(36).slice(2, 8).toUpperCase()}!2026`;
-    u.password = temporaryPassword;
-    recordAuditLog({
-      actorUserName: actor.userName,
-      action: 'admin.user.access_reset',
-      entityType: 'User',
-      entityId: u.userName,
-      summary: `Réinitialisation des accès et génération d’un mot de passe temporaire pour @${u.userName}.`,
-      previousState: { accessReset: false },
-      newState: { accessReset: true },
-      severity: 'warning',
-    });
-    return ok(res, { temporaryPassword });
-  });
-
-  app.delete('/api/admin/users/:id', (req, res) => {
-    const actor = requirePermission(req, res, 'admin.users');
-    if (!actor) return;
-    const idx = USERS.findIndex((item) => item.id === req.params.id);
-    if (idx < 0) return fail(res, 404, 'Utilisateur introuvable.');
-    const target = USERS[idx];
-    if (target.id === actor.id || target.userName === 'superadmin') {
-      return fail(
-        res,
-        403,
-        'Protection critique : vous ne pouvez pas supprimer votre propre compte Super Administrateur.',
-      );
-    }
-    USERS.splice(idx, 1);
-    recordAuditLog({
-      actorUserName: actor.userName,
-      action: 'admin.user.deleted',
-      entityType: 'User',
-      entityId: target.userName,
-      summary: `Suppression définitive du compte utilisateur @${target.userName} (${target.email}).`,
-      previousState: {
-        id: target.id,
-        userName: target.userName,
-        email: target.email,
-        roles: target.roles,
-      },
-      newState: null,
-      severity: 'critical',
-    });
-    return ok(res, true);
   });
 
   app.get('/api/admin/pending-publications', (_req, res) => ok(res, PENDING_PUBLICATIONS));
   app.get('/api/admin/publications/pending', (_req, res) => ok(res, PENDING_PUBLICATIONS));
 
   app.post('/api/admin/publications/:versionId/approve', (req, res) => {
-    const actor = requirePermission(req, res, 'moderation.review');
+    const actor = requirePermission(req, res, 'publication.review');
     if (!actor) return;
     const idx = PENDING_PUBLICATIONS.findIndex((p) => p.versionId === req.params.versionId);
     const pub = idx >= 0 ? PENDING_PUBLICATIONS[idx] : null;
@@ -2199,7 +1766,7 @@ async function startServer() {
   });
 
   app.post('/api/admin/publications/:versionId/reject', (req, res) => {
-    const actor = requirePermission(req, res, 'moderation.review');
+    const actor = requirePermission(req, res, 'publication.review');
     if (!actor) return;
     const idx = PENDING_PUBLICATIONS.findIndex((p) => p.versionId === req.params.versionId);
     const pub = idx >= 0 ? PENDING_PUBLICATIONS[idx] : null;
@@ -2370,9 +1937,17 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`GameLauncher Liquid Glass Server listening on http://localhost:${PORT}`);
+  return { app, port: PORT };
+}
+
+async function startServer() {
+  const { app, port } = await createApp();
+  app.listen(port, '0.0.0.0', () => {
+    console.log(`GameLauncher Liquid Glass Server listening on http://localhost:${port}`);
   });
 }
 
-void startServer();
+const isDirectRun = process.argv[1] && /server\.(ts|js)$/.test(process.argv[1]);
+if (isDirectRun) {
+  void startServer();
+}

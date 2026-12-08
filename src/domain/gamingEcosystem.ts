@@ -66,7 +66,7 @@ export const LEVEL_MILESTONES: Omit<LevelMilestoneDto, 'reachedAt'>[] = [
     titleRank: 'Initié du Verre Liquide',
     minXp: 0,
     requiredXp: 0,
-    rewardDescription: 'Noyau originel de MY UNIVERSE et premières ondes calmes.',
+    rewardDescription: 'Noyau originel de votre espace joueur et premières ondes calmes.',
   },
   {
     level: 2,
@@ -82,7 +82,7 @@ export const LEVEL_MILESTONES: Omit<LevelMilestoneDto, 'reachedAt'>[] = [
     titleRank: 'Cartographe des Cristaux',
     minXp: 850,
     requiredXp: 850,
-    rewardDescription: 'Réfraction caustique enrichie dans MY UNIVERSE.',
+    rewardDescription: 'Réfraction caustique enrichie dans votre espace joueur.',
   },
   {
     level: 4,
@@ -167,7 +167,7 @@ export const DEFAULT_BADGE_DEFINITIONS: BadgeDefinitionDto[] = [
     id: 'badge-cartographer',
     code: 'UNIVERSE_CARTOGRAPHER',
     title: 'Cartographe Stellaire',
-    description: 'Explorer au moins 3 structures distinctes de votre monde MY UNIVERSE.',
+    description: 'Explorer au moins 3 structures distinctes de votre monde votre espace joueur.',
     category: 'Exploration',
     rarity: 'epic',
     iconName: 'Globe',
@@ -316,9 +316,9 @@ export const DEFAULT_EASTER_EGG_DEFINITIONS: EasterEggDefinitionDto[] = [
     title: 'L’Onde Primordiale',
     mysteriousHint: 'Une première vibration apparaît lorsque le verre rencontre son premier monde...',
     unlockedDescription:
-      'Débloqué en jouant réellement à votre premier jeu. Une arche d’onde cristalline parcourt désormais la base de MY UNIVERSE.',
+      'Débloqué en jouant réellement à votre premier jeu. Une arche d’onde cristalline parcourt désormais la base de votre espace joueur.',
     revealedDescription:
-      'Débloqué en jouant réellement à votre premier jeu. Une arche d’onde cristalline parcourt désormais la base de MY UNIVERSE.',
+      'Débloqué en jouant réellement à votre premier jeu. Une arche d’onde cristalline parcourt désormais la base de votre espace joueur.',
     originStory: 'Genèse du noyau Liquid Glass — première interaction vérifiée.',
     category: 'Paysage',
     rarity: 'common',
@@ -432,10 +432,10 @@ export const DEFAULT_EASTER_EGG_DEFINITIONS: EasterEggDefinitionDto[] = [
     mysteriousHint:
       'Secret combiné : la diversité des genres, la persévérance des sessions et la profondeur du temps doivent s’aligner simultanément...',
     unlockedDescription:
-      'Easter Egg combiné débloqué ! Vous avez réuni au moins 3 jeux joués, 3 genres différents, 8 heures actives et 10 sessions. La Relique Octaédrique trône au zénith de MY UNIVERSE.',
+      'Easter Egg combiné débloqué ! Vous avez réuni au moins 3 jeux joués, 3 genres différents, 8 heures actives et 10 sessions. La Relique Octaédrique trône au zénith de votre espace joueur.',
     revealedDescription:
-      'Easter Egg combiné débloqué ! Vous avez réuni au moins 3 jeux joués, 3 genres différents, 8 heures actives et 10 sessions. La Relique Octaédrique trône au zénith de MY UNIVERSE.',
-    originStory: 'Alignement simultané de 4 métriques majeures dans MY UNIVERSE.',
+      'Easter Egg combiné débloqué ! Vous avez réuni au moins 3 jeux joués, 3 genres différents, 8 heures actives et 10 sessions. La Relique Octaédrique trône au zénith de votre espace joueur.',
+    originStory: 'Alignement simultané de 4 métriques majeures dans votre espace joueur.',
     category: 'Relique Combinée',
     rarity: 'secret',
     isCombinedSecret: true,
@@ -543,7 +543,7 @@ export function formatMetricLabel(metric: EasterEggMetricType): string {
     case 'account_days':
       return 'Jours d’ancienneté';
     case 'universe_zones_explored':
-      return 'Zones MY UNIVERSE explorées';
+      return 'Zones explorées';
     case 'night_session':
       return 'Session nocturne (22h-4h UTC)';
     case 'player_level':
@@ -644,7 +644,7 @@ export function evaluatePlayerEasterEggs(
         discoveredAt: isDiscovered ? prevTs || nowIso : null,
         mysteriousHint: def.mysteriousHint,
         unlockedDescription: def.unlockedDescription || def.revealedDescription || def.mysteriousHint,
-        originStory: def.originStory || 'Synchronisation automatique MY UNIVERSE',
+        originStory: def.originStory || 'Synchronisation automatique votre espace joueur',
         rewardXp: def.rewardXp,
         visualEffectKey: def.visualEffectKey || 'astral_shard',
         keepConditionHiddenUntilUnlocked: def.keepConditionHiddenUntilUnlocked,
@@ -699,7 +699,7 @@ export function computePlayerXpAndLevel(metrics: PlayerProgressionMetricsInput):
         titleRank: 'Transcendance Cristalline',
         minXp: m.minXp + 3000,
         requiredXp: m.minXp + 3000,
-        rewardDescription: 'Expansion infinie de MY UNIVERSE.',
+        rewardDescription: 'Expansion infinie de votre espace joueur.',
       };
     }
   }
@@ -771,7 +771,7 @@ export interface DeterministicUniverseInput {
 }
 
 /**
- * Generates the player's deterministic MY UNIVERSE state from their real gaming statistics
+ * Generates the player's deterministic votre espace joueur state from their real gaming statistics
  */
 export function generateDeterministicUniverse(
   params: DeterministicUniverseInput,

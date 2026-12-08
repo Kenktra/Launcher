@@ -1,5 +1,13 @@
 # GameLauncher — État d'Avancement du Projet (`PROJECT_STATUS.md`)
 
+> **Note de mise à jour — 8 décembre 2026.** Ce document décrit l'historique du prototype
+> d'origine (backend C# / Tauri). L'implémentation **opérationnelle et testée dans ce dépôt**
+> est désormais le serveur Node/Express `server.ts` : Super Admin unique `Kenktra_7003`,
+> rôles, studios, publication vérifiée, catalogue DISCOVER et profil Liquid Glass.
+> Voir le [README](../README.md) et les tests `tests/platform-api.test.ts`. Les chiffres de
+> tests ci-dessous concernent l'ancien prototype et ne doivent pas être lus comme la
+> validation de la plateforme actuelle.
+
 > Dernière mise à jour : `2026-12-07` — Phases 1 à 9 exécutées, compilées et vérifiées par tests automatisés réels.
 
 ## 1. Synthèse des Phases de Développement

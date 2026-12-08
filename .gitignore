@@ -6,3 +6,10 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Données locales de la plateforme (jamais versionnées)
+backend/data/
+backend/uploads/
+
+# Captures de vérification locales
+artifacts/

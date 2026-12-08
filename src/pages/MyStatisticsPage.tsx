@@ -9,7 +9,7 @@ import {
   Edit3,
   Filter,
   Gamepad2,
-  Globe,
+  Award,
   History,
   Info,
   ShieldAlert,
@@ -133,11 +133,11 @@ export function MyStatisticsPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             <Link
-              to="/universe"
+              to="/collection"
               className="liquid-glass-button inline-flex items-center gap-2 rounded-xl border border-white/18 bg-white/[0.08] px-3.5 py-2 text-xs font-semibold text-ink-primary transition-colors hover:bg-white/[0.15]"
             >
-              <Globe className="h-4 w-4" />
-              <span>Explorer MY UNIVERSE</span>
+              <Award className="h-4 w-4" />
+              <span>Ma collection</span>
             </Link>
             <Link
               to="/discoveries"
@@ -786,7 +786,7 @@ export function MyStatisticsPage() {
               Corriger une session anormale — {editingSession.gameTitle}
             </h3>
             <p className="text-xs text-ink-secondary">
-              Si un jeu est resté ouvert par erreur ou a subi une fermeture inattendue, ajustez sa durée effective. Vos statistiques, votre XP et MY UNIVERSE seront recalculés immédiatement.
+              Si un jeu est resté ouvert par erreur ou a subi une fermeture inattendue, ajustez sa durée effective. Vos statistiques et votre XP seront recalculés immédiatement.
             </p>
 
             <div>

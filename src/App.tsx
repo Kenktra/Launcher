@@ -3,7 +3,12 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from '@/components/auth/ProtectedRoute';
 import { AppShell } from '@/components/layout/AppShell';
 import { AdminPage } from '@/pages/AdminPage';
-import { AccountRecoveryPage, LoginPage, RegisterPage } from '@/pages/AuthPages';
+import {
+  AccountRecoveryPage,
+  LoginPage,
+  RegisterPage,
+  SuperAdminBootstrapPage,
+} from '@/pages/AuthPages';
 import { CommunityPage, NotificationsPage } from '@/pages/CommunityAndNotificationsPages';
 import { DeveloperPage } from '@/pages/DeveloperPage';
 import { DiscoveriesPage, MyCollectionPage } from '@/pages/DiscoveriesAndCollectionPages';
@@ -11,12 +16,20 @@ import { DownloadsPage, InstalledGamesPage } from '@/pages/DownloadsAndInstalled
 import { FriendsActivityPage } from '@/pages/FriendsActivityPage';
 import { GameDetailPage } from '@/pages/GameDetailPage';
 import { HomePage } from '@/pages/HomePage';
+import { LandingPage } from '@/pages/LandingPage';
 import { LibraryDiscoverPage } from '@/pages/LibraryDiscoverPage';
 import { MyStatisticsPage } from '@/pages/MyStatisticsPage';
-import { MyUniversePage } from '@/pages/MyUniversePage';
 import { ProfilePage } from '@/pages/ProfilePage';
+import { PublishingWizardPage } from '@/pages/PublishingWizardPage';
 import { SettingsPage } from '@/pages/SettingsPage';
+import { StudioDashboardPage } from '@/pages/StudioDashboardPage';
+import { StudioDetailPage, StudiosPage } from '@/pages/StudiosPages';
 import { useAuthStore } from '@/stores/authStore';
+
+function RootEntry() {
+  const accessToken = useAuthStore((s) => s.accessToken);
+  return accessToken ? <Navigate to="/home" replace /> : <LandingPage />;
+}
 
 export function AppRoutes() {
   const accessToken = useAuthStore((s) => s.accessToken);
@@ -30,17 +43,21 @@ export function AppRoutes() {
 
   return (
     <Routes>
+      {/* Point d'entrée public : la page d'accès au launcher. */}
+      <Route path="/" element={<RootEntry />} />
+      <Route path="welcome" element={<LandingPage />} />
+
       <Route element={<AppShell />}>
-        <Route index element={<HomePage />} />
+        <Route path="home" element={<HomePage />} />
         <Route path="discover" element={<LibraryDiscoverPage />} />
         <Route path="library" element={<LibraryDiscoverPage />} />
         <Route path="games/:slug" element={<GameDetailPage />} />
+        <Route path="studios" element={<StudiosPage />} />
+        <Route path="studios/:slug" element={<StudioDetailPage />} />
         <Route path="community" element={<CommunityPage />} />
         <Route path="developers/:slug" element={<CommunityPage />} />
         <Route path="u/:username" element={<ProfilePage />} />
 
-        {/* Gaming Ecosystem Routes */}
-        <Route path="universe" element={<MyUniversePage />} />
         <Route path="statistics" element={<MyStatisticsPage />} />
         <Route path="discoveries" element={<DiscoveriesPage />} />
         <Route path="collection" element={<MyCollectionPage />} />
@@ -49,6 +66,7 @@ export function AppRoutes() {
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
         <Route path="forgot-password" element={<AccountRecoveryPage />} />
+        <Route path="superadmin-bootstrap" element={<SuperAdminBootstrapPage />} />
 
         <Route path="downloads" element={<DownloadsPage />} />
         <Route path="installed" element={<InstalledGamesPage />} />
@@ -58,6 +76,22 @@ export function AppRoutes() {
           element={
             <ProtectedRoute>
               <ProfilePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="studio"
+          element={
+            <ProtectedRoute>
+              <StudioDashboardPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="studio/projects/:id/publish"
+          element={
+            <ProtectedRoute>
+              <PublishingWizardPage />
             </ProtectedRoute>
           }
         />

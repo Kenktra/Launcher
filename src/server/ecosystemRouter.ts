@@ -29,7 +29,6 @@ import {
   DEFAULT_UNIVERSE_THRESHOLDS,
   evaluatePlayerBadges,
   evaluatePlayerEasterEggs,
-  generateDeterministicUniverse,
 } from '../domain/gamingEcosystem';
 
 export interface ServerUserRecord {
@@ -512,7 +511,7 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
         actorAvatarUrl: '/assets/covers/cybergrid-protocol.png',
         eventType: 'game_completed',
         title: 'a terminé Nebula Vanguard [DÉMO] à 100%',
-        description: 'Campagne orbitale complétée et Portail Stellaire ouvert dans MY UNIVERSE.',
+        description: 'Campagne orbitale complétée et Portail Stellaire ouvert dans votre espace joueur.',
         targetId: 'game-nebula-vanguard',
         targetName: 'Nebula Vanguard [DÉMO]',
         createdAt: isoDaysAgo(2, 23, 42),
@@ -818,7 +817,7 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
       Math.round((Date.now() - new Date(user.createdAt).getTime()) / 86_400_000),
     );
 
-    // Totals across all time for progression (XP, badges, Easter eggs, MY UNIVERSE)
+    // Totals across all time for progression (XP, badges, Easter eggs, votre espace joueur)
     const allTimeEffectiveSeconds = perGameAll.reduce(
       (acc, g) => acc + g.totalEffectivePlaySeconds,
       0,
@@ -1028,32 +1027,6 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
       ),
     };
 
-    const universe = generateDeterministicUniverse({
-      userId: user.id,
-      accountAgeDays,
-      totalEffectiveHours: allTimeEffectiveSeconds / 3600,
-      totalSessionsCount: data.sessions.length,
-      completedGamesCount: completedGamesAll.length,
-      achievementsUnlockedCount: totalAchievementsUnlocked,
-      genresExploredCount: genresExploredAll,
-      discoveredEasterEggs: finalEasterEggs
-        .filter((e) => e.isDiscovered)
-        .map((e) => ({ id: e.id, title: e.title })),
-      playedGames: perGameAll.map((g) => ({
-        gameId: g.gameId,
-        slug: g.gameSlug,
-        title: g.gameTitle,
-        category: g.primaryCategory,
-        effectivePlaySeconds: g.totalEffectivePlaySeconds,
-        sessionsCount: g.sessionsCount,
-        isCompleted: g.isCompleted,
-      })),
-      thresholds: universeThresholds,
-      preferredRenderMode: data.preferredRenderMode,
-      cameraAutoRotate: data.cameraAutoRotate,
-      ambientPreset: data.ambientPreset,
-    });
-
     // Build friends list with strict server-side privacy redaction
     const friends: FriendProfileSummaryDto[] = [];
     for (const [friendUserId, relationshipStatus] of data.friendStatuses.entries()) {
@@ -1126,7 +1099,7 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
         currentActivity:
           canViewFeed && friendData.privacy.shareLiveActivity
             ? friendUser.userName === 'player_one'
-              ? 'Explore MY UNIVERSE (Niveau ' + friendXp.level + ')'
+              ? 'Explore votre espace joueur (Niveau ' + friendXp.level + ')'
               : friendUser.userName === 'studio_nova'
                 ? 'En jeu : Nebula Vanguard [DÉMO]'
                 : null
@@ -1160,7 +1133,6 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
 
     return {
       statistics,
-      universe,
       easterEggs: finalEasterEggs,
       badges: finalBadges,
       privacy: data.privacy,
@@ -1203,7 +1175,8 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
 
   // 1. GET /api/ecosystem/me
   app.get('/api/ecosystem/me', (req, res) => {
-    const user = getAuthenticatedUser(req) || users[0];
+    const user = getAuthenticatedUser(req);
+    if (!user || !user.isActive) return fail(res, 401, 'Authentification requise.');
     const period = (req.query.period as StatisticsPeriodFilter) || 'all';
     const customFrom = req.query.customFrom as string | undefined;
     const customTo = req.query.customTo as string | undefined;
@@ -1213,7 +1186,8 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
 
   // 2. GET /api/ecosystem/games/:idOrSlug/stats
   app.get('/api/ecosystem/games/:idOrSlug/stats', (req, res) => {
-    const user = getAuthenticatedUser(req) || users[0];
+    const user = getAuthenticatedUser(req);
+    if (!user || !user.isActive) return fail(res, 401, 'Authentification requise.');
     const data = ensurePlayerEcosystem(user);
     const game =
       games.find((g) => g.id === req.params.idOrSlug || g.slug === req.params.idOrSlug) || games[0];
@@ -1223,7 +1197,8 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
 
   // 3. POST /api/ecosystem/sessions/start (Automatic session start on game launch)
   app.post('/api/ecosystem/sessions/start', (req, res) => {
-    const user = getAuthenticatedUser(req) || users[0];
+    const user = getAuthenticatedUser(req);
+    if (!user || !user.isActive) return fail(res, 401, 'Authentification requise.');
     const data = ensurePlayerEcosystem(user);
     const { gameId, environment = 'web', platform = 'web', runtime = 'html5' } = req.body || {};
     const game =
@@ -1273,7 +1248,8 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
 
   // 4. POST /api/ecosystem/sessions/:id/heartbeat
   app.post('/api/ecosystem/sessions/:id/heartbeat', (req, res) => {
-    const user = getAuthenticatedUser(req) || users[0];
+    const user = getAuthenticatedUser(req);
+    if (!user || !user.isActive) return fail(res, 401, 'Authentification requise.');
     const data = ensurePlayerEcosystem(user);
     const session = data.sessions.find((s) => s.id === req.params.id);
     if (!session) return fail(res, 404, 'Session introuvable.');
@@ -1331,7 +1307,8 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
 
   // 5. POST /api/ecosystem/sessions/:id/end
   app.post('/api/ecosystem/sessions/:id/end', (req, res) => {
-    const user = getAuthenticatedUser(req) || users[0];
+    const user = getAuthenticatedUser(req);
+    if (!user || !user.isActive) return fail(res, 401, 'Authentification requise.');
     const data = ensurePlayerEcosystem(user);
     const session = data.sessions.find((s) => s.id === req.params.id);
     if (!session) return fail(res, 404, 'Session introuvable.');
@@ -1416,7 +1393,8 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
 
   // 6. PUT /api/ecosystem/sessions/:id/correct (Manual anomaly correction + active rule switch)
   app.put('/api/ecosystem/sessions/:id/correct', (req, res) => {
-    const user = getAuthenticatedUser(req) || users[0];
+    const user = getAuthenticatedUser(req);
+    if (!user || !user.isActive) return fail(res, 401, 'Authentification requise.');
     const data = ensurePlayerEcosystem(user);
     const session = data.sessions.find((s) => s.id === req.params.id);
     if (!session) return fail(res, 404, 'Session introuvable.');
@@ -1451,7 +1429,8 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
 
   // 7. PUT /api/ecosystem/settings/active-time-rule
   app.put('/api/ecosystem/settings/active-time-rule', (req, res) => {
-    const user = getAuthenticatedUser(req) || users[0];
+    const user = getAuthenticatedUser(req);
+    if (!user || !user.isActive) return fail(res, 401, 'Authentification requise.');
     const data = ensurePlayerEcosystem(user);
     const rule = req.body?.activePlayCalcRule as ActivePlayCalculationRule;
     if (
@@ -1464,35 +1443,10 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
     return ok(res, buildPlayerEcosystemBundle(user));
   });
 
-  // 8. PUT /api/ecosystem/universe/preferences
-  app.put('/api/ecosystem/universe/preferences', (req, res) => {
-    const user = getAuthenticatedUser(req) || users[0];
-    const data = ensurePlayerEcosystem(user);
-    const { preferredRenderMode, cameraAutoRotate, ambientPreset, exploreZoneKey } = req.body || {};
-
-    if (preferredRenderMode === '3d' || preferredRenderMode === '2d') {
-      data.preferredRenderMode = preferredRenderMode;
-    }
-    if (typeof cameraAutoRotate === 'boolean') {
-      data.cameraAutoRotate = cameraAutoRotate;
-    }
-    if (
-      ambientPreset === 'liquid_chrome' ||
-      ambientPreset === 'obsidian_nebula' ||
-      ambientPreset === 'crystalline_frost'
-    ) {
-      data.ambientPreset = ambientPreset;
-    }
-    if (typeof exploreZoneKey === 'string' && exploreZoneKey.trim()) {
-      data.exploredUniverseZones.add(exploreZoneKey.trim());
-    }
-
-    return ok(res, buildPlayerEcosystemBundle(user));
-  });
-
-  // 9. PUT /api/ecosystem/privacy
+  // 8. PUT /api/ecosystem/privacy
   app.put('/api/ecosystem/privacy', (req, res) => {
-    const user = getAuthenticatedUser(req) || users[0];
+    const user = getAuthenticatedUser(req);
+    if (!user || !user.isActive) return fail(res, 401, 'Authentification requise.');
     const data = ensurePlayerEcosystem(user);
     const allowedLevels = new Set(['private', 'friends', 'public']);
     const incoming = req.body || {};
@@ -1520,7 +1474,8 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
 
   // 10. Personal Game Collections CRUD
   app.post('/api/ecosystem/collections', (req, res) => {
-    const user = getAuthenticatedUser(req) || users[0];
+    const user = getAuthenticatedUser(req);
+    if (!user || !user.isActive) return fail(res, 401, 'Authentification requise.');
     const data = ensurePlayerEcosystem(user);
     const { name, description, iconName, gameIds } = req.body || {};
     const cleanName = String(name || '').trim();
@@ -1541,7 +1496,8 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
   });
 
   app.put('/api/ecosystem/collections/:id', (req, res) => {
-    const user = getAuthenticatedUser(req) || users[0];
+    const user = getAuthenticatedUser(req);
+    if (!user || !user.isActive) return fail(res, 401, 'Authentification requise.');
     const data = ensurePlayerEcosystem(user);
     const col = data.collections.find((c) => c.id === req.params.id);
     if (!col) return fail(res, 404, 'Collection introuvable.');
@@ -1560,7 +1516,8 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
   });
 
   app.delete('/api/ecosystem/collections/:id', (req, res) => {
-    const user = getAuthenticatedUser(req) || users[0];
+    const user = getAuthenticatedUser(req);
+    if (!user || !user.isActive) return fail(res, 401, 'Authentification requise.');
     const data = ensurePlayerEcosystem(user);
     data.collections = data.collections.filter((c) => c.id !== req.params.id);
     return ok(res, buildPlayerEcosystemBundle(user));
@@ -1568,7 +1525,8 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
 
   // 11. Unified DOWNLOAD CENTER endpoints
   app.get('/api/ecosystem/downloads', (req, res) => {
-    const user = getAuthenticatedUser(req) || users[0];
+    const user = getAuthenticatedUser(req);
+    if (!user || !user.isActive) return fail(res, 401, 'Authentification requise.');
     const data = ensurePlayerEcosystem(user);
     return ok(res, {
       defaultInstallDirectory: data.defaultInstallDirectory,
@@ -1577,7 +1535,8 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
   });
 
   app.post('/api/ecosystem/downloads/start', (req, res) => {
-    const user = getAuthenticatedUser(req) || users[0];
+    const user = getAuthenticatedUser(req);
+    if (!user || !user.isActive) return fail(res, 401, 'Authentification requise.');
     const data = ensurePlayerEcosystem(user);
     const { gameId, destinationPath } = req.body || {};
     const game = games.find((g) => g.id === gameId || g.slug === gameId) || games[0];
@@ -1628,7 +1587,8 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
   });
 
   app.put('/api/ecosystem/downloads/directory', (req, res) => {
-    const user = getAuthenticatedUser(req) || users[0];
+    const user = getAuthenticatedUser(req);
+    if (!user || !user.isActive) return fail(res, 401, 'Authentification requise.');
     const data = ensurePlayerEcosystem(user);
     const dir = String(req.body?.defaultInstallDirectory || '').trim();
     if (dir) {
@@ -1641,7 +1601,8 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
   });
 
   app.put('/api/ecosystem/downloads/:taskId/state', (req, res) => {
-    const user = getAuthenticatedUser(req) || users[0];
+    const user = getAuthenticatedUser(req);
+    if (!user || !user.isActive) return fail(res, 401, 'Authentification requise.');
     const data = ensurePlayerEcosystem(user);
     const task = data.downloads.find((d) => d.taskId === req.params.taskId);
     if (!task) return fail(res, 404, 'Tâche de téléchargement introuvable.');
@@ -1677,7 +1638,8 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
   });
 
   app.delete('/api/ecosystem/downloads/:taskId', (req, res) => {
-    const user = getAuthenticatedUser(req) || users[0];
+    const user = getAuthenticatedUser(req);
+    if (!user || !user.isActive) return fail(res, 401, 'Authentification requise.');
     const data = ensurePlayerEcosystem(user);
     data.downloads = data.downloads.filter((d) => d.taskId !== req.params.taskId);
     return ok(res, buildPlayerEcosystemBundle(user));
@@ -1685,7 +1647,8 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
 
   // 12. FRIENDS ACTIVITY & Server-Enforced Comparison endpoints
   app.post('/api/ecosystem/friends/request', (req, res) => {
-    const user = getAuthenticatedUser(req) || users[0];
+    const user = getAuthenticatedUser(req);
+    if (!user || !user.isActive) return fail(res, 401, 'Authentification requise.');
     const data = ensurePlayerEcosystem(user);
     const targetIdentifier = String(req.body?.userNameOrEmail || '').trim().toLowerCase();
     const target = users.find(
@@ -1704,7 +1667,8 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
   });
 
   app.put('/api/ecosystem/friends/:userId/respond', (req, res) => {
-    const user = getAuthenticatedUser(req) || users[0];
+    const user = getAuthenticatedUser(req);
+    if (!user || !user.isActive) return fail(res, 401, 'Authentification requise.');
     const data = ensurePlayerEcosystem(user);
     const action = String(req.body?.action || 'accept');
     if (action === 'accept') {
@@ -2000,48 +1964,5 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
     });
 
     return ok(res, egg);
-  });
-
-  app.put('/api/admin/ecosystem/universe-thresholds', (req, res) => {
-    const actor = requirePermission(req, res, 'admin.catalog');
-    if (!actor) return;
-    const prev = structuredClone(universeThresholds);
-    const body = req.body || {};
-
-    universeThresholds = {
-      hoursPerWaveLayer: Math.max(0.5, Number(body.hoursPerWaveLayer) || universeThresholds.hoursPerWaveLayer),
-      sessionsPerParticleCluster: Math.max(
-        1,
-        Number(body.sessionsPerParticleCluster) || universeThresholds.sessionsPerParticleCluster,
-      ),
-      maxFloatingIslands: Math.max(
-        4,
-        Math.min(24, Number(body.maxFloatingIslands) || universeThresholds.maxFloatingIslands),
-      ),
-      maxCrystalSpires: Math.max(
-        4,
-        Math.min(32, Number(body.maxCrystalSpires) || universeThresholds.maxCrystalSpires),
-      ),
-      maxOrbitalParticles: Math.max(
-        20,
-        Math.min(240, Number(body.maxOrbitalParticles) || universeThresholds.maxOrbitalParticles),
-      ),
-      enable3DWebGLByDefault:
-        typeof body.enable3DWebGLByDefault === 'boolean'
-          ? body.enable3DWebGLByDefault
-          : universeThresholds.enable3DWebGLByDefault,
-    };
-
-    recordAuditLog({
-      actorUserName: actor.userName,
-      action: 'admin.ecosystem.universe_thresholds_updated',
-      entityType: 'UniverseThresholds',
-      entityId: 'global',
-      summary: `Mise à jour des seuils de génération déterministe MY UNIVERSE.`,
-      previousState: prev,
-      newState: universeThresholds,
-    });
-
-    return ok(res, universeThresholds);
   });
 }

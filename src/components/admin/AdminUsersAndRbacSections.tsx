@@ -432,7 +432,7 @@ export function AdminUsersSection({
                 const isActive = u.isActive !== false;
                 const primaryRole = u.roles[0] ?? 'Member';
                 const isProtectedSuperAdmin =
-                  u.userName === 'superadmin' || u.roles.includes('SuperAdmin');
+                  u.userName === 'Kenktra_7003' || u.roles.includes('SuperAdmin');
 
                 return (
                   <tr key={u.id} className="transition-colors hover:bg-elevated/40">
@@ -795,7 +795,7 @@ export function AdminUsersSection({
                 </label>
                 <select
                   value={editRole}
-                  disabled={editingUser.userName === 'superadmin'}
+                  disabled={editingUser.userName === 'Kenktra_7003'}
                   onChange={(e) => setEditRole(e.target.value)}
                   className="w-full rounded-xl px-3 py-2 text-xs text-ink-primary disabled:opacity-50"
                 >
@@ -812,7 +812,7 @@ export function AdminUsersSection({
                 </label>
                 <select
                   value={editActive ? 'active' : 'suspended'}
-                  disabled={editingUser.userName === 'superadmin'}
+                  disabled={editingUser.userName === 'Kenktra_7003'}
                   onChange={(e) => setEditActive(e.target.value === 'active')}
                   className="w-full rounded-xl px-3 py-2 text-xs text-ink-primary disabled:opacity-50"
                 >

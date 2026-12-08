@@ -459,3 +459,174 @@ dialog::backdrop {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--accent-primary);
 }
+
+/* ============================================================================
+   SURFACES LIQUID GLASS NOMMÉES (alias sémantiques du moteur 4 niveaux)
+   Utilisées par la page d'accès, les studios, la publication et le profil.
+   Posées dans @layer components pour que les utilitaires Tailwind (bordures,
+   rayons, couleurs) gardent la priorité.
+   ============================================================================ */
+@layer components {
+  .glass-card,
+  .glass-panel,
+  .glass-frame,
+  .glass-pill,
+  .glass-button {
+    position: relative;
+    isolation: isolate;
+    -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%) brightness(1.03);
+    backdrop-filter: blur(var(--glass-blur)) saturate(150%) brightness(1.03);
+    transition:
+      background-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+      border-color 220ms cubic-bezier(0.16, 1, 0.3, 1),
+      box-shadow 260ms cubic-bezier(0.16, 1, 0.3, 1),
+      transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  /* Carte : verre standard avec réfraction interne et reflet spéculaire. */
+  .glass-card {
+    background:
+      linear-gradient(165deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.035) 34%, rgba(255, 255, 255, 0.012) 58%, rgba(255, 255, 255, 0.05) 100%),
+      radial-gradient(120% 90% at 12% -10%, var(--theme-specular-glow), transparent 58%),
+      radial-gradient(90% 80% at 92% 108%, var(--theme-caustic-highlight), transparent 62%),
+      linear-gradient(150deg, var(--bg-elevated) 0%, var(--bg-surface) 58%, var(--bg-base) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow:
+      0 18px 44px -14px var(--theme-ambient-shadow),
+      0 4px 14px -6px rgba(0, 0, 0, 0.4),
+      inset 0 1px 0 rgba(255, 255, 255, 0.34),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.28);
+  }
+
+  .glass-card::before,
+  .glass-panel::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, transparent 18%),
+      linear-gradient(100deg, rgba(255, 255, 255, 0.10) 0%, transparent 32%);
+    opacity: 0.9;
+    mix-blend-mode: screen;
+  }
+
+  .glass-card::after,
+  .glass-panel::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    pointer-events: none;
+    box-shadow:
+      inset 0 1px 0 0 var(--theme-rim-top),
+      inset 0 -1px 0 0 var(--theme-rim-bottom),
+      inset 1px 0 0 0 var(--theme-rim-side);
+  }
+
+  a.glass-card:hover,
+  button.glass-card:hover,
+  a.glass-panel:hover {
+    transform: translateY(-2px);
+    border-color: var(--border-strong);
+    box-shadow: var(--glass-shadow-elevated);
+  }
+
+  /* Panneau : verre premium, plus épais, pour les fenêtres principales. */
+  .glass-panel {
+    background:
+      linear-gradient(165deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.04) 32%, rgba(255, 255, 255, 0.015) 60%, rgba(255, 255, 255, 0.06) 100%),
+      radial-gradient(130% 95% at 10% -5%, var(--theme-specular-glow), transparent 56%),
+      radial-gradient(90% 75% at 94% 106%, var(--theme-caustic-highlight), transparent 62%),
+      linear-gradient(145deg, var(--bg-surface) 0%, var(--bg-base) 100%);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: var(--glass-shadow-elevated);
+    -webkit-backdrop-filter: blur(var(--glass-blur-heavy)) saturate(160%) brightness(1.04);
+    backdrop-filter: blur(var(--glass-blur-heavy)) saturate(160%) brightness(1.04);
+  }
+
+  /* Cadre : bord optique épais autour d'un panneau (hero, en-têtes). */
+  .glass-frame {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.02) 38%, rgba(0, 0, 0, 0.18)),
+      linear-gradient(140deg, var(--bg-elevated), var(--bg-base));
+    border: 1px solid var(--border-strong);
+    box-shadow:
+      0 26px 60px -16px var(--theme-ambient-shadow),
+      inset 0 1px 0 rgba(255, 255, 255, 0.28),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+  }
+
+  /* Pilule : verre léger, rim lumineux, pour navigation et filtres. */
+  .glass-pill {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.05) 55%, rgba(0, 0, 0, 0.12)),
+      linear-gradient(120deg, var(--bg-elevated), var(--bg-surface));
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    box-shadow:
+      0 10px 30px -10px var(--theme-ambient-shadow),
+      inset 0 1px 0 var(--theme-rim-top),
+      inset 0 -1px 0 var(--theme-rim-bottom);
+    -webkit-backdrop-filter: blur(var(--glass-blur-light)) saturate(170%) brightness(1.06);
+    backdrop-filter: blur(var(--glass-blur-light)) saturate(170%) brightness(1.06);
+  }
+
+  /* Bouton en verre : relief, appui, reflet supérieur. */
+  .glass-button {
+    background:
+      linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.04)),
+      var(--bg-elevated);
+    border: 1px solid var(--border-strong);
+    box-shadow:
+      0 8px 20px -8px var(--theme-ambient-shadow),
+      inset 0 1px 0 rgba(255, 255, 255, 0.42),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.24);
+    -webkit-backdrop-filter: blur(16px) saturate(160%);
+    backdrop-filter: blur(16px) saturate(160%);
+  }
+
+  .glass-button:hover:not(:disabled) {
+    transform: translateY(-1px);
+    border-color: var(--accent-primary);
+    box-shadow: var(--glass-button-shadow);
+  }
+
+  .glass-button:active:not(:disabled) {
+    transform: translateY(0);
+    box-shadow:
+      inset 0 2px 6px rgba(0, 0, 0, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  /* Voile spéculaire : à poser en overlay absolu dans un cadre. */
+  .glass-sheen {
+    background:
+      linear-gradient(115deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.06) 22%, transparent 44%),
+      radial-gradient(80% 60% at 18% 0%, rgba(255, 255, 255, 0.18), transparent 60%);
+    mix-blend-mode: screen;
+    border-radius: inherit;
+  }
+
+  /* Arête de réfraction : liseré lumineux + teinte froide au bas. */
+  .glass-refraction {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.4),
+      inset 0 -1px 0 var(--theme-rim-bottom),
+      inset 1px 0 0 var(--theme-rim-side);
+  }
+}
+
+/* Sur petits écrans, on réduit le coût de composition du verre. */
+@media (max-width: 640px) {
+  .glass-card,
+  .glass-panel,
+  .glass-frame,
+  .glass-pill,
+  .glass-button {
+    -webkit-backdrop-filter: blur(16px) saturate(145%);
+    backdrop-filter: blur(16px) saturate(145%);
+  }
+}

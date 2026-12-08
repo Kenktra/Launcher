@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import {
   Award,
   CheckCircle2,
-  Globe,
+  UserRound,
   HelpCircle,
   Lock,
   Sparkles,
@@ -76,17 +76,17 @@ export function DiscoveriesPage() {
             Archives des Secrets Liquid Glass
           </h1>
           <p className="max-w-3xl text-sm text-ink-secondary">
-            Les Easter Eggs récompensent l’exploration naturelle, la diversité des genres, les sessions nocturnes et l’inspection de MY UNIVERSE. Les secrets verrouillés ne révèlent qu’un indice mystérieux jusqu’à leur découverte.
+            Les Easter Eggs récompensent l’exploration naturelle, la diversité des genres, les sessions nocturnes et la consultation de votre collection. Les secrets verrouillés ne révèlent qu’un indice mystérieux jusqu’à leur découverte.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            to="/universe"
+            to="/profile"
             className="liquid-glass-button inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/[0.1] px-3.5 py-2 text-xs font-semibold text-ink-primary hover:bg-white/[0.18]"
           >
-            <Globe className="h-4 w-4" />
-            <span>Voir les artéfacts dans MY UNIVERSE</span>
+            <UserRound className="h-4 w-4" />
+            <span>Voir mon profil joueur</span>
           </Link>
           <Link
             to="/collection"
@@ -180,7 +180,7 @@ export function DiscoveriesPage() {
                 <>
                   <div className="rounded-xl border border-white/12 bg-black/25 p-3 text-ink-secondary">
                     <span className="block font-mono text-[10px] uppercase text-ink-muted">
-                      Origine & Effet Visuel dans MY UNIVERSE
+                      Origine & effet visuel
                     </span>
                     <p className="mt-1 text-xs text-ink-primary">{egg.originStory}</p>
                   </div>

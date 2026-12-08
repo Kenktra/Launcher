@@ -26,6 +26,7 @@ import {
   Settings,
   Shield,
   Sparkles,
+  Store,
   User,
   Users,
   X,
@@ -170,13 +171,13 @@ export function AppShell() {
         { to: '/', label: 'Accueil', Icon: Home, end: true },
         { to: '/discover', label: 'Découvrir', Icon: Compass },
         { to: '/library', label: 'Bibliothèque', Icon: Library },
+        { to: '/studios', label: 'Studios', Icon: Store },
         { to: '/community', label: 'Communauté', Icon: Users },
       ],
     },
     {
-      label: 'Univers & Progression',
+      label: 'Progression & Collections',
       items: [
-        { to: '/universe', label: 'MY UNIVERSE', Icon: Globe },
         { to: '/statistics', label: 'MY STATISTICS', Icon: BarChart3 },
         { to: '/discoveries', label: 'DISCOVERIES', Icon: Sparkles },
         { to: '/collection', label: 'MY COLLECTION', Icon: Award },
@@ -214,6 +215,11 @@ export function AppShell() {
                 to: '/developer',
                 label: isDeveloperOrAbove ? 'Espace Développeur' : 'Devenir Développeur',
                 Icon: Code2,
+              },
+              {
+                to: '/studio',
+                label: 'Mon studio',
+                Icon: Store,
               },
             ]
           : []),

@@ -5,15 +5,12 @@ import {
   Globe,
   Plus,
   RefreshCw,
-  Save,
-  Sliders,
   Sparkles,
 } from 'lucide-react';
 import type {
   BadgeCategory,
   BadgeRarity,
   EasterEggMetricType,
-  UniverseThresholdsConfigDto,
 } from '@shared/contracts';
 import {
   adminEcosystemApi,
@@ -53,22 +50,11 @@ export function AdminEcosystemGovernanceSection({
   const [eggMetric, setEggMetric] = useState<EasterEggMetricType>('total_play_hours');
   const [eggThreshold, setEggThreshold] = useState(5);
 
-  // Thresholds form
-  const [thresholds, setThresholds] = useState<UniverseThresholdsConfigDto>({
-    hoursPerWaveLayer: 1.5,
-    sessionsPerParticleCluster: 2,
-    maxFloatingIslands: 12,
-    maxCrystalSpires: 16,
-    maxOrbitalParticles: 120,
-    enable3DWebGLByDefault: true,
-  });
-
   const loadOverview = useCallback(async () => {
     setLoading(true);
     try {
       const data = await adminEcosystemApi.getOverview();
       setOverview(data);
-      setThresholds(data.universeThresholds);
     } catch (err) {
       pushToast({
         type: 'error',
@@ -134,7 +120,7 @@ export function AdminEcosystemGovernanceSection({
         title: eggTitle.trim(),
         mysteriousHint: eggHint.trim() || 'Un reflet inhabituel traverse le verre liquide...',
         unlockedDescription: eggDesc.trim() || 'Secret découvert par votre exploration.',
-        originStory: eggOrigin.trim() || 'Artéfact astral généré dans MY UNIVERSE.',
+        originStory: eggOrigin.trim() || 'Récompense de progression de la plateforme.',
         rarity: 'secret',
         rewardXp: eggXp,
         keepConditionHiddenUntilUnlocked: eggKeepHidden,
@@ -171,26 +157,6 @@ export function AdminEcosystemGovernanceSection({
     });
   };
 
-  const handleSaveThresholds = async (e: FormEvent) => {
-    e.preventDefault();
-    try {
-      await adminEcosystemApi.updateUniverseThresholds(thresholds);
-      await loadOverview();
-      await onRefreshAudit();
-      pushToast({
-        type: 'success',
-        title: 'Seuils MY UNIVERSE enregistrés',
-        message: 'La génération déterministe 3D/2D a été mise à jour pour tous les profils.',
-      });
-    } catch (err) {
-      pushToast({
-        type: 'error',
-        title: 'Mise à jour refusée',
-        message: err instanceof Error ? err.message : 'Erreur serveur',
-      });
-    }
-  };
-
   if (loading && !overview) {
     return <div className="h-96 animate-pulse rounded-2xl border border-white/10 bg-surface" />;
   }
@@ -204,7 +170,7 @@ export function AdminEcosystemGovernanceSection({
           <div>
             <span className="inline-flex items-center gap-1.5 rounded-md border border-white/20 bg-white/[0.08] px-2.5 py-0.5 font-mono text-xs font-semibold text-ink-primary">
               <Globe className="h-3.5 w-3.5" />
-              GOUVERNANCE ÉCOSYSTÈME GAMING, BADGES, EASTER EGGS & MY UNIVERSE
+              GOUVERNANCE ÉCOSYSTÈME GAMING, BADGES & EASTER EGGS
             </span>
             <h2 className="mt-1.5 text-lg font-bold text-ink-primary">
               Supervision Globale de l’Activité Joueurs
@@ -252,122 +218,8 @@ export function AdminEcosystemGovernanceSection({
               {overview.globalMetrics.totalDiscoveredEasterEggs}
             </span>
           </div>
-          <div className="rounded-xl border border-white/10 bg-black/25 p-3.5">
-            <span className="block text-[11px] text-ink-muted">Mondes MY UNIVERSE</span>
-            <span className="mt-1 block font-mono text-xl font-bold text-ink-primary">
-              {overview.globalMetrics.activeUniversesCount}
-            </span>
-          </div>
         </div>
       </div>
-
-      {/* MY UNIVERSE Deterministic Generation Thresholds Configuration */}
-      <form
-        onSubmit={(e) => void handleSaveThresholds(e)}
-        className="glass-tier-3 rounded-2xl border border-border-subtle p-6 space-y-4"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Sliders className="h-4 w-4 text-ink-primary" />
-            <h3 className="text-base font-bold text-ink-primary">
-              Paramètres & Seuils de Génération Déterministe MY UNIVERSE
-            </h3>
-          </div>
-          <button
-            type="submit"
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/25 bg-white/[0.14] px-3.5 py-1.5 text-xs font-semibold text-ink-primary hover:bg-white/[0.22]"
-          >
-            <Save className="h-3.5 w-3.5" />
-            <span>Enregistrer les seuils</span>
-          </button>
-        </div>
-
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-          <div>
-            <label className="mb-1 block text-xs text-ink-secondary">Heures / strate de vague</label>
-            <input
-              type="number"
-              step="0.5"
-              min="0.5"
-              value={thresholds.hoursPerWaveLayer}
-              onChange={(e) =>
-                setThresholds((p) => ({ ...p, hoursPerWaveLayer: Number(e.target.value) }))
-              }
-              className="w-full rounded-xl border border-white/14 bg-base px-3 py-1.5 font-mono text-xs text-ink-primary"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs text-ink-secondary">Sessions / constellation</label>
-            <input
-              type="number"
-              min="1"
-              value={thresholds.sessionsPerParticleCluster}
-              onChange={(e) =>
-                setThresholds((p) => ({
-                  ...p,
-                  sessionsPerParticleCluster: Number(e.target.value),
-                }))
-              }
-              className="w-full rounded-xl border border-white/14 bg-base px-3 py-1.5 font-mono text-xs text-ink-primary"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs text-ink-secondary">Max Îles Flottantes</label>
-            <input
-              type="number"
-              min="4"
-              max="24"
-              value={thresholds.maxFloatingIslands}
-              onChange={(e) =>
-                setThresholds((p) => ({ ...p, maxFloatingIslands: Number(e.target.value) }))
-              }
-              className="w-full rounded-xl border border-white/14 bg-base px-3 py-1.5 font-mono text-xs text-ink-primary"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs text-ink-secondary">Max Cristaux Succès</label>
-            <input
-              type="number"
-              min="4"
-              max="32"
-              value={thresholds.maxCrystalSpires}
-              onChange={(e) =>
-                setThresholds((p) => ({ ...p, maxCrystalSpires: Number(e.target.value) }))
-              }
-              className="w-full rounded-xl border border-white/14 bg-base px-3 py-1.5 font-mono text-xs text-ink-primary"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs text-ink-secondary">Max Particules Orbitales</label>
-            <input
-              type="number"
-              min="20"
-              max="240"
-              value={thresholds.maxOrbitalParticles}
-              onChange={(e) =>
-                setThresholds((p) => ({ ...p, maxOrbitalParticles: Number(e.target.value) }))
-              }
-              className="w-full rounded-xl border border-white/14 bg-base px-3 py-1.5 font-mono text-xs text-ink-primary"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs text-ink-secondary">Mode 3D WebGL par défaut</label>
-            <select
-              value={thresholds.enable3DWebGLByDefault ? 'true' : 'false'}
-              onChange={(e) =>
-                setThresholds((p) => ({
-                  ...p,
-                  enable3DWebGLByDefault: e.target.value === 'true',
-                }))
-              }
-              className="w-full rounded-xl border border-white/14 bg-base px-3 py-1.5 text-xs text-ink-primary"
-            >
-              <option value="true">3D WebGL activé</option>
-              <option value="false">2D Liquid Glass par défaut</option>
-            </select>
-          </div>
-        </div>
-      </form>
 
       {/* Badges CRUD + Easter Eggs CRUD */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
@@ -530,7 +382,7 @@ export function AdminEcosystemGovernanceSection({
               type="text"
               value={eggOrigin}
               onChange={(e) => setEggOrigin(e.target.value)}
-              placeholder="Origine & effet dans MY UNIVERSE..."
+              placeholder="Origine & effet dans le profil joueur..."
               className="rounded-lg border border-white/14 bg-surface px-2.5 py-1.5 text-xs text-ink-primary"
             />
             <div className="flex items-center gap-2">
@@ -541,7 +393,6 @@ export function AdminEcosystemGovernanceSection({
               >
                 <option value="total_play_hours">Heures de jeu</option>
                 <option value="really_played_games">Jeux joués</option>
-                <option value="universe_zones_explored">Zones MY UNIVERSE</option>
                 <option value="genres_explored">Genres explorés</option>
               </select>
               <input

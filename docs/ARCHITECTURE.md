@@ -45,7 +45,7 @@ flowchart TD
 The_Launcher/
 ├── .agents/
 │   ├── project-context/          # Mémoire persistante (décisions, fonctionnalités, journal)
-│   └── skills/                   # 28 Skills techniques sélectionnés depuis Skillia (format 1-niveau Antigravity)
+│   └── skills/                   # 14 Skills vérifiés (bibliothèque Google Drive, audit en lecture seule)
 ├── apps/
 │   ├── web/                      # Application React + TypeScript + Vite + Tailwind + Framer Motion + Zustand
 │   └── desktop/                  # Application Desktop Tauri 2
