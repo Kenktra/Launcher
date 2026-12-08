@@ -61,9 +61,12 @@ export function registerControlCenterRoutes(deps: ControlCenterRouterDeps) {
     const settings = getPlatformSettings();
     const activeTheme = store.resolveThemeForUser(user);
     const appearance = store.appearance;
-    const roleTheme = user
+    const roleThemeId = user
       ? user.roles.map((role) => appearance.roleThemes[role]).find(Boolean) ?? null
       : null;
+    const roleThemeRecord = roleThemeId ? store.getThemeById(roleThemeId) : null;
+    const roleTheme =
+      roleThemeRecord && roleThemeRecord.status === 'published' ? roleThemeRecord.id : null;
     const themeLocked = Boolean(
       user && (appearance.mandatoryThemeId || roleTheme || !appearance.allowUserThemeSelection),
     );
@@ -301,9 +304,14 @@ export function registerControlCenterRoutes(deps: ControlCenterRouterDeps) {
     if (!actor) return undefined;
     if (
       store.appearance.defaultThemeId === req.params.id ||
-      store.appearance.mandatoryThemeId === req.params.id
+      store.appearance.mandatoryThemeId === req.params.id ||
+      Object.values(store.appearance.roleThemes).includes(req.params.id)
     ) {
-      return fail(res, 409, 'Ce thème est actif par défaut ou obligatoire. Changez-le avant archivage.');
+      return fail(
+        res,
+        409,
+        'Ce thème est actif par défaut, obligatoire ou imposé à un rôle. Changez-le avant archivage.',
+      );
     }
     const result = store.updateTheme(req.params.id, { status: 'archived' }, actor.userName);
     if (!result.ok) return fail(res, 400, result.error);

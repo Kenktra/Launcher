@@ -56,6 +56,8 @@ export function AppShell() {
   const activeTheme = useThemeStore((s) => s.activeTheme);
   const availableThemes = useThemeStore((s) => s.availableThemes);
   const effectiveModules = useThemeStore((s) => s.effectiveModules);
+  const siteSettings = useThemeStore((s) => s.siteSettings);
+  const preferences = useThemeStore((s) => s.preferences);
   const loadAppearance = useThemeStore((s) => s.loadAppearance);
   const selectTheme = useThemeStore((s) => s.selectTheme);
   const sidebarCollapsed = useThemeStore((s) => s.sidebarCollapsed);
@@ -160,6 +162,38 @@ export function AppShell() {
   );
   const canSeeModule = (moduleId: string) =>
     moduleVisibility.size === 0 || moduleVisibility.get(moduleId) !== false;
+
+  // Une URL directe ne doit pas contourner un module désactivé/masqué.
+  const routeModuleId = (() => {
+    const path = location.pathname;
+    if (path === '/discover') return 'discover';
+    if (path === '/library') return 'library';
+    if (path === '/statistics') return 'statistics';
+    if (path === '/discoveries') return 'achievements';
+    if (path === '/collection') return 'collections';
+    if (path === '/friends') return 'friend-activity';
+    if (path === '/downloads' || path === '/installed') return 'downloads';
+    if (path === '/studios' || path.startsWith('/studios/')) return 'studios';
+    if (path === '/community' || path.startsWith('/developers/')) return 'community';
+    if (path === '/studio' || path.startsWith('/studio/')) return 'publishing';
+    if (path === '/notifications') return 'notifications';
+    if (path === '/settings') return 'customization';
+    return null;
+  })();
+
+  useEffect(() => {
+    if (effectiveModules.length === 0 || !routeModuleId) return;
+    if (!canSeeModule(routeModuleId)) {
+      navigate('/home', { replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [effectiveModules, routeModuleId, navigate]);
+
+  useEffect(() => {
+    document.documentElement.dataset.reducedMotion = preferences?.reducedMotion ? 'true' : 'false';
+  }, [preferences?.reducedMotion]);
+
+  const narrowNavigation = sidebarCollapsed || Boolean(preferences?.compactNavigation);
 
   const navSections: Array<{
     label: string;
@@ -275,7 +309,7 @@ export function AppShell() {
             {!collapsed ? (
               <div className="min-w-0">
                 <span className="block truncate text-sm font-semibold tracking-tight text-ink-primary">
-                  GameLauncher
+                  {siteSettings?.platformName || 'GameLauncher'}
                 </span>
                 <span className="block truncate font-mono text-[10px] text-ink-muted">
                   {isDesktop ? 'Client Desktop' : 'Plateforme Web'}
@@ -425,10 +459,10 @@ export function AppShell() {
       <aside
         aria-label="Barre latérale"
         className={`relative z-20 hidden lg:flex shrink-0 flex-col border-r border-white/20 bg-base backdrop-blur-2xl shadow-[4px_0_32px_var(--theme-ambient-shadow)] transition-[width] duration-200 ${
-          sidebarCollapsed ? 'w-[72px]' : 'w-64'
+          narrowNavigation ? 'w-[72px]' : 'w-64'
         }`}
       >
-        {renderNavContent(sidebarCollapsed)}
+        {renderNavContent(narrowNavigation)}
       </aside>
 
       {/* Mobile Drawer */}
@@ -682,6 +716,16 @@ export function AppShell() {
         </header>
 
         <main id="main-content" tabIndex={-1} className="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+          {siteSettings?.maintenanceMode ? (
+            <div className="mx-auto mb-4 max-w-[1440px] rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs text-amber-100">
+              Maintenance en cours : les API joueurs sont bloquées. Les administrateurs conservent l’accès.
+            </div>
+          ) : null}
+          {siteSettings?.announcementBanner ? (
+            <div className="mx-auto mb-4 max-w-[1440px] rounded-xl border border-border-subtle bg-base/70 px-4 py-2 text-xs text-ink-secondary">
+              {siteSettings.announcementBanner}
+            </div>
+          ) : null}
           <motion.div
             key={location.pathname}
             initial={{ opacity: 0, y: 6 }}

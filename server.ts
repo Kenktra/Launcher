@@ -498,9 +498,28 @@ export async function createApp() {
   );
   app.get('/api/public/launcher', (_req, res) => ok(res, buildLauncherAccessIndex(releasesPath)));
 
+  // Le mode maintenance est un paramètre global réel : il bloque les API
+  // publiques/joueurs, tout en laissant les admins gérer la plateforme.
+  app.use('/api', (req, res, next) => {
+    if (PLATFORM_SETTINGS.maintenanceMode !== 'true') return next();
+    const publicDuringMaintenance =
+      req.path.startsWith('/auth') ||
+      req.path.startsWith('/admin') ||
+      req.path.startsWith('/appearance') ||
+      req.path.startsWith('/public') ||
+      req.path === '/health';
+    if (publicDuringMaintenance) return next();
+    const user = getAuthenticatedUser(req);
+    if (user?.roles.includes('SuperAdmin') || user?.roles.includes('Administrator')) {
+      return next();
+    }
+    return fail(res, 503, 'La plateforme est en maintenance. Réessayez plus tard.');
+  });
+
   registerPlatformRoutes({
     app,
     store: platformStore,
+    getPlatformSettings: () => PLATFORM_SETTINGS,
   });
 
   registerControlCenterRoutes({
@@ -537,6 +556,11 @@ export async function createApp() {
   app.use('/api/studios', moduleGuard('studios'));
   app.use('/api/favorites', moduleGuard('favorites'));
   app.use('/api/users/profile', moduleGuard('profile'));
+  app.use('/api/games/featured', moduleGuard('discover'));
+  app.use('/api/games/recommended', moduleGuard('discover'));
+  app.use('/api/games/recently-launched', moduleGuard('discover'));
+  app.use('/api/categories', moduleGuard('discover'));
+  app.use('/api/developers', moduleGuard('community'));
 
   app.post('/api/uploads/image', (_req, res) => fail(res, 501, 'Téléversement d’images non activé dans cet environnement.'));
 
@@ -1193,17 +1217,26 @@ export async function createApp() {
     return ok(res, { profile, games: GAMES.filter((g) => g.status === 'Published') });
   });
   // --- 4.9 Favorites, Reviews, Notifications, Installations, Integrations ---
-  app.get('/api/favorites', (_req, res) => {
+  app.get('/api/favorites', (req, res) => {
+    const user = getAuthenticatedUser(req);
+    if (!user) return fail(res, 401, 'Authentification requise.');
     if (!includeLegacyCatalog) return ok(res, []);
-    return ok(res, GAMES.filter((g) => g.isFavorite && g.status === 'Published'));
+    const ids = new Set(platformStore.getUserFavoriteIds(user.id));
+    return ok(res, GAMES.filter((game) => ids.has(game.id) && game.status === 'Published'));
   });
   app.post('/api/favorites/:gameId', (req, res) => {
-    const g = GAMES.find((item) => item.id === req.params.gameId);
-    if (g) g.isFavorite = true;
+    const user = getAuthenticatedUser(req);
+    if (!user) return fail(res, 401, 'Authentification requise.');
+    const g = GAMES.find((item) => item.id === req.params.gameId && item.status === 'Published');
+    if (!g) return fail(res, 404, 'Jeu introuvable.');
+    platformStore.setUserFavorite(user.id, g.id, true);
     return ok(res, true);
   });
   app.delete('/api/favorites/:gameId', (req, res) => {
+    const user = getAuthenticatedUser(req);
+    if (!user) return fail(res, 401, 'Authentification requise.');
     const g = GAMES.find((item) => item.id === req.params.gameId);
+    if (g) platformStore.setUserFavorite(user.id, g.id, false);
     if (g) g.isFavorite = false;
     return ok(res, true);
   });

@@ -40,6 +40,7 @@ import type { GameDetailDto, GameSummaryDto } from '../../shared/contracts';
 export interface PlatformRouterOptions {
   app: Express;
   store?: PlatformStore;
+  getPlatformSettings?: () => Record<string, string>;
 }
 
 type Authed = { user: StoredUser; sessionId: string };
@@ -420,6 +421,8 @@ function projectManageView(project: StudioProject, studio: StudioRecord | undefi
 export function registerPlatformRoutes(options: PlatformRouterOptions) {
   const { app } = options;
   const store = options.store ?? platformStore;
+  const getPlatformSettings: () => Record<string, string> =
+    options.getPlatformSettings ?? (() => ({}));
 
   /* ----------------------------- Helpers -------------------------------- */
 
@@ -817,6 +820,14 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
   });
 
   app.post('/api/auth/register', (req, res) => {
+    if (getPlatformSettings().allowPublicRegistration === 'false') {
+      return fail(
+        res,
+        403,
+        'Les inscriptions publiques sont désactivées par le Super Admin.',
+        'REGISTRATION_DISABLED',
+      );
+    }
     const { userName, email, password, displayName } = req.body || {};
     const cleanUserName = str(userName, 32).trim();
     const cleanEmail = str(email, 160).trim();
@@ -1230,7 +1241,24 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
     if (role.isProtected || role.name === SUPER_ADMIN_ROLE) {
       return fail(res, 403, 'Le rôle SuperAdmin est protégé.');
     }
-    if (role.isSystem) return fail(res, 403, 'Un rôle système ne peut pas être renommé.');
+    if (role.isSystem && req.body?.name !== undefined && str(req.body.name, 40).trim() !== role.name) {
+      return fail(res, 403, 'Un rôle système ne peut pas être renommé.');
+    }
+    const previousPermissions = [...role.permissions];
+    if (Array.isArray(req.body?.permissions)) {
+      role.permissions = Array.from(
+        new Set(
+          arr<string>(req.body.permissions).filter((permission) =>
+            store.permissions.some((entry) => entry.key === permission),
+          ),
+        ),
+      );
+      for (const user of store.users) {
+        if (user.roles.includes(role.name) && !user.roles.includes(SUPER_ADMIN_ROLE)) {
+          user.permissions = [...role.permissions];
+        }
+      }
+    }
     const nextName = str(req.body?.name, 40).trim();
     if (nextName && nextName.toLowerCase() !== role.name.toLowerCase()) {
       if (nextName.toLowerCase() === SUPER_ADMIN_ROLE.toLowerCase()) {
@@ -1244,6 +1272,18 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
     }
     if (req.body?.description !== undefined) role.description = str(req.body.description, 500);
     store.save();
+    if (Array.isArray(req.body?.permissions)) {
+      store.audit({
+        actorUserName: auth.user.userName,
+        action: 'rbac.role.permissions.updated',
+        entityType: 'Role',
+        entityId: role.id,
+        summary: `Permissions du rôle « ${role.name} » mises à jour.`,
+        previousState: previousPermissions,
+        newState: role.permissions,
+        severity: 'warning',
+      });
+    }
     return ok(res, role);
   });
 
@@ -1287,7 +1327,8 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
       store.permissions.some((perm) => perm.key === p),
     );
     if (Array.isArray(req.body?.permissions)) {
-      target.permissions = Array.from(new Set([...target.permissions, ...requestedList]));
+      const previousPermissions = [...target.permissions];
+      target.permissions = Array.from(new Set(requestedList));
       store.save();
       store.audit({
         actorUserName: auth.user.userName,
@@ -1295,6 +1336,7 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
         entityType: 'User',
         entityId: target.id,
         summary: `Permissions de ${target.userName} mises à jour.`,
+        previousState: previousPermissions,
         newState: target.permissions,
         severity: 'warning',
       });

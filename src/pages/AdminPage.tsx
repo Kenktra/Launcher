@@ -844,9 +844,9 @@ function AdminDashboardOverview({
   const activeSessionsCount = dashboard?.activeSessionsCount ?? 0;
   const totalConnectionsCount = dashboard?.totalConnectionsCount ?? 0;
   const totalLaunches =
-    dashboard?.totalLaunches ?? games.reduce((sum, g) => sum + (g.launchesCount ?? 0), 0);
+    dashboard?.totalLaunches || games.reduce((sum, g) => sum + (g.launchesCount ?? 0), 0);
   const totalDownloads =
-    dashboard?.totalDownloads ?? games.reduce((sum, g) => sum + (g.downloadsCount ?? 0), 0);
+    dashboard?.totalDownloads || games.reduce((sum, g) => sum + (g.downloadsCount ?? 0), 0);
   const storageBytes =
     storage?.totalBytes ??
     storage?.usedBytes ??

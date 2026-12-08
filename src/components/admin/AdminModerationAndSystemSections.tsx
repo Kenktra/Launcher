@@ -19,6 +19,7 @@ import {
   ShieldCheck,
   X,
 } from 'lucide-react';
+import { useThemeStore } from '@/stores/themeStore';
 import type {
   AuditLogDto,
   ReportDto,
@@ -673,6 +674,7 @@ export function AdminSettingsSection({
     e.preventDefault();
     try {
       await adminApi.updateSettings(settingsMap);
+      await useThemeStore.getState().loadAppearance();
       pushToast({
         type: 'success',
         title: 'Paramètres globaux enregistrés',
