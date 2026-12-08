@@ -1,0 +1,107 @@
+name: CI
+
+# CLI Tauri via `bunx @tauri-apps/cli` (binaire `tauri`) plutôt que
+# `tauri-action`, pour garder exactement le même chemin que le build local.
+
+on:
+  push:
+    branches:
+      - main
+      - 'freebuff/**'
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Frontend checks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Typecheck
+        run: bun run lint
+
+      - name: UI tests
+        run: bun run test:ui
+
+      - name: Production build
+        run: bun run build
+
+  rust-core:
+    name: Rust launcher-core
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@v2
+
+      - name: Test launcher-core
+        run: |
+          set -euo pipefail
+          if [ -f Cargo.toml ]; then
+            cargo test -p launcher-core
+          elif [ -f crates/launcher-core/Cargo.toml ]; then
+            cd crates/launcher-core
+            cargo test
+          else
+            echo "crates/launcher-core/Cargo.toml est absent : le cœur Rust n'est pas encore créé." >&2
+            exit 1
+          fi
+
+  tauri-linux:
+    name: Tauri Linux compile check
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install Linux dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libssl-dev \
+            build-essential \
+            rpm \
+            libfuse2
+
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build frontend
+        run: bun run build
+
+      - name: Compile Tauri app without bundling
+        working-directory: apps/desktop
+        run: bunx @tauri-apps/cli build --debug --no-bundle

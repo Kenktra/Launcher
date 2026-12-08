@@ -7,8 +7,6 @@ import type {
   EffectiveModuleDto,
   UserPreferencesDto,
 } from '@shared/contracts';
-import { controlCenterApi } from '@/api/controlCenterApi';
-import { useAuthStore } from '@/stores/authStore';
 
 export type LiquidGlassThemeId =
   | 'neutral-gray'
@@ -802,56 +800,22 @@ export const useThemeStore = create<ThemeState>()(
       surfacePreset: 'abyss',
       customAccentHex: '#D7DBE0',
       sidebarCollapsed: false,
-      installRoot: 'C:\\GameLauncher\\Games',
+      installRoot: '',
 
       loadAppearance: async () => {
-        try {
-          const payload = await controlCenterApi.appearance();
-          const active = serverThemeToDefinition(payload.activeTheme);
-          const available = payload.availableThemes.map(serverThemeToDefinition);
-          set({
-            themeId: active.id,
-            activeTheme: active,
-            availableThemes: available.length > 0 ? available : [active],
-            appearanceSettings: payload.appearance,
-            themeLocked: payload.themeLocked,
-            themeLockReason: payload.themeLockReason,
-            siteSettings: payload.site,
-            effectiveModules: payload.modules,
-            preferences: payload.preferences,
-            customAccentHex: active.accentPrimary,
-          });
-          applyLiquidGlassThemeToDom(active.id, get().glassMaterial, active);
-          return payload;
-        } catch {
-          return null;
-        }
+        // Launcher personnel : l'apparence vient du thème local et de Zustand,
+        // plus d'un contrôleur communautaire. On réapplique les variables CSS.
+        const { themeId, glassMaterial, activeTheme } = get();
+        applyLiquidGlassThemeToDom(themeId, glassMaterial, activeTheme);
+        return null;
       },
 
       selectTheme: async (themeId) => {
         if (get().themeLocked) return;
         const next = get().availableThemes.find((theme) => theme.id === themeId);
         if (!next) return;
-        const previousTheme = get().activeTheme;
-        const previousId = get().themeId;
         set({ themeId: next.id, activeTheme: next, customAccentHex: next.accentPrimary });
         applyLiquidGlassThemeToDom(next.id, get().glassMaterial, next);
-        if (!useAuthStore.getState().accessToken) return;
-        try {
-          const result = await controlCenterApi.updatePreferences({ themeId: next.id });
-          const active = serverThemeToDefinition(result.activeTheme);
-          set({
-            preferences: result.preferences,
-            activeTheme: active,
-            themeId: active.id,
-            availableThemes: result.availableThemes.map(serverThemeToDefinition),
-          });
-          applyLiquidGlassThemeToDom(active.id, get().glassMaterial, active);
-        } catch (err) {
-          set({ themeId: previousId, activeTheme: previousTheme });
-          applyLiquidGlassThemeToDom(previousId, get().glassMaterial, previousTheme);
-          throw err;
-        }
       },
 
       setThemeId: (themeId) => {

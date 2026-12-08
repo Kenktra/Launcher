@@ -1,0 +1,87 @@
+/* Effets locaux de la bibliothèque : légers, désactivables, sans dépendance. */
+.game-card {
+  --pointer-x: 50%;
+  --pointer-y: 50%;
+  --game-accent: 215, 219, 224;
+  --game-secondary: 155, 161, 170;
+  --game-tertiary: 101, 106, 115;
+  position: relative;
+  isolation: isolate;
+  transition:
+    transform 220ms ease,
+    border-color 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.game-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    420px circle at var(--pointer-x) var(--pointer-y),
+    rgba(var(--game-accent), 0.16),
+    transparent 62%
+  );
+  transition: opacity 220ms ease;
+}
+
+.game-card:hover::before,
+.game-card:focus-within::before {
+  opacity: 1;
+}
+
+.game-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(var(--game-accent), 0.34);
+  box-shadow:
+    0 12px 30px -18px rgba(var(--game-accent), 0.38),
+    0 4px 14px rgba(0, 0, 0, 0.28);
+}
+
+.game-card-glow {
+  background:
+    radial-gradient(70% 80% at 20% 0%, rgba(var(--game-secondary), 0.28), transparent 70%),
+    radial-gradient(60% 70% at 100% 100%, rgba(var(--game-tertiary), 0.24), transparent 72%);
+  mix-blend-mode: screen;
+}
+
+.game-card img {
+  will-change: transform;
+}
+
+.reduce-motion .game-card,
+.reduce-motion .game-card::before,
+.reduce-motion .game-card img {
+  transition: none !important;
+}
+
+.reduce-motion .game-card:hover {
+  transform: none;
+}
+
+.performance-mode .game-card::before,
+.performance-mode .game-card-glow {
+  display: none;
+}
+
+.performance-mode .liquid-wave-orb-slow,
+.performance-mode .liquid-wave-orb-reverse,
+.performance-mode .liquid-wave-layer-1,
+.performance-mode .liquid-wave-layer-2,
+.performance-mode .liquid-wave-layer-3,
+.performance-mode .liquid-wave-layer-4 {
+  animation: none !important;
+}
+
+/* Les dialogues natifs doivent rester lisibles au-dessus du fond liquide. */
+dialog::backdrop {
+  background: rgba(0, 0, 0, 0.68);
+  backdrop-filter: blur(7px);
+}
+
+::selection {
+  background: rgba(var(--accent-primary-rgb, 215, 219, 224), 0.32);
+}

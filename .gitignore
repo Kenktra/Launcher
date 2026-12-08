@@ -7,12 +7,15 @@ coverage/
 .env*
 !.env.example
 
-# Données locales de la plateforme (jamais versionnées)
+# Données locales de l'application (jamais versionnées)
 data/
 
-# Installateurs du client de bureau : livrés hors Git, inventoriés par le serveur
-public/releases/*
-!public/releases/.gitkeep
+# Sorties Rust et Tauri
+target/
+apps/desktop/src-tauri/target/
+apps/desktop/src-tauri/gen/
+.tauri/
 
-# Captures de vérification locales
+# Installateurs et captures de vérification locales
+public/releases/
 artifacts/

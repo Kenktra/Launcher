@@ -33,7 +33,6 @@
   "include": [
     "src",
     "shared",
-    "server.ts",
     "vite.config.ts"
   ],
   "exclude": [

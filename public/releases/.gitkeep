@@ -1,4 +1,0 @@
-// Les installateurs du client de bureau sont déposés ici lors d'une livraison.
-// Convention : GameLauncher-<version>-<windows|macos|linux>-<x64|arm64|universal>.<ext>
-// Le serveur expose automatiquement les fichiers valides sur /api/public/launcher.
-// Ce fichier ne doit pas être déplacé : il garde le dossier dans Git.

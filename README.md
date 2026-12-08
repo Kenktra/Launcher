@@ -1,156 +1,119 @@
-# GameLauncher — plateforme gaming & launcher
+# Game Launcher — launcher personnel natif
 
-Plateforme communautaire **Web** (et client **Desktop Tauri optionnel**) pour découvrir des jeux,
-suivre sa progression, créer un studio et publier ses créations. Chaque jeu passe par une
-vérification humaine du Super Admin avant d'apparaître dans le catalogue public.
+Application **native** (Tauri 2 + React/TypeScript) avec un cœur local **Rust/SQLite**.
+Ce n’est plus un site web ni une plateforme communautaire : la bibliothèque, les scans,
+les lancements et les données de jeu restent sur l’appareil.
 
-Direction artistique : **Liquid Glass** (surfaces vitrées, reflets, bordures lumineuses, profondeur)
-avec 8 palettes premium : Silver Mist, Arctic Cyan, Crimson, Turquoise Abyss, Champagne Gold,
-Amethyst, Obsidian, Emerald.
+## Fonctionnalités
 
-## Ce qui est réellement opérationnel
+- **Bibliothèque locale** : ajout par fichier ou dossier, titres, arguments, dossier de
+  travail et jaquette personnalisée.
+- **Lancement natif** : Windows `.exe` et `.lnk`, macOS `.app`, Linux AppImage,
+  `.desktop` et scripts avec confirmation explicite.
+- **Scan de jeux installés** : dossiers Steam, applications, bundles macOS, entrées
+  `.desktop`, avec progression, annulation et timeout.
+- **Connus** : accepte, ignore ou bannis un résultat. Les bannis/ignorés restent locaux
+  et sont visibles en lecture seule depuis les autres appareils.
+- **Temps de jeu** : mesuré à la fin du processus quand le lanceur peut l’attendre.
+- **Neuf thèmes** Liquid Glass / neutres, favoris, recherche, tri, couvertures de secours.
+- **Comptes optionnels** : pseudo + mot de passe, sans e-mail, avec code de récupération
+  à usage unique. Profils publics, amis et bibliothèques partagées.
+- **Synchronisation optionnelle** : temps de jeu, favoris, thèmes, réglages et
+  appartenance des appareils. **Jamais** de chemins, exécutables, arguments, dossiers de
+  travail ou raccourcis. Révocation d’appareil, snapshots de curation en lecture seule.
 
-Le serveur exécutable est **`server.ts` (Node.js + Express + Vite middleware)**. Il héberge l'API,
-sert l'application React et l'inventaire des installateurs du client de bureau.
+## Stack
 
-Le prototype C# (`backend/`, `runtimes/`, `infrastructure/`, solution Visual Studio) a été retiré :
-il n'était pas exécuté par la plateforme. Le client Tauri de `apps/desktop/` reste optionnel ; aucun
-installateur publié n'est versionné dans le dépôt.
-
-### Accès au launcher selon l'appareil
-
-La page publique **`/launcher`** détecte l'appareil et propose le bon point d'entrée :
-
-- **Navigateur d'ordinateur** : ouverture immédiate du launcher web ; si un installateur publié est
-  publié pour Windows, macOS ou Linux, il devient l'action principale.
-- **Mobile / tablette** : ouverture de la version web, sans installateur natif, avec les instructions
-  pour ajouter un raccourci à l'écran d'accueil.
-- **Client Tauri déjà ouvert** : entrée directe dans la bibliothèque.
-
-Les installateurs ne sont jamais inventés : le serveur scanne `public/releases/`, vérifie le nom,
-la plateforme et le format, puis renvoie la taille et l'empreinte **SHA-256** calculées localement.
-Le dossier est vide par défaut ; la page l'indique honnêtement et renvoie vers le guide de
-compilation du client. Convention de fichier :
-
-```
-GameLauncher-<version>-<windows|macos|linux>-<x64|arm64|universal>.<exe|msi|dmg|pkg|AppImage|deb|rpm|zip>
-```
-
-### Comptes & sécurité
-
-- Un seul Super Admin réservé : **`Kenktra_7003`**, jamais deux.
-- Initialisation par **jeton de bootstrap à usage unique** (`SUPER_ADMIN_BOOTSTRAP_TOKEN` ou jeton
-  généré au premier démarrage, fichier `0600` + log console).
-- Aucun mot de passe par défaut pour ce compte ; hachage **scrypt**, jetons stockés hachés.
-- Sessions révocables, refresh tokens, rate limiting (connexion, inscription, bootstrap),
-  comptes désactivés refusés, récupération de compte par jeton.
-- Rôles globaux + permissions contrôlés **côté serveur** à chaque route ; les rôles internes de
-  studio sont un système distinct et ne donnent aucun pouvoir administratif global.
-- Journal d'audit persistant des actions sensibles.
-
-### Studios & publication
-
-Création, fiche publique (`/studios`, `/studios/:slug`), espace de gestion (`/studio`) : informations,
-logo/bannière, membres, rôles internes et projets. L'assistant de publication en 7 étapes
-(`/studio/projects/:id/publish`) couvre informations, fichiers, configuration, présentation,
-vérification, soumission et suivi. Sauvegarde automatique du brouillon, empreinte **SHA-256**
-calculée côté serveur, extensions dangereuses bloquées, lecture des magic bytes, aucun exécution
-de fichier soumis.
-
-Workflow serveur : `Draft → Preparing → PendingReview → Approved → Published`, avec
-`ChangesRequested`, `Rejected`, `Scheduled`, `Suspended`, `Archived`. La file **Publication Review**
-du tableau de bord Super Admin permet approuver, refuser, demander des modifications, publier et
-suspendre. Une mise à jour crée une nouvelle version : la version publique reste en ligne pendant
-la vérification.
-
-### Catalogue & profil
-
-`DISCOVER` et `/api/games` lisent uniquement les projets de studios ayant une version publiée. Les
-brouillons, soumissions et refus restent privés. Pagination, recherche, filtres
-catégorie/plateforme/runtime/tri. Le profil joueur conserve statistiques, temps de jeu, sessions,
-favoris, badges, XP, Easter Eggs et collections ; **MY UNIVERSE 3D a été supprimé**.
-
-## Démarrage rapide
-
-Prérequis : **Node.js 20+** et **Bun** (recommandé pour l'installation des dépendances).
-
-```bash
-bun install --frozen-lockfile
-bunx tsx server.ts        # http://localhost:3000
-```
-
-Variables utiles :
-
-| Variable | Rôle |
+| Couche | Technologie |
 |---|---|
-| `PORT` | Port HTTP (défaut `3000`) |
-| `SUPER_ADMIN_BOOTSTRAP_TOKEN` | Jeton d'initialisation du Super Admin (sinon généré au démarrage) |
-| `PLATFORM_DATA_DIR` | Répertoire de persistance (défaut `data/`) |
-| `LAUNCHER_RELEASES_DIR` | Dossier des installateurs (défaut `public/releases/`) |
-| `SEED_DEMO_ACCOUNTS` | `false` pour désactiver les comptes de démonstration hors production |
-| `NODE_ENV` | `production` désactive les seeds de démonstration |
+| Interface | React 19, TypeScript, Vite, Tailwind CSS 4 |
+| Hôte natif | Tauri 2 (desktop, Android, iOS) |
+| Cœur local | Rust, SQLite (`crates/launcher-core`) |
+| Backend optionnel | Supabase Free (Postgres, Auth, Storage, Edge Functions) |
+| CI | GitHub Actions : tests, build desktop, APK Android, projet iOS non signé |
 
-Première utilisation : ouvrir **`/superadmin-bootstrap`** avec le jeton affiché dans les logs
-(ou fourni par le déploiement), puis choisir un mot de passe de 12 caractères minimum avec
-majuscules, minuscules et chiffres. **`/welcome`** présente la plateforme et **`/launcher`** choisit
-le mode d'accès adapté à l'appareil.
+## Démarrage
 
-> Les comptes de démonstration (`admin`, `moderator`, `publication`, `studio_nova`, `player_one`)
-> ne sont créés qu'en développement et uniquement si `SEED_DEMO_ACCOUNTS` n'est pas `false`.
-
-## Vérifications
+Prérequis : Bun, Rust stable et les dépendances système Tauri de votre OS
+(voir [`docs/BUILD.md`](docs/BUILD.md)).
 
 ```bash
-npx tsc --noEmit                 # typage strict
-bunx vite build                  # build de production
-npm run test:api                 # API, gardes legacy et inventaire des installateurs
-npm run test:ui                  # navigation, recherche, publication, accès launcher, stores
+bun install
+bun run dev                 # aperçu web (sans lancement natif)
+bun run desktop:dev         # fenêtre Tauri + Vite
 ```
 
-Les tests d'intégration couvrent le bootstrap unique, l'interdiction d'un second Super Admin, la
-protection du compte réservé, les rôles personnalisés, les studios et membres, le cycle complet de
-publication, la mise à jour d'un jeu publié, le verrouillage d'une version approuvée, le périmètre du
-Gestionnaire de publication, les signalements réels, les accès non autorisés, le journal d'audit,
-l'inventaire des installateurs et le refus des traversées de dossier.
-
-## Client de bureau
-
-Le client Tauri 2 se trouve dans `apps/desktop/`. Il charge la même application que le serveur web.
+Vérifications :
 
 ```bash
+bun run lint
+bun run test:ui
+bun run build
+cargo test -p launcher-core
+```
+
+Build natif local :
+
+```bash
+bun run desktop:build
+# ou
 cd apps/desktop
-npm install
-npm run dev          # démarre server.ts puis la fenêtre Tauri
-npm run build        # produit les paquets natifs de la plateforme courante
+bunx tauri build
 ```
 
-Une fois les paquets vérifiés, déposez-les dans `public/releases/` avec la convention ci-dessus : la
-page `/launcher` les détecte sans redéploiement du code. Le dossier et ses binaires sont ignorés par
-Git.
+Les installateurs desktop et l’APK Android sont produits par
+`.github/workflows/release.yml` (release brouillon). Voir
+[`docs/BUILD.md`](docs/BUILD.md) pour Windows/macOS/Linux/Android/iOS et les
+avertissements de signature.
+
+## Synchronisation (optionnelle)
+
+Le backend est décrit dans [`docs/SUPABASE.md`](docs/SUPABASE.md). Créez un projet
+Supabase Free, poussez les migrations et déployez les Edge Functions, puis fournissez
+les variables **publiques** :
+
+```env
+SUPABASE_URL=https://<project-ref>.supabase.co
+SUPABASE_ANON_KEY=<anon-key>
+# Pour le build frontend, les mêmes valeurs en VITE_ :
+VITE_SUPABASE_URL=https://<project-ref>.supabase.co
+VITE_SUPABASE_ANON_KEY=<anon-key>
+```
+
+La clé `service_role` ne doit jamais être mise dans l’application, le dépôt ou un
+build. L’application transmet uniquement l’URL et la clé anonyme au client Rust ; les
+jetons de session sont conservés dans un fichier local `0600`, jamais dans le
+JavaScript de l’interface.
+
+Sans ces variables, l’application reste **100 % locale** : comptes et amis sont
+simplement indisponibles, sans erreur bloquante.
 
 ## Structure
 
-| Dossier | Contenu |
+| Chemin | Rôle |
 |---|---|
-| `server.ts` | Serveur Express + Vite, API publique, installateurs, montage des routeurs |
-| `src/server/launcherReleases.ts` | Inventaire et empreintes des installateurs de bureau |
-| `src/server/` | Store persistant, routeur plateforme, routeur écosystème |
-| `src/pages/LauncherAccessPage.tsx` | Parcours public d'ouverture / téléchargement selon l'appareil |
-| `src/lib/device.ts` | Détection d'appareil partagée (desktop, mobile, tablette) |
-| `src/pages/`, `src/components/` | Application React et composants Liquid Glass |
-| `shared/contracts/` | Contrats TypeScript partagés |
-| `tests/` | Tests d'intégration HTTP (`node:test`) |
-| `src/__tests__/` | Tests UI (Vitest + Testing Library) |
-| `apps/desktop/` | Client Tauri optionnel |
-| `public/releases/` | Installateurs publiés (non versionnés) |
-| `.agents/skills/` | 14 Skills vérifiés issus de la bibliothèque Google Drive |
-| `docs/` | Architecture, sécurité, installation, guide utilisateur, audit des Skills |
+| `src/launcher/` | Shell, pages, store, pont Tauri et composants de la bibliothèque |
+| `crates/launcher-core/` | SQLite, ajout, lancement, scan, palettes, sync locale |
+| `apps/desktop/src-tauri/` | Commandes Tauri, client Supabase Rust/reqwest, configuration |
+| `supabase/` | Migrations SQL et Edge Functions (optionnel) |
+| `.github/workflows/` | CI et release brouillon multi-plateformes |
+| `docs/BUILD.md` | Prérequis et builds détaillés |
+| `docs/SUPABASE.md` | Schéma, API et déploiement du backend gratuit |
 
-## Documentation
+## Limites connues
 
-- [Installation & démarrage](docs/INSTALLATION.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Sécurité](docs/SECURITY.md)
-- [Guide utilisateur / studio / admin](docs/USER_GUIDE.md)
-- [Audit de la bibliothèque de Skills](docs/SKILLS_LIBRARY_AUDIT.md)
-- [Rapport des Skills installés et utilisés](docs/SKILLS_REPORT.md)
+- Cette VM de développement n’a pas GTK/WebKit, Xcode, Java ni Android SDK : les
+  builds Tauri desktop, Android et iOS **n’ont pas été exécutés ici**. La CI est le
+  chemin prévu ; un test d’installation réel reste nécessaire.
+- Le scan et le lancement arbitraire d’applications ne sont pas autorisés par iOS.
+  iOS est limité à la bibliothèque synchronisée ; les liens profonds ne sont pas
+  encore branchés. AltStore / SideStore avec un Apple ID gratuit est documenté,
+  sans certificat payant.
+- Android est pris en charge par Tauri, mais l’accès aux fichiers et le lancement
+  dépendent des permissions et des intents du système ; les builds APK sont
+  debug-signés pour sideload.
+- Les jaquettes distantes et l’upload Storage sont préparés côté backend, mais la
+  synchronisation des images n’est pas encore branchée dans l’interface. Les
+  couvertures restent locales ; les jeux distants utilisent une couverture de secours.
+- Aucun projet Supabase réel n’est fourni : le déploiement et les tests distants
+  doivent être faits avec votre compte gratuit.

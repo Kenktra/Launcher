@@ -1,8 +1,8 @@
 [package]
 name = "gamelauncher-desktop"
 version = "1.0.0"
-description = "Application Desktop multiplateforme Tauri 2 et moteur système Rust sécurisé pour GameLauncher"
-authors = ["GameLauncher Engineering"]
+description = "Game Launcher : bibliothèque locale native, synchronisation optionnelle et zéro serveur communautaire."
+authors = ["Game Launcher"]
 edition = "2021"
 rust-version = "1.77.2"
 
@@ -14,17 +14,12 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+tauri = { version = "2", features = ["protocol-asset"] }
+tauri-plugin-dialog = "2"
+launcher-core = { path = "../../../crates/launcher-core" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["full"] }
-tokio-util = { version = "0.7", features = ["io"] }
-reqwest = { version = "0.12", features = ["stream", "json"] }
-sha2 = "0.10"
-hex = "0.4"
-zip = { version = "2.2", default-features = false, features = ["deflate"] }
-futures-util = "0.3"
-uuid = { version = "1", features = ["v4", "serde"] }
-chrono = { version = "0.4", features = ["serde"] }
-thiserror = "2"
-tempfile = "3"
+chrono = "0.4"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+tokio = { version = "1", features = ["rt"] }
+urlencoding = "2"

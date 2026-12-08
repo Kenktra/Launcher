@@ -1,0 +1,1034 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
+import {
+  ArrowRight,
+  Check,
+  Cloud,
+  CloudOff,
+  Compass,
+  FolderOpen,
+  Gamepad2,
+  HardDrive,
+  Image as ImageIcon,
+  Loader2,
+  PlusCircle,
+  Radar,
+  RefreshCw,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  Timer,
+  Trash2,
+  X,
+} from 'lucide-react';
+import { ConfirmDialog } from '@/components/ui/ModalDialog';
+import { LiquidGlassBackground } from '@/components/ui/LiquidGlassBackground';
+import { ToastViewport } from '@/components/ui/ToastViewport';
+import { APP_VERSION, isTauriRuntime } from '@/config/env';
+import { useThemeStore } from '@/stores/themeStore';
+import { bridge } from '../bridge';
+import { useLauncherStore } from '../store';
+import {
+  EmptyState,
+  GameCard,
+  LoadingScreen,
+  PageHeader,
+  PlatformBadge,
+  StatCard,
+  ThemeSwitcher,
+  formatDuration,
+  formatRelativeDate,
+} from '../components';
+import type { Platform, ScanGame, ScanStatus } from '../types';
+
+export function WelcomePage() {
+  const ready = useLauncherStore((state) => state.ready);
+  const profile = useLauncherStore((state) => state.profile);
+  const createProfile = useLauncherStore((state) => state.createProfile);
+  const bootstrap = useLauncherStore((state) => state.bootstrap);
+  const navigate = useNavigate();
+  const [pseudo, setPseudo] = useState('');
+  const [displayName, setDisplayName] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!ready) void bootstrap();
+  }, [ready, bootstrap]);
+
+  if (!ready) {
+    return (
+      <div className="relative min-h-dvh bg-canvas text-ink-primary">
+        <LiquidGlassBackground />
+        <LoadingScreen label="Préparation de l’espace local…" />
+      </div>
+    );
+  }
+
+  if (profile) return <Navigate to="/" replace />;
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    if (pseudo.trim().length < 2) {
+      setError('Choisis un pseudo de 2 caractères minimum.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await createProfile(pseudo.trim(), displayName.trim() || pseudo.trim());
+      navigate('/', { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Création impossible.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="relative min-h-dvh overflow-hidden bg-canvas text-ink-primary">
+      <LiquidGlassBackground />
+      <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-4 py-6 sm:px-8">
+        <header className="flex items-center justify-between gap-3">
+          <span className="flex items-center gap-2.5">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-accent text-accent-contrast">
+              <Gamepad2 className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+            </span>
+            <span>
+              <span className="block text-sm font-semibold tracking-tight">Game Launcher</span>
+              <span className="block text-[10px] uppercase tracking-widest text-ink-muted">Édition personnelle</span>
+            </span>
+          </span>
+          <span className="rounded-full border border-white/12 bg-white/[0.04] px-3 py-1 text-[11px] text-ink-secondary">
+            v{APP_VERSION}
+          </span>
+        </header>
+
+        <main className="grid flex-1 items-center gap-10 py-10 lg:grid-cols-[1.1fr_0.9fr]">
+          <section>
+            <div className="inline-flex items-center gap-2 rounded-full border border-white/14 bg-white/[0.05] px-3 py-1 text-[11px] font-medium text-ink-secondary">
+              <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+              Native, locale et sans serveur obligatoire
+            </div>
+            <h1 className="mt-5 max-w-2xl text-4xl font-semibold leading-[1.05] tracking-tight sm:text-6xl">
+              Toute ta bibliothèque.
+              <span className="block text-ink-secondary">Un seul endroit, sur ton appareil.</span>
+            </h1>
+            <p className="mt-5 max-w-xl text-sm leading-relaxed text-ink-secondary sm:text-base">
+              Ajoute tes jeux, lance-les, suis ton temps de jeu et personnalise l’interface.
+              La synchronisation et les profils publics sont optionnels : rien ne quitte ton
+              appareil sans ton accord.
+            </p>
+
+            <div className="mt-7 grid max-w-xl gap-3 sm:grid-cols-3">
+              {[
+                { icon: HardDrive, title: 'Local d’abord', text: 'SQLite sur ton appareil' },
+                { icon: Radar, title: 'Scan intelligent', text: 'Détecte les jeux installés' },
+                { icon: Cloud, title: 'Sync optionnelle', text: 'Sans chemins ni exécutables' },
+              ].map((item) => (
+                <div key={item.title} className="liquid-glass-panel rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                  <item.icon className="h-4 w-4 text-ink-secondary" strokeWidth={1.7} aria-hidden="true" />
+                  <p className="mt-2 text-xs font-semibold text-ink-primary">{item.title}</p>
+                  <p className="mt-0.5 text-[11px] leading-snug text-ink-muted">{item.text}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-6 flex flex-wrap items-center gap-3 text-xs text-ink-muted">
+              <Link to="/account" className="inline-flex items-center gap-1.5 text-ink-secondary underline-offset-4 hover:underline">
+                <CloudOff className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+                Créer un compte de synchronisation plus tard
+              </Link>
+              {!isTauriRuntime() ? (
+                <span className="rounded border border-amber-300/20 bg-amber-300/10 px-2 py-0.5 text-amber-200">
+                  Mode navigateur : lancement désactivé
+                </span>
+              ) : null}
+            </div>
+          </section>
+
+          <section className="liquid-glass-panel rounded-2xl border border-white/14 bg-white/[0.055] p-5 shadow-2xl sm:p-7">
+            <div className="mb-5">
+              <p className="text-[10px] font-semibold uppercase tracking-widest text-ink-muted">Premier démarrage</p>
+              <h2 className="mt-1 text-xl font-semibold tracking-tight">Crée ton profil local</h2>
+              <p className="mt-1 text-sm text-ink-secondary">
+                Pas d’e-mail, pas de mot de passe. Ce profil reste sur cet appareil.
+              </p>
+            </div>
+
+            <form onSubmit={(event) => void submit(event)} className="space-y-4">
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-ink-secondary">Pseudo</span>
+                <input
+                  value={pseudo}
+                  onChange={(event) => setPseudo(event.target.value)}
+                  placeholder="ex. alex"
+                  autoFocus
+                  maxLength={32}
+                  className="w-full rounded-lg border border-white/14 bg-black/20 px-3 py-2.5 text-sm text-ink-primary outline-none placeholder:text-ink-muted focus:border-accent/60"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-ink-secondary">Nom affiché (optionnel)</span>
+                <input
+                  value={displayName}
+                  onChange={(event) => setDisplayName(event.target.value)}
+                  placeholder="Alex"
+                  maxLength={60}
+                  className="w-full rounded-lg border border-white/14 bg-black/20 px-3 py-2.5 text-sm text-ink-primary outline-none placeholder:text-ink-muted focus:border-accent/60"
+                />
+              </label>
+
+              {error ? (
+                <p className="rounded-lg border border-red-300/20 bg-red-300/10 px-3 py-2 text-xs text-red-200">{error}</p>
+              ) : null}
+
+              <button
+                type="submit"
+                disabled={busy}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-contrast transition-opacity hover:opacity-90 disabled:opacity-50"
+              >
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.8} aria-hidden="true" /> : <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
+                Entrer dans ma bibliothèque
+              </button>
+            </form>
+
+            <div className="mt-5 rounded-lg border border-white/10 bg-black/15 p-3">
+              <p className="flex items-center gap-1.5 text-[11px] font-medium text-ink-secondary">
+                <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+                Ce qui reste privé
+              </p>
+              <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">
+                Les chemins de fichiers, les exécutables et les arguments de lancement ne sont jamais
+                envoyés à un serveur, même avec la synchronisation activée.
+              </p>
+            </div>
+          </section>
+        </main>
+      </div>
+      <ToastViewport />
+    </div>
+  );
+}
+
+function isScriptPath(gamePath: unknown): boolean {
+  return typeof gamePath === 'string' && /\.(sh|command|bat|cmd)$/i.test(gamePath);
+}
+
+export function HomePage() {
+  const games = useLauncherStore((state) => state.games);
+  const profile = useLauncherStore((state) => state.profile);
+  const syncStatus = useLauncherStore((state) => state.syncStatus);
+  const account = useLauncherStore((state) => state.account);
+  const settings = useLauncherStore((state) => state.settings);
+  const syncNow = useLauncherStore((state) => state.syncNow);
+  const launchGame = useLauncherStore((state) => state.launchGame);
+  const toggleFavorite = useLauncherStore((state) => state.toggleFavorite);
+  const setCover = useLauncherStore((state) => state.setCover);
+  const removeGame = useLauncherStore((state) => state.removeGame);
+  const navigate = useNavigate();
+  const [pendingScript, setPendingScript] = useState<string | null>(null);
+  const [pendingRemove, setPendingRemove] = useState<string | null>(null);
+
+  const favorites = games.filter((game) => game.favorite).length;
+  const totalPlaytime = games.reduce((sum, game) => sum + game.playtimeSeconds, 0);
+  const recent = useMemo(
+    () =>
+      [...games]
+        .sort((a, b) => {
+          const aDate = new Date(a.lastLaunchedAt || a.addedAt).getTime();
+          const bDate = new Date(b.lastLaunchedAt || b.addedAt).getTime();
+          return bDate - aDate;
+        })
+        .slice(0, 4),
+    [games],
+  );
+
+  const launch = (game: (typeof games)[number]) => {
+    if (isScriptPath(game.metadata.path)) {
+      setPendingScript(game.id);
+    } else {
+      void launchGame(game.id, false);
+    }
+  };
+
+  const changeCover = async (gameId: string) => {
+    const path = await bridge.pickImageFile();
+    if (path) await setCover(gameId, path);
+  };
+
+  const greeting = profile?.displayName ? `Bonjour ${profile.displayName}` : 'Bonjour';
+
+  return (
+    <div>
+      <PageHeader
+        title={greeting}
+        description="Ta bibliothèque, tes règles. Les données de jeu restent sur cet appareil."
+        actions={
+          <Link
+            to="/add"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-contrast transition-opacity hover:opacity-90"
+          >
+            <PlusCircle className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+            Ajouter un jeu
+          </Link>
+        }
+      />
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <StatCard label="Jeux" value={String(games.length)} detail={`${favorites} favori(s)`} icon={<Gamepad2 className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />} />
+        <StatCard label="Temps de jeu" value={formatDuration(totalPlaytime)} detail="Cumulé sur cet appareil" icon={<Timer className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />} />
+        <StatCard
+          label="Synchronisation"
+          value={account ? (syncStatus.state === 'error' ? 'Erreur' : syncStatus.state === 'syncing' ? 'En cours' : 'Active') : 'Locale'}
+          detail={account ? `Appareil : ${settings.deviceName}` : 'Compte non connecté'}
+          icon={account ? <Cloud className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" /> : <CloudOff className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />}
+        />
+      </div>
+
+      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+        <Link to="/add" className="liquid-glass-panel group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.035] p-4 transition-colors hover:bg-white/[0.06]">
+          <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/12 bg-accent/15 text-accent">
+            <PlusCircle className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-ink-primary">Ajouter un jeu</span>
+            <span className="block text-xs text-ink-muted">Fichier local, exécutable, script ou dossier</span>
+          </span>
+          <ArrowRight className="h-4 w-4 text-ink-muted transition-transform group-hover:translate-x-0.5" strokeWidth={1.8} aria-hidden="true" />
+        </Link>
+        <Link to="/known" className="liquid-glass-panel group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.035] p-4 transition-colors hover:bg-white/[0.06]">
+          <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/12 bg-white/[0.06] text-ink-secondary">
+            <Radar className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-ink-primary">Scanner l’appareil</span>
+            <span className="block text-xs text-ink-muted">Trouver les jeux déjà installés</span>
+          </span>
+          <ArrowRight className="h-4 w-4 text-ink-muted transition-transform group-hover:translate-x-0.5" strokeWidth={1.8} aria-hidden="true" />
+        </Link>
+        <button
+          type="button"
+          onClick={() => (account ? void syncNow() : navigate('/account'))}
+          className="liquid-glass-panel group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.035] p-4 text-left transition-colors hover:bg-white/[0.06]"
+        >
+          <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/12 bg-white/[0.06] text-ink-secondary">
+            <RefreshCw className={`h-5 w-5 ${syncStatus.state === 'syncing' ? 'animate-spin' : ''}`} strokeWidth={1.7} aria-hidden="true" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-ink-primary">{account ? 'Synchroniser' : 'Activer la sync'}</span>
+            <span className="block text-xs text-ink-muted">{account ? 'Envoyer et recevoir les changements' : 'Optionnel, via un compte'}</span>
+          </span>
+          {account ? <ArrowRight className="h-4 w-4 text-ink-muted" strokeWidth={1.8} aria-hidden="true" /> : <span className="text-xs font-medium text-accent">Configurer</span>}
+        </button>
+      </div>
+
+      <div className="mt-8 flex items-center justify-between gap-3">
+        <h2 className="text-base font-semibold tracking-tight text-ink-primary">Reprendre</h2>
+        <Link to="/library" className="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary hover:text-ink-primary">
+          Toute la bibliothèque
+          <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+        </Link>
+      </div>
+
+      {recent.length === 0 ? (
+        <div className="mt-3">
+          <EmptyState
+            icon={<Sparkles className="h-6 w-6" strokeWidth={1.6} aria-hidden="true" />}
+            title="Ta bibliothèque est vide"
+            description="Ajoute un jeu avec son fichier ou lance un scan pour trouver ce qui est déjà installé."
+            action={
+              <div className="flex flex-wrap justify-center gap-2">
+                <Link to="/add" className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-contrast">Ajouter un jeu</Link>
+                <Link to="/known" className="rounded-lg border border-white/14 bg-white/[0.04] px-3 py-2 text-sm font-medium text-ink-primary">Scanner</Link>
+              </div>
+            }
+          />
+        </div>
+      ) : (
+        <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {recent.map((game) => (
+            <GameCard
+              key={game.id}
+              game={game}
+              onLaunch={() => launch(game)}
+              onToggleFavorite={() => void toggleFavorite(game.id)}
+              onRemove={() => setPendingRemove(game.id)}
+              onSetCover={() => void changeCover(game.id)}
+            />
+          ))}
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={pendingRemove !== null}
+        onClose={() => setPendingRemove(null)}
+        onConfirm={() => {
+          if (pendingRemove) void removeGame(pendingRemove);
+          setPendingRemove(null);
+        }}
+        title="Retirer ce jeu ?"
+        description="Le jeu sera retiré de la bibliothèque locale. Les fichiers ne sont pas supprimés du disque."
+        confirmLabel="Retirer"
+        destructive
+      />
+
+      <ConfirmDialog
+        open={pendingScript !== null}
+        onClose={() => setPendingScript(null)}
+        onConfirm={() => {
+          if (pendingScript) void launchGame(pendingScript, true);
+          setPendingScript(null);
+        }}
+        title="Lancer un script ou un fichier batch ?"
+        description="Ce jeu est un script. Il peut exécuter des commandes sur cet appareil. Ne continue que si tu fais confiance à ce fichier."
+        confirmLabel="Lancer quand même"
+        destructive
+      />
+    </div>
+  );
+}
+
+export function LibraryPage() {
+  const games = useLauncherStore((state) => state.games);
+  const removeGame = useLauncherStore((state) => state.removeGame);
+  const launchGame = useLauncherStore((state) => state.launchGame);
+  const toggleFavorite = useLauncherStore((state) => state.toggleFavorite);
+  const setCover = useLauncherStore((state) => state.setCover);
+  const [query, setQuery] = useState('');
+  const [platform, setPlatform] = useState<'all' | Platform>('all');
+  const [sort, setSort] = useState<'recent' | 'title' | 'playtime'>('recent');
+  const [removeId, setRemoveId] = useState<string | null>(null);
+  const [pendingScript, setPendingScript] = useState<string | null>(null);
+
+  const filtered = useMemo(() => {
+    const search = query.trim().toLowerCase();
+    return games
+      .filter((game) => (platform === 'all' ? true : game.platform === platform))
+      .filter((game) => (search ? `${game.title} ${game.platform}`.toLowerCase().includes(search) : true))
+      .sort((a, b) => {
+        if (sort === 'title') return a.title.localeCompare(b.title);
+        if (sort === 'playtime') return b.playtimeSeconds - a.playtimeSeconds;
+        return new Date(b.lastLaunchedAt || b.addedAt).getTime() - new Date(a.lastLaunchedAt || a.addedAt).getTime();
+      });
+  }, [games, platform, query, sort]);
+
+  const launch = (id: string) => {
+    const game = games.find((item) => item.id === id);
+    if (game && isScriptPath(game.metadata.path)) setPendingScript(id);
+    else void launchGame(id, false);
+  };
+
+  const changeCover = async (gameId: string) => {
+    const path = await bridge.pickImageFile();
+    if (path) await setCover(gameId, path);
+  };
+
+  return (
+    <div>
+      <PageHeader
+        title="Ma bibliothèque"
+        description={`${games.length} jeu(x) sur cet appareil. Les jeux distants sont visibles mais non lançables.`}
+        actions={
+          <Link to="/add" className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-contrast">
+            <PlusCircle className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+            Ajouter
+          </Link>
+        }
+      />
+
+      <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center">
+        <input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Rechercher un jeu…"
+          className="w-full flex-1 rounded-lg border border-white/12 bg-black/20 px-3 py-2 text-sm text-ink-primary outline-none placeholder:text-ink-muted focus:border-accent/60"
+        />
+        <select
+          value={platform}
+          onChange={(event) => setPlatform(event.target.value as 'all' | Platform)}
+          className="rounded-lg border border-white/12 bg-base px-3 py-2 text-sm text-ink-primary outline-none"
+          aria-label="Filtrer par plateforme"
+        >
+          <option value="all">Toutes les plateformes</option>
+          <option value="windows">Windows</option>
+          <option value="macos">macOS</option>
+          <option value="linux">Linux</option>
+          <option value="android">Android</option>
+          <option value="ios">iOS</option>
+        </select>
+        <select
+          value={sort}
+          onChange={(event) => setSort(event.target.value as 'recent' | 'title' | 'playtime')}
+          className="rounded-lg border border-white/12 bg-base px-3 py-2 text-sm text-ink-primary outline-none"
+          aria-label="Trier"
+        >
+          <option value="recent">Récents</option>
+          <option value="title">Titre</option>
+          <option value="playtime">Temps de jeu</option>
+        </select>
+      </div>
+
+      {filtered.length === 0 ? (
+        <EmptyState
+          title={games.length === 0 ? 'Aucun jeu dans la bibliothèque' : 'Aucun résultat'}
+          description={games.length === 0 ? 'Ajoute ton premier jeu ou utilise le scan pour découvrir les jeux installés.' : 'Essaie une autre recherche ou retire les filtres.'}
+          action={games.length === 0 ? <Link to="/add" className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-contrast">Ajouter un jeu</Link> : undefined}
+        />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+          {filtered.map((game) => (
+            <GameCard
+              key={game.id}
+              game={game}
+              onLaunch={() => launch(game.id)}
+              onToggleFavorite={() => void toggleFavorite(game.id)}
+              onRemove={() => setRemoveId(game.id)}
+              onSetCover={() => void changeCover(game.id)}
+            />
+          ))}
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={removeId !== null}
+        onClose={() => setRemoveId(null)}
+        onConfirm={() => {
+          if (removeId) void removeGame(removeId);
+          setRemoveId(null);
+        }}
+        title="Retirer ce jeu ?"
+        description="Le jeu sera retiré de la bibliothèque locale. Les fichiers du jeu ne sont pas supprimés du disque."
+        confirmLabel="Retirer"
+        destructive
+      />
+
+      <ConfirmDialog
+        open={pendingScript !== null}
+        onClose={() => setPendingScript(null)}
+        onConfirm={() => {
+          if (pendingScript) void launchGame(pendingScript, true);
+          setPendingScript(null);
+        }}
+        title="Lancer un script ?"
+        description="Ce fichier est un script ou un batch. Il peut exécuter des commandes sur cet appareil."
+        confirmLabel="Lancer quand même"
+        destructive
+      />
+    </div>
+  );
+}
+
+export function AddGamePage() {
+  const platform = useLauncherStore((state) => state.platform);
+  const addGame = useLauncherStore((state) => state.addGame);
+  const navigate = useNavigate();
+  const [path, setPath] = useState('');
+  const [title, setTitle] = useState('');
+  const [argsText, setArgsText] = useState('');
+  const [workdir, setWorkdir] = useState('');
+  const [coverPath, setCoverPath] = useState('');
+  const [allowScripts, setAllowScripts] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const chooseFile = async () => {
+    const selected = await bridge.pickGameFile();
+    if (!selected) return;
+    setPath(selected);
+    if (!title.trim()) {
+      const base = selected.replace(/\\/g, '/').split('/').pop() ?? selected;
+      setTitle(base.replace(/\.(exe|lnk|app|sh|AppImage|x86_64|i686|desktop)$/i, ''));
+    }
+  };
+
+  const chooseCover = async () => {
+    const selected = await bridge.pickImageFile();
+    if (selected) setCoverPath(selected);
+  };
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    if (!path.trim()) {
+      setError('Choisis un fichier exécutable ou un dossier de jeu.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await addGame({
+        path: path.trim(),
+        title: title.trim() || undefined,
+        args: argsText.split('\n').map((line) => line.trim()).filter(Boolean),
+        workdir: workdir.trim() || undefined,
+        allowScripts,
+        coverPath: coverPath.trim() || undefined,
+      });
+      navigate('/library');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Ajout impossible.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="max-w-3xl">
+      <PageHeader
+        title="Ajouter un jeu"
+        description="Le fichier et les arguments restent strictement locaux. Seuls le titre, la plateforme et le temps de jeu peuvent être synchronisés."
+      />
+
+      <form onSubmit={(event) => void submit(event)} className="liquid-glass-panel space-y-5 rounded-2xl border border-white/12 bg-white/[0.045] p-5 sm:p-6">
+        <div>
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-medium text-ink-secondary">Fichier ou dossier du jeu</span>
+            <div className="flex gap-2">
+              <input
+                value={path}
+                onChange={(event) => setPath(event.target.value)}
+                placeholder={platform === 'windows' ? 'C:\\Jeux\\MonJeu\\jeu.exe' : platform === 'macos' ? '/Applications/MonJeu.app' : '/home/moi/Jeux/monjeu'}
+                className="min-w-0 flex-1 rounded-lg border border-white/14 bg-black/20 px-3 py-2.5 font-mono text-xs text-ink-primary outline-none placeholder:text-ink-muted focus:border-accent/60"
+              />
+              <button type="button" onClick={() => void chooseFile()} className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-white/14 bg-white/[0.05] px-3 py-2 text-xs font-medium text-ink-primary hover:bg-white/[0.09]">
+                <FolderOpen className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                Parcourir
+              </button>
+            </div>
+          </label>
+          <p className="mt-1.5 text-[11px] text-ink-muted">
+            Exécutables, raccourcis .lnk, applications .app, scripts et AppImage. Un dossier est accepté si un exécutable est détecté.
+          </p>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-medium text-ink-secondary">Titre affiché</span>
+            <input
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder="Mon jeu"
+              maxLength={200}
+              className="w-full rounded-lg border border-white/14 bg-black/20 px-3 py-2.5 text-sm text-ink-primary outline-none placeholder:text-ink-muted focus:border-accent/60"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-medium text-ink-secondary">Dossier de travail (optionnel)</span>
+            <input
+              value={workdir}
+              onChange={(event) => setWorkdir(event.target.value)}
+              placeholder="Dossier depuis lequel lancer le jeu"
+              className="w-full rounded-lg border border-white/14 bg-black/20 px-3 py-2.5 font-mono text-xs text-ink-primary outline-none placeholder:text-ink-muted focus:border-accent/60"
+            />
+          </label>
+        </div>
+
+        <label className="block">
+          <span className="mb-1.5 block text-xs font-medium text-ink-secondary">Arguments (un par ligne, optionnel)</span>
+          <textarea
+            value={argsText}
+            onChange={(event) => setArgsText(event.target.value)}
+            rows={3}
+            placeholder={'-windowed\n--lang=fr'}
+            className="w-full resize-y rounded-lg border border-white/14 bg-black/20 px-3 py-2.5 font-mono text-xs text-ink-primary outline-none placeholder:text-ink-muted focus:border-accent/60"
+          />
+          <span className="mt-1 block text-[11px] text-ink-muted">Chaque ligne devient un argument distinct. Aucun argument n’est synchronisé.</span>
+        </label>
+
+        <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-medium text-ink-secondary">Jaquette personnalisée (optionnel)</span>
+            <input
+              value={coverPath}
+              onChange={(event) => setCoverPath(event.target.value)}
+              placeholder="Chemin d’une image PNG, JPG ou WebP"
+              className="w-full rounded-lg border border-white/14 bg-black/20 px-3 py-2.5 font-mono text-xs text-ink-primary outline-none placeholder:text-ink-muted focus:border-accent/60"
+            />
+          </label>
+          <button type="button" onClick={() => void chooseCover()} className="mt-6 inline-flex h-[42px] items-center justify-center gap-1.5 rounded-lg border border-white/14 bg-white/[0.05] px-3 text-xs font-medium text-ink-primary hover:bg-white/[0.09]">
+            <ImageIcon className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+            Choisir
+          </button>
+        </div>
+
+        <label className="flex items-start gap-2.5 rounded-lg border border-white/10 bg-black/15 p-3">
+          <input
+            type="checkbox"
+            checked={allowScripts}
+            onChange={(event) => setAllowScripts(event.target.checked)}
+            className="mt-0.5 h-4 w-4 rounded border-white/20 bg-black/30 accent-[var(--accent-primary)]"
+          />
+          <span>
+            <span className="block text-xs font-medium text-ink-primary">Autoriser les scripts</span>
+            <span className="mt-0.5 block text-[11px] text-ink-muted">Nécessaire pour les fichiers .sh, .bat, .cmd et similaires. Une confirmation est demandée à chaque lancement.</span>
+          </span>
+        </label>
+
+        {error ? <p className="rounded-lg border border-red-300/20 bg-red-300/10 px-3 py-2 text-xs text-red-200">{error}</p> : null}
+
+        {platform === 'android' || platform === 'ios' ? (
+          <p className="rounded-lg border border-amber-300/20 bg-amber-300/10 px-3 py-2 text-[11px] leading-relaxed text-amber-100">
+            Sur mobile, l’ajout direct par chemin dépend des permissions du système. Le scan et les liens profonds restent les méthodes recommandées.
+          </p>
+        ) : null}
+
+        <div className="flex flex-wrap justify-end gap-2 border-t border-white/10 pt-4">
+          <button type="button" onClick={() => navigate(-1)} className="rounded-lg border border-white/14 bg-white/[0.04] px-4 py-2 text-sm font-medium text-ink-primary hover:bg-white/[0.08]">
+            Annuler
+          </button>
+          <button type="submit" disabled={busy} className="inline-flex items-center gap-2 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-accent-contrast transition-opacity hover:opacity-90 disabled:opacity-50">
+            {busy ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.8} aria-hidden="true" /> : <PlusCircle className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />}
+            Ajouter à la bibliothèque
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+const SCAN_TABS: { key: 'all' | ScanStatus; label: string }[] = [
+  { key: 'all', label: 'Tout' },
+  { key: 'new', label: 'Nouveaux' },
+  { key: 'known', label: 'Connus' },
+  { key: 'added', label: 'Ajoutés' },
+  { key: 'ignored', label: 'Ignorés' },
+  { key: 'banned', label: 'Bannis' },
+];
+
+const STATUS_LABELS: Record<ScanStatus, string> = {
+  new: 'Nouveau',
+  known: 'Connu',
+  added: 'Ajouté',
+  ignored: 'Ignoré',
+  banned: 'Banni',
+};
+
+export function KnownPage() {
+  const scanGames = useLauncherStore((state) => state.scanGames);
+  const scanFilter = useLauncherStore((state) => state.scanFilter);
+  const scanning = useLauncherStore((state) => state.scanning);
+  const scanProgress = useLauncherStore((state) => state.scanProgress);
+  const scanSummary = useLauncherStore((state) => state.scanSummary);
+  const curation = useLauncherStore((state) => state.curation);
+  const remoteCuration = useLauncherStore((state) => state.remoteCuration);
+  const refreshScan = useLauncherStore((state) => state.refreshScan);
+  const refreshCuration = useLauncherStore((state) => state.refreshCuration);
+  const startScan = useLauncherStore((state) => state.startScan);
+  const cancelScan = useLauncherStore((state) => state.cancelScan);
+  const scanAction = useLauncherStore((state) => state.scanAction);
+  const [query, setQuery] = useState('');
+
+  useEffect(() => {
+    void refreshScan('all');
+    void refreshCuration();
+  }, [refreshScan, refreshCuration]);
+
+  const selectTab = (tab: 'all' | ScanStatus) => {
+    void refreshScan(tab);
+  };
+
+  const visible = scanGames.filter((game) =>
+    query.trim() ? `${game.title} ${game.path}`.toLowerCase().includes(query.trim().toLowerCase()) : true,
+  );
+
+  const progressPercent =
+    scanProgress && scanSummary && scanSummary.scanned > 0
+      ? Math.min(100, Math.round((scanProgress.scanned / Math.max(1, scanSummary.scanned)) * 100))
+      : scanning
+        ? 12
+        : 0;
+
+  return (
+    <div>
+      <PageHeader
+        title="Connus"
+        description="Les jeux détectés sur cet appareil. Accepte, ignore ou bannis un résultat : ces décisions restent locales et ne sont appliquées qu’à cet appareil."
+        actions={
+          scanning ? (
+            <button type="button" onClick={() => void cancelScan()} className="inline-flex items-center gap-1.5 rounded-lg border border-white/14 bg-white/[0.05] px-3 py-2 text-sm font-medium text-ink-primary">
+              <X className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+              Annuler
+            </button>
+          ) : (
+            <button type="button" onClick={() => void startScan()} className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-contrast">
+              <Radar className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+              Scanner
+            </button>
+          )
+        }
+      />
+
+      {scanning || scanProgress ? (
+        <div className="mb-5 rounded-xl border border-white/10 bg-white/[0.035] p-4">
+          <div className="flex items-center justify-between gap-3 text-xs text-ink-secondary">
+            <span className="inline-flex items-center gap-1.5">
+              <Loader2 className={`h-3.5 w-3.5 ${scanning ? 'animate-spin' : ''}`} strokeWidth={1.8} aria-hidden="true" />
+              {scanning ? 'Scan en cours…' : 'Dernier scan'}
+            </span>
+            <span>
+              {scanProgress?.scanned ?? 0} dossier(s) · {scanProgress?.candidates ?? scanSummary?.candidates ?? 0} candidat(s)
+            </span>
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10">
+            <div className="h-full rounded-full bg-accent transition-all" style={{ width: `${progressPercent}%` }} />
+          </div>
+        </div>
+      ) : null}
+
+      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+        <div className="flex flex-wrap gap-1.5">
+          {SCAN_TABS.map((tab) => (
+            <button
+              key={tab.key}
+              type="button"
+              onClick={() => selectTab(tab.key)}
+              className={`rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors ${
+                scanFilter === tab.key ? 'bg-white/[0.13] text-ink-primary' : 'text-ink-secondary hover:bg-white/[0.06]'
+              }`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        <input
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Filtrer les résultats…"
+          className="w-full rounded-lg border border-white/12 bg-black/20 px-3 py-1.5 text-xs text-ink-primary outline-none placeholder:text-ink-muted focus:border-accent/60 sm:max-w-xs"
+        />
+      </div>
+
+      {!isTauriRuntime() ? (
+        <div className="mb-4 rounded-lg border border-amber-300/20 bg-amber-300/10 px-3 py-2 text-xs text-amber-100">
+          Le scan de disque nécessite l’application native. En navigateur, l’analyse est désactivée.
+        </div>
+      ) : null}
+
+      {visible.length === 0 ? (
+        <EmptyState
+          icon={<Compass className="h-6 w-6" strokeWidth={1.6} aria-hidden="true" />}
+          title="Aucun résultat à afficher"
+          description="Lance un scan pour chercher les jeux installés dans les dossiers standards. Les résultats restent modifiables à tout moment."
+          action={
+            <button type="button" onClick={() => void startScan()} disabled={scanning} className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-contrast disabled:opacity-50">
+              Lancer un scan
+            </button>
+          }
+        />
+      ) : (
+        <div className="space-y-2">
+          {visible.map((game) => (
+            <ScanRow key={game.stableKey} game={game} onAction={(action) => void scanAction(game.stableKey, action)} />
+          ))}
+        </div>
+      )}
+
+      {(curation.length > 0 || remoteCuration.length > 0) ? (
+        <div className="mt-8">
+          <h2 className="text-sm font-semibold text-ink-primary">Bibliothèques partagées</h2>
+          <p className="mt-1 text-xs text-ink-secondary">
+            Lecture seule : les bannis et ignorés des autres appareils ne modifient jamais cette bibliothèque.
+          </p>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            {remoteCuration.map((snapshot) => (
+              <div key={snapshot.deviceId} className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
+                <p className="truncate font-mono text-[10px] text-ink-muted">{snapshot.deviceId}</p>
+                <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-ink-secondary">
+                  <span>{snapshot.bans.length} banni(s)</span>
+                  <span>{snapshot.ignored.length} ignoré(s)</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function ScanRow({ game, onAction }: { game: ScanGame; onAction: (action: 'accept' | 'ignore' | 'unignore' | 'ban' | 'unban') => void }) {
+  return (
+    <div className="liquid-glass-panel flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 sm:flex-row sm:items-center">
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="truncate text-sm font-medium text-ink-primary">{game.title}</p>
+          <PlatformBadge platform={game.platform} />
+          <span className="rounded border border-white/10 bg-white/[0.05] px-1.5 py-0.5 text-[10px] text-ink-secondary">
+            {STATUS_LABELS[game.status]}
+          </span>
+          <span className="text-[10px] text-ink-muted">{game.source}</span>
+        </div>
+        <p className="mt-1 break-all font-mono text-[10px] leading-snug text-ink-muted">{game.path}</p>
+        <p className="mt-1 text-[10px] text-ink-muted">
+          {game.sizeBytes ? `${(game.sizeBytes / 1024 / 1024).toFixed(0)} Mo` : 'Taille inconnue'} · vu le {formatRelativeDate(game.lastSeen)}
+        </p>
+      </div>
+      <div className="flex shrink-0 flex-wrap items-center gap-1.5">
+        {game.status === 'new' || game.status === 'known' ? (
+          <>
+            <button type="button" onClick={() => onAction('accept')} className="inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1.5 text-[11px] font-semibold text-accent-contrast">
+              <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+              Ajouter
+            </button>
+            <button type="button" onClick={() => onAction('ignore')} className="rounded-lg border border-white/12 px-2.5 py-1.5 text-[11px] font-medium text-ink-secondary hover:bg-white/[0.06]">
+              Ignorer
+            </button>
+            <button type="button" onClick={() => onAction('ban')} className="rounded-lg border border-white/12 px-2.5 py-1.5 text-[11px] font-medium text-ink-secondary hover:bg-white/[0.06]">
+              Bannir
+            </button>
+          </>
+        ) : null}
+        {game.status === 'ignored' ? (
+          <button type="button" onClick={() => onAction('unignore')} className="rounded-lg border border-white/12 px-2.5 py-1.5 text-[11px] font-medium text-ink-secondary hover:bg-white/[0.06]">
+            Ne plus ignorer
+          </button>
+        ) : null}
+        {game.status === 'banned' ? (
+          <button type="button" onClick={() => onAction('unban')} className="rounded-lg border border-white/12 px-2.5 py-1.5 text-[11px] font-medium text-ink-secondary hover:bg-white/[0.06]">
+            Débannir
+          </button>
+        ) : null}
+        {game.status === 'added' ? (
+          <Link to="/library" className="rounded-lg border border-white/12 px-2.5 py-1.5 text-[11px] font-medium text-ink-secondary hover:bg-white/[0.06]">
+            Voir la bibliothèque
+          </Link>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+export function SettingsPage() {
+  const settings = useLauncherStore((state) => state.settings);
+  const profile = useLauncherStore((state) => state.profile);
+  const account = useLauncherStore((state) => state.account);
+  const supabaseConfigured = useLauncherStore((state) => state.supabaseConfigured);
+  const saveSettings = useLauncherStore((state) => state.saveSettings);
+  const activeTheme = useThemeStore((state) => state.activeTheme);
+  const [deviceName, setDeviceName] = useState(settings.deviceName);
+
+  useEffect(() => {
+    setDeviceName(settings.deviceName);
+  }, [settings.deviceName]);
+
+  const saveDeviceName = () => {
+    const next = deviceName.trim() || 'Mon appareil';
+    setDeviceName(next);
+    if (next !== settings.deviceName) void saveSettings({ deviceName: next });
+  };
+
+  return (
+    <div className="max-w-3xl">
+      <PageHeader title="Réglages" description="Apparence, confidentialité et synchronisation. Tout est enregistré localement pour cet appareil." />
+
+      <section className="liquid-glass-panel rounded-2xl border border-white/12 bg-white/[0.04] p-5">
+        <h2 className="text-sm font-semibold text-ink-primary">Apparence</h2>
+        <p className="mt-1 text-xs text-ink-secondary">Huit thèmes, appliqués instantanément et conservés sur cet appareil.</p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
+          <div>
+            <ThemeSwitcher />
+            <p className="mt-2 text-xs text-ink-muted">{activeTheme.description}</p>
+          </div>
+          <div className="flex gap-1.5">
+            {activeTheme.previewSwatches.map((color) => (
+              <span key={color} className="h-8 w-8 rounded-lg border border-white/20" style={{ backgroundColor: color }} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+        <h2 className="text-sm font-semibold text-ink-primary">Confort</h2>
+        <div className="mt-4 space-y-3">
+          <label className="flex items-start justify-between gap-4">
+            <span>
+              <span className="block text-sm text-ink-primary">Réduire les animations</span>
+              <span className="block text-xs text-ink-muted">Supprime les mouvements décoratifs et les transitions longues.</span>
+            </span>
+            <input
+              type="checkbox"
+              checked={settings.reducedMotion}
+              onChange={(event) => void saveSettings({ reducedMotion: event.target.checked })}
+              className="mt-0.5 h-5 w-5 accent-[var(--accent-primary)]"
+            />
+          </label>
+          <label className="flex items-start justify-between gap-4">
+            <span>
+              <span className="block text-sm text-ink-primary">Mode performance</span>
+              <span className="block text-xs text-ink-muted">Réduit les effets de verre et les animations en arrière-plan.</span>
+            </span>
+            <input
+              type="checkbox"
+              checked={settings.performanceMode}
+              onChange={(event) => void saveSettings({ performanceMode: event.target.checked })}
+              className="mt-0.5 h-5 w-5 accent-[var(--accent-primary)]"
+            />
+          </label>
+        </div>
+      </section>
+
+      <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+        <h2 className="text-sm font-semibold text-ink-primary">Synchronisation</h2>
+        <p className="mt-1 text-xs text-ink-secondary">
+          Optionnelle. Aucun chemin, exécutable ou argument n’est envoyé. Les bannis et ignorés restent locaux et visibles en lecture seule depuis les autres appareils.
+        </p>
+        <label className="mt-4 flex items-start justify-between gap-4">
+          <span>
+            <span className="block text-sm text-ink-primary">Autoriser la synchronisation</span>
+            <span className="block text-xs text-ink-muted">Temps de jeu, favoris, thèmes, réglages et jaquettes uniquement.</span>
+          </span>
+          <input
+            type="checkbox"
+            checked={settings.syncEnabled}
+            onChange={(event) => void saveSettings({ syncEnabled: event.target.checked })}
+            className="mt-0.5 h-5 w-5 accent-[var(--accent-primary)]"
+          />
+        </label>
+        <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-medium text-ink-secondary">Nom de cet appareil</span>
+            <input
+              value={deviceName}
+              onChange={(event) => setDeviceName(event.target.value)}
+              onBlur={saveDeviceName}
+              maxLength={80}
+              className="w-full rounded-lg border border-white/14 bg-black/20 px-3 py-2 text-sm text-ink-primary outline-none focus:border-accent/60"
+            />
+          </label>
+          <Link to="/account" className="rounded-lg border border-white/14 bg-white/[0.05] px-3 py-2 text-center text-xs font-medium text-ink-primary hover:bg-white/[0.09]">
+            {account ? 'Gérer le compte' : 'Connecter un compte'}
+          </Link>
+        </div>
+        <div className={`mt-3 flex items-center gap-2 rounded-lg border px-3 py-2 text-[11px] ${supabaseConfigured ? 'border-emerald-300/20 bg-emerald-300/10 text-emerald-100' : 'border-amber-300/20 bg-amber-300/10 text-amber-100'}`}>
+          {supabaseConfigured ? <Cloud className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" /> : <CloudOff className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />}
+          {supabaseConfigured ? 'Backend Supabase configuré sur cet appareil.' : 'Supabase non configuré : la synchronisation est indisponible. Voir docs/SUPABASE.md et les variables VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY du build.'}
+        </div>
+      </section>
+
+      <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+        <h2 className="text-sm font-semibold text-ink-primary">Profil local</h2>
+        <p className="mt-1 text-xs text-ink-secondary">Ce profil identifie cet appareil. Il est distinct du compte de synchronisation.</p>
+        <div className="mt-3 flex flex-wrap gap-4 text-xs text-ink-secondary">
+          <span>Pseudo : <strong className="text-ink-primary">{profile?.pseudo ?? '—'}</strong></span>
+          <span>Nom : <strong className="text-ink-primary">{profile?.displayName ?? '—'}</strong></span>
+          <span>Depuis : <strong className="text-ink-primary">{profile ? formatRelativeDate(profile.createdAt) : '—'}</strong></span>
+        </div>
+        <Link to="/profile" className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-accent">
+          Ouvrir mon profil
+          <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+        </Link>
+      </section>
+
+      <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
+          <ShieldCheck className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+          Données et confidentialité
+        </h2>
+        <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
+          La bibliothèque, les chemins et l’historique local sont stockés dans une base SQLite sur cet appareil. Aucun serveur communautaire, catalogue ou publication n’est contacté. La suppression de l’application peut supprimer ces données : exporte ce que tu souhaites conserver.
+        </p>
+        <p className="mt-2 text-[11px] text-ink-muted">Version {APP_VERSION} · Tauri 2 · React {`19`}</p>
+      </section>
+    </div>
+  );
+}

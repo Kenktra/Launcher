@@ -1,0 +1,287 @@
+name: Release installers
+
+# CLI Tauri via `bunx @tauri-apps/cli` (binaire `tauri`) plutôt que
+# `tauri-action`, pour garder exactement le même chemin que le build local.
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TARGET_DIR: ${{ github.workspace }}/target
+
+jobs:
+  desktop:
+    name: Desktop ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-22.04
+          - windows-latest
+          - macos-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Linux dependencies
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            libssl-dev \
+            build-essential \
+            rpm \
+            libfuse2
+
+      - name: Add macOS universal targets
+        if: matrix.os == 'macos-latest'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build frontend
+        run: bun run build
+
+      - name: Build Tauri bundles (macOS universal)
+        if: matrix.os == 'macos-latest'
+        working-directory: apps/desktop
+        run: bunx @tauri-apps/cli build --target universal-apple-darwin
+
+      - name: Build Tauri bundles
+        if: matrix.os != 'macos-latest'
+        working-directory: apps/desktop
+        run: bunx @tauri-apps/cli build
+
+      - name: Collect desktop bundles
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/desktop
+          while IFS= read -r -d '' dir; do
+            cp -R "$dir/." artifacts/desktop/
+          done < <(find target apps/desktop/src-tauri/target -type d -path '*/release/bundle' -print0 2>/dev/null || true)
+          test "$(find artifacts/desktop -type f | wc -l)" -gt 0
+
+      - name: Upload desktop bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: gamelauncher-desktop-${{ matrix.os }}
+          path: artifacts/desktop
+          if-no-files-found: error
+
+  android:
+    name: Android APK (debug-signed)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages and NDK
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;26.1.10909125"
+          {
+            echo "NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125"
+            echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125"
+          } >> "$GITHUB_ENV"
+
+      - name: Add Android Rust targets
+        run: |
+          rustup target add \
+            aarch64-linux-android \
+            armv7-linux-androideabi \
+            i686-linux-android \
+            x86_64-linux-android
+
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build frontend
+        run: bun run build
+
+      - name: Initialize Android project if missing
+        working-directory: apps/desktop
+        run: |
+          if [ ! -d src-tauri/gen/android ]; then
+            bunx @tauri-apps/cli android init --ci || bunx @tauri-apps/cli android init
+          fi
+
+      - name: Build debug APK
+        working-directory: apps/desktop
+        run: bunx @tauri-apps/cli android build --apk --debug
+
+      - name: Collect APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/android
+          find apps/desktop/src-tauri/gen/android target -name '*.apk' -type f \
+            -exec cp {} artifacts/android/ \;
+          test "$(find artifacts/android -name '*.apk' | wc -l)" -gt 0
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: gamelauncher-android
+          path: artifacts/android
+          if-no-files-found: error
+
+  ios-scaffold:
+    name: iOS project (unsigned, best effort)
+    runs-on: macos-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Build frontend
+        run: bun run build
+
+      - name: Initialize iOS project if missing
+        working-directory: apps/desktop
+        run: |
+          if [ ! -d src-tauri/gen/apple ]; then
+            bunx @tauri-apps/cli ios init --ci || bunx @tauri-apps/cli ios init
+          fi
+
+      - name: Upload generated iOS project
+        uses: actions/upload-artifact@v4
+        with:
+          name: gamelauncher-ios-project
+          path: apps/desktop/src-tauri/gen/apple
+          if-no-files-found: warn
+
+  release:
+    name: Draft GitHub Release
+    needs:
+      - desktop
+      - android
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download desktop bundles
+        uses: actions/download-artifact@v4
+        with:
+          pattern: gamelauncher-desktop-*
+          path: artifacts
+          merge-multiple: true
+
+      - name: Download Android APK
+        uses: actions/download-artifact@v4
+        with:
+          name: gamelauncher-android
+          path: artifacts/android
+
+      - name: Normalize names and checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(node -p "require('./package.json').version")"
+          mkdir -p release-assets
+
+          while IFS= read -r -d '' file; do
+            base="$(basename "$file")"
+            out=""
+            case "$base" in
+              *.exe) out="GameLauncher-${VERSION}-windows-x64-setup.exe" ;;
+              *.msi) out="GameLauncher-${VERSION}-windows-x64.msi" ;;
+              *.AppImage) out="GameLauncher-${VERSION}-linux-x86_64.AppImage" ;;
+              *.deb) out="GameLauncher-${VERSION}-linux-amd64.deb" ;;
+              *.rpm) out="GameLauncher-${VERSION}-linux-x86_64.rpm" ;;
+              *.dmg) out="GameLauncher-${VERSION}-macos.dmg" ;;
+              *.apk) out="GameLauncher-${VERSION}-android.apk" ;;
+              *) continue ;;
+            esac
+            cp "$file" "release-assets/$out"
+          done < <(find artifacts -type f -print0)
+
+          test "$(find release-assets -type f | wc -l)" -gt 0
+          for pattern in '*.exe' '*.msi' '*.AppImage' '*.deb' '*.rpm' '*.dmg' '*.apk'; do
+            count="$(find release-assets -maxdepth 1 -type f -name "$pattern" | wc -l)"
+            if [ "$count" -eq 0 ]; then
+              echo "Artefact manquant : $pattern" >&2
+              exit 1
+            fi
+          done
+          (cd release-assets && sha256sum * > SHA256SUMS.txt)
+          ls -lh release-assets
+
+      - name: Create draft release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', github.run_number) }}
+          name: GameLauncher ${{ github.ref_type == 'tag' && github.ref_name || format('build {0}', github.run_number) }}
+          draft: true
+          prerelease: false
+          generate_release_notes: true
+          files: release-assets/*
+          body: |
+            ## GameLauncher
+
+            Installeurs générés par la CI. Cette release est un **brouillon** :
+            vérifiez les artefacts avant de la publier.
+
+            - Windows : NSIS/MSI non signés — SmartScreen affichera un avertissement.
+            - Linux : AppImage, `.deb`, `.rpm`.
+            - macOS : `.dmg` non signé — Gatekeeper affichera un avertissement.
+            - Android : APK debug-signé, à installer par sideload.
+            - iOS : pas d'IPA signé dans cette release. Voir `docs/BUILD.md`
+              pour AltStore/SideStore (Apple ID gratuit, expiration 7 jours).
+
+            Vérifiez les empreintes avec `SHA256SUMS.txt`. Aucun certificat payant
+            n'est utilisé.
