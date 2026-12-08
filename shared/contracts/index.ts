@@ -1068,6 +1068,8 @@ export interface AdminUserLibraryItemDto {
   inLibrary: boolean;
   installed: boolean;
   installedVersion: string | null;
+  downloadedBuild?: boolean;
+  downloadedVersion?: string | null;
   playtimeMinutes: number;
   lastPlayedAt: string | null;
   isFavorite: boolean;
@@ -1091,6 +1093,7 @@ export interface AdminUserInspectorDto {
     totalPlaytimeMinutes: number;
     gamesInLibrary: number;
     installedGames: number;
+    downloadedBuilds: number;
     favorites: number;
     collections: number;
     level: number;

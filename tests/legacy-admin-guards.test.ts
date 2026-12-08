@@ -47,7 +47,7 @@ test('les routes admin legacy exigent une authentification', async () => {
 });
 
 test('le catalogue et les faux profils legacy ne sont pas publics en production', async () => {
-  for (const route of ['/api/games', '/api/developers', '/api/developers/me/games', '/api/favorites', '/api/users/leaderboard']) {
+  for (const route of ['/api/games', '/api/developers', '/api/developers/me/games', '/api/users/leaderboard']) {
     const res = await fetch(`${base}${route}`);
     assert.equal(res.status, 200, `${route} doit répondre sans erreur.`);
     const payload = (await res.json()) as { data?: unknown };
@@ -57,6 +57,14 @@ test('le catalogue et les faux profils legacy ne sont pas publics en production'
       : Boolean(data && typeof data === 'object' && 'items' in data && Array.isArray((data as { items: unknown[] }).items) && (data as { items: unknown[] }).items.length === 0);
     assert.equal(empty, true, `${route} ne doit exposer aucun catalogue de démonstration.`);
   }
+
+  // Les favoris sont privés : plus de lecture ni d'écriture anonyme.
+  const anonFavorites = await fetch(`${base}/api/favorites`);
+  assert.equal(anonFavorites.status, 401);
+  const anonFavoriteWrite = await fetch(`${base}/api/favorites/game-void-drift-3d`, {
+    method: 'POST',
+  });
+  assert.equal(anonFavoriteWrite.status, 401);
 
   const profile = await fetch(`${base}/api/developers/studio-nova`);
   assert.equal(profile.status, 404);

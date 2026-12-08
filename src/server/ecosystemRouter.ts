@@ -1,4 +1,6 @@
 import crypto from 'crypto';
+import fs from 'fs';
+import path from 'path';
 import type { Express, Request, Response } from 'express';
 import type {
   ActivePlayCalculationRule,
@@ -139,6 +141,88 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
 
   const playerStore = new Map<string, PlayerInternalEcosystemData>();
   const globalActivityFeed: SocialActivityEventDto[] = [];
+  const ecosystemDir = path.join(platformStore.dataDir, 'ecosystem');
+
+  /** Les Maps/Sets de l'écosystème sont sérialisés dans un fichier par compte. */
+  function serializePlayer(data: PlayerInternalEcosystemData): Record<string, unknown> {
+    return {
+      ...data,
+      exploredUniverseZones: Array.from(data.exploredUniverseZones),
+      unlockedBadgeTimestamps: Array.from(data.unlockedBadgeTimestamps.entries()),
+      discoveredEasterEggTimestamps: Array.from(data.discoveredEasterEggTimestamps.entries()),
+      gameTelemetry: Array.from(data.gameTelemetry.entries()),
+      friendStatuses: Array.from(data.friendStatuses.entries()),
+    };
+  }
+
+  function persistPlayer(userId: string, data: PlayerInternalEcosystemData): void {
+    try {
+      fs.mkdirSync(ecosystemDir, { recursive: true });
+      const file = path.join(ecosystemDir, `${userId.replace(/[^a-zA-Z0-9_-]/g, '_')}.json`);
+      const temporary = `${file}.tmp`;
+      fs.writeFileSync(temporary, JSON.stringify(serializePlayer(data)), 'utf8');
+      fs.renameSync(temporary, file);
+    } catch {
+      // Une erreur disque ne doit jamais casser une requête de jeu.
+    }
+  }
+
+  function persistAllPlayers(): void {
+    for (const [userId, data] of playerStore) persistPlayer(userId, data);
+  }
+
+  function revivePlayer(raw: unknown): PlayerInternalEcosystemData | null {
+    if (!raw || typeof raw !== 'object') return null;
+    const value = raw as Record<string, unknown>;
+    if (!Array.isArray(value.sessions) || !Array.isArray(value.collections)) return null;
+    const mapFrom = <T>(entries: unknown): Map<string, T> =>
+      new Map(Array.isArray(entries) ? (entries as Array<[string, T]>) : []);
+    return {
+      userId: String(value.userId ?? ''),
+      activePlayCalcRule: (value.activePlayCalcRule as ActivePlayCalculationRule) ?? 'balanced_5m_grace',
+      privacy: { ...DEFAULT_PRIVACY_SETTINGS, ...(value.privacy as object) },
+      preferredRenderMode: value.preferredRenderMode === '2d' ? '2d' : '3d',
+      cameraAutoRotate: value.cameraAutoRotate !== false,
+      ambientPreset: (value.ambientPreset as PlayerInternalEcosystemData['ambientPreset']) ?? 'liquid_chrome',
+      exploredUniverseZones: new Set(
+        Array.isArray(value.exploredUniverseZones)
+          ? (value.exploredUniverseZones as string[])
+          : [],
+      ),
+      unlockedBadgeTimestamps: mapFrom<string>(value.unlockedBadgeTimestamps),
+      discoveredEasterEggTimestamps: mapFrom<string>(value.discoveredEasterEggTimestamps),
+      sessions: value.sessions as GameSessionRecordDto[],
+      gameTelemetry: mapFrom<GameTelemetryRecord>(value.gameTelemetry),
+      collections: value.collections as PersonalGameCollectionDto[],
+      downloads: Array.isArray(value.downloads) ? (value.downloads as ManagedDownloadItemDto[]) : [],
+      defaultInstallDirectory:
+        String(value.defaultInstallDirectory ?? '') || 'C:\\Games\\GameLauncher\\Library',
+      friendStatuses: mapFrom<'accepted' | 'pending_incoming' | 'pending_outgoing' | 'blocked'>(
+        value.friendStatuses,
+      ),
+    };
+  }
+
+  function loadPersistedPlayer(userId: string): PlayerInternalEcosystemData | null {
+    try {
+      const file = path.join(ecosystemDir, `${userId.replace(/[^a-zA-Z0-9_-]/g, '_')}.json`);
+      if (!fs.existsSync(file)) return null;
+      const revived = revivePlayer(JSON.parse(fs.readFileSync(file, 'utf8')));
+      return revived && revived.userId === userId ? revived : null;
+    } catch {
+      return null;
+    }
+  }
+
+  // Toute mutation réussie de l'écosystème est persistée sur disque.
+  app.use('/api/ecosystem', (req, _res, next) => {
+    if (req.method !== 'GET' && req.method !== 'HEAD') {
+      _res.on('finish', () => {
+        if (_res.statusCode < 400) persistAllPlayers();
+      });
+    }
+    next();
+  });
 
   function isoDaysAgo(daysAgo: number, hourUtc = 20, minuteUtc = 15): string {
     const d = new Date(Date.now() - daysAgo * 86_400_000);
@@ -306,6 +390,11 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
   function ensurePlayerEcosystem(user: ServerUserRecord): PlayerInternalEcosystemData {
     const existing = playerStore.get(user.id);
     if (existing) return existing;
+    const persisted = loadPersistedPlayer(user.id);
+    if (persisted) {
+      playerStore.set(user.id, persisted);
+      return persisted;
+    }
 
     const isSuperOrPlayer = user.userName === 'superadmin' || user.userName === 'player_one';
     const multiplier =
@@ -362,8 +451,13 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
     const shaCitadel = crypto.createHash('sha256').update('iron-citadel1.4.2').digest('hex');
     const shaCyber = crypto.createHash('sha256').update('cybergrid-protocol1.1.0').digest('hex');
     const shaVoid = crypto.createHash('sha256').update('void-drift-3d1.0.4').digest('hex');
+    const demoSeed =
+      process.env.SEED_DEMO_ACCOUNTS !== 'false' &&
+      ['superadmin', 'player_one', 'studio_nova', 'moderator', 'admin', 'publication', 'outsider'].includes(
+        user.userName,
+      );
 
-    const initialData: PlayerInternalEcosystemData = {
+    const demoData: PlayerInternalEcosystemData = {
       userId: user.id,
       activePlayCalcRule: 'balanced_5m_grace',
       privacy,
@@ -499,7 +593,31 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
       friendStatuses,
     };
 
+    // Un compte réel démarre avec un écosystème vide : aucune session, installation,
+    // collection, ami ou statistique fictive. Seuls les comptes de démonstration
+    // explicitement activés reçoivent les données marquées [DÉMO].
+    const initialData: PlayerInternalEcosystemData = demoSeed
+      ? demoData
+      : {
+          userId: user.id,
+          activePlayCalcRule: 'balanced_5m_grace',
+          privacy: structuredClone(DEFAULT_PRIVACY_SETTINGS),
+          preferredRenderMode: universeThresholds.enable3DWebGLByDefault ? '3d' : '2d',
+          cameraAutoRotate: true,
+          ambientPreset: 'liquid_chrome',
+          exploredUniverseZones: new Set(),
+          unlockedBadgeTimestamps: new Map(),
+          discoveredEasterEggTimestamps: new Map(),
+          sessions: [],
+          gameTelemetry: new Map(),
+          collections: [],
+          downloads: [],
+          defaultInstallDirectory: 'C:\\Games\\GameLauncher\\Library',
+          friendStatuses: new Map(),
+        };
+
     playerStore.set(user.id, initialData);
+    persistPlayer(user.id, initialData);
     return initialData;
   }
 
@@ -724,7 +842,7 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
       gameTitle: game.title,
       coverImageUrl: game.coverImageUrl,
       primaryCategory: game.primaryCategory,
-      isFavorite: Boolean(game.isFavorite),
+      isFavorite: platformStore.getUserFavoriteIds(user.id).includes(game.id),
       isInstalled: data.downloads.some(
         (d) => d.gameId === game.id && (d.state === 'Completed' || d.state === 'UpdateAvailable'),
       ),
@@ -1803,16 +1921,26 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
       );
       const collectionIds = collectionIdsByGame.get(stats.gameId) ?? [];
       const addition = additions.get(stats.gameId);
+      const hasRealLibrarySignal =
+        Boolean(addition) ||
+        stats.isFavorite ||
+        stats.isInstalled ||
+        stats.sessionsCount > 0 ||
+        collectionIds.length > 0;
+      if (!hasRealLibrarySignal) continue;
       rows.set(stats.gameId, {
         gameId: stats.gameId,
         slug: stats.gameSlug,
         title: stats.gameTitle,
         coverImageUrl: stats.coverImageUrl,
         inLibrary: true,
-        installed: stats.isInstalled,
-        installedVersion: stats.isInstalled
-          ? completedDownload?.versionNumber ?? game?.currentVersion ?? null
-          : null,
+        // Aucun inventaire local fiable n'est remonté : on ne prétend jamais
+        // qu'un jeu est installé. On expose séparément le build téléchargé.
+        installed: false,
+        installedVersion: null,
+        downloadedBuild: Boolean(completedDownload),
+        downloadedVersion:
+          completedDownload?.versionNumber ?? (stats.isInstalled ? game?.currentVersion ?? null : null),
         playtimeMinutes: Math.round(stats.totalEffectivePlaySeconds / 60),
         lastPlayedAt: stats.lastPlayedAt,
         isFavorite: stats.isFavorite,
@@ -1835,6 +1963,8 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
         inLibrary: true,
         installed: false,
         installedVersion: null,
+        downloadedBuild: false,
+        downloadedVersion: null,
         playtimeMinutes: 0,
         lastPlayedAt: null,
         isFavorite: false,
@@ -1944,6 +2074,7 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
         ),
         gamesInLibrary: library.filter((item) => item.inLibrary).length,
         installedGames: library.filter((item) => item.installed).length,
+        downloadedBuilds: library.filter((item) => item.downloadedBuild).length,
         favorites: library.filter((item) => item.isFavorite).length,
         collections: data.collections.length,
         level: bundle.statistics.level,
@@ -1967,7 +2098,7 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
     const target = platformStore.findUserById(req.params.id);
     if (!target) return fail(res, 404, 'Utilisateur introuvable.');
     const gameId = String(req.body?.gameId ?? '').trim();
-    const game = games.find((entry) => entry.id === gameId);
+    const game = games.find((entry) => entry.id === gameId && entry.status === 'Published');
     if (!game) return fail(res, 404, 'Jeu introuvable dans le catalogue publié.');
     ensurePlayerEcosystem(target);
     const current = platformStore.getLibraryOverride(target.id);

@@ -65,7 +65,12 @@ app.use('/api/ecosystem', (req, res, next) => {
   next();
 });
 
-registerPlatformRoutes({ app, store: platformStore });
+let platformSettings: Record<string, string> = { allowPublicRegistration: 'true' };
+registerPlatformRoutes({
+  app,
+  store: platformStore,
+  getPlatformSettings: () => platformSettings,
+});
 registerControlCenterRoutes({
   app,
   store: platformStore,
@@ -194,6 +199,20 @@ test('Centre de contrôle — modules, thèmes, préférences et inspecteur', as
     assert.equal(login.status, 200);
     playerToken = login.data.accessToken;
     assert.equal(login.data.user.id, playerId);
+  });
+
+  await t.test('le réglage global d’inscription est appliqué par le serveur', async () => {
+    platformSettings = { ...platformSettings, allowPublicRegistration: 'false' };
+    const closed = await api('/api/auth/register', {
+      body: {
+        userName: 'blocked_player',
+        email: 'blocked.player@example.test',
+        password: PLAYER_PASSWORD,
+      },
+    });
+    assert.equal(closed.status, 403);
+    assert.equal(closed.body.code, 'REGISTRATION_DISABLED');
+    platformSettings = { ...platformSettings, allowPublicRegistration: 'true' };
   });
 
   await t.test('le thème neutre est le défaut public', async () => {
@@ -331,6 +350,24 @@ test('Centre de contrôle — modules, thèmes, préférences et inspecteur', as
       token: superToken,
       body: {},
     });
+
+    // Un thème affecté à un rôle ne doit pas pouvoir être archivé sous les pieds des utilisateurs.
+    await api('/api/admin/appearance', {
+      method: 'PUT',
+      token: superToken,
+      body: { roleThemes: { Member: created.data.id } },
+    });
+    const archiveAssigned = await api(`/api/admin/themes/${created.data.id}/archive`, {
+      method: 'POST',
+      token: superToken,
+      body: {},
+    });
+    assert.equal(archiveAssigned.status, 409);
+    await api('/api/admin/appearance', {
+      method: 'PUT',
+      token: superToken,
+      body: { roleThemes: {} },
+    });
   });
 
   await t.test('un thème obligatoire verrouille la préférence personnelle', async () => {
@@ -420,6 +457,13 @@ test('Centre de contrôle — modules, thèmes, préférences et inspecteur', as
     assert.equal(inspector.data.effectiveAccess.themeId, 'liquid-glass');
     assert.equal(inspector.data.effectiveAccess.theme.id, 'liquid-glass');
     assert.ok(inspector.data.effectiveAccess.theme.tokens.canvas.startsWith('#'));
+    // Compte réel neuf : aucune session, installation ou statistique fictive.
+    assert.equal(inspector.data.stats.totalPlaytimeMinutes, 0);
+    assert.equal(inspector.data.library.length, 0);
+    assert.ok(
+      fs.existsSync(path.join(dataDir, 'ecosystem', `${playerId}.json`)),
+      'L’écosystème du compte doit être persisté sur disque.',
+    );
     assert.ok(Array.isArray(inspector.data.library));
     assert.ok(Array.isArray(inspector.data.effectiveAccess.modules));
   });
@@ -483,6 +527,24 @@ test('Centre de contrôle — modules, thèmes, préférences et inspecteur', as
     );
     assert.equal(modules.status, 200);
     assert.ok(modules.data.modules.every((module) => !module.enabled || module.id !== 'messaging'));
+  });
+
+  await t.test('les permissions d’un rôle sont réellement remplacées', async () => {
+    const updated = await api<{ name: string; permissions: string[] }>('/api/roles/Member', {
+      method: 'PUT',
+      token: superToken,
+      body: { permissions: ['catalog.read'] },
+    });
+    assert.equal(updated.status, 200);
+    assert.deepEqual(updated.data.permissions, ['catalog.read']);
+
+    const roles = await api<Array<{ name: string; permissions: string[] }>>('/api/roles', {
+      token: superToken,
+    });
+    assert.deepEqual(
+      roles.data.find((role) => role.name === 'Member')?.permissions,
+      ['catalog.read'],
+    );
   });
 
   await t.test('les actions administratives sont auditées', async () => {

@@ -318,6 +318,7 @@ interface PlatformDataFile {
   themes: AppearanceThemeDto[];
   appearance: AppearanceSettingsDto;
   preferences: Record<string, UserPreferencesDto>;
+  favorites: Record<string, string[]>;
   libraryOverrides: Record<
     string,
     {
@@ -703,6 +704,8 @@ export class PlatformStore {
             parsed.preferences && typeof parsed.preferences === 'object'
               ? parsed.preferences
               : {},
+          favorites:
+            parsed.favorites && typeof parsed.favorites === 'object' ? parsed.favorites : {},
           libraryOverrides:
             parsed.libraryOverrides && typeof parsed.libraryOverrides === 'object'
               ? parsed.libraryOverrides
@@ -726,6 +729,7 @@ export class PlatformStore {
       themes: structuredClone(BUILTIN_THEMES),
       appearance: structuredClone(DEFAULT_APPEARANCE),
       preferences: {},
+      favorites: {},
       libraryOverrides: {},
       superAdmin: {
         userName: RESERVED_SUPER_ADMIN_USERNAME,
@@ -1086,7 +1090,10 @@ export class PlatformStore {
   ): { ok: true; preferences: UserPreferencesDto } | { ok: false; code: string; error: string } {
     const appearance = this.data.appearance;
     const current = this.getUserPreferences(user.id);
-    const roleLocked = user.roles.some((role) => Boolean(appearance.roleThemes[role]));
+    const roleLocked = user.roles.some((role) => {
+      const theme = this.getThemeById(appearance.roleThemes[role]);
+      return Boolean(theme && theme.status === 'published');
+    });
     if (payload.themeId !== undefined) {
       if (!appearance.allowUserThemeSelection) {
         return {
@@ -1730,6 +1737,23 @@ export class PlatformStore {
         isCurrent: s.id === currentSessionId,
         isRevoked: s.revoked,
       }));
+  }
+
+  /* ------------------------------ Favoris -------------------------------- */
+
+  getUserFavoriteIds(userId: string): string[] {
+    const list = this.data.favorites[userId];
+    return Array.isArray(list) ? list.filter((id) => typeof id === 'string') : [];
+  }
+
+  setUserFavorite(userId: string, gameId: string, favorite: boolean): string[] {
+    const current = this.getUserFavoriteIds(userId);
+    const next = favorite
+      ? Array.from(new Set([...current, gameId]))
+      : current.filter((id) => id !== gameId);
+    this.data.favorites[userId] = next.slice(0, 1000);
+    this.save();
+    return this.data.favorites[userId];
   }
 
   /* ------------------------- Bibliothèques admin ------------------------- */

@@ -177,7 +177,7 @@ export function AdminUserInspectorModal({
               {[
                 { label: 'Temps de jeu', value: `${data.stats.totalPlaytimeMinutes} min` },
                 { label: 'Jeux suivis', value: data.stats.gamesInLibrary },
-                { label: 'Installés (client)', value: data.stats.installedGames },
+                { label: 'Builds téléchargés', value: data.stats.downloadedBuilds },
                 { label: 'Favoris', value: data.stats.favorites },
                 { label: 'Collections', value: data.stats.collections },
                 { label: 'Niveau', value: data.stats.level },
@@ -306,9 +306,9 @@ export function AdminUserInspectorModal({
             {tab === 'Bibliothèque' && (
               <div className="space-y-3">
                 <div className="rounded-xl border border-amber-500/25 bg-amber-500/5 p-3 text-[11px] text-amber-100/90">
-                  <strong>Ajout et retrait réels, audités.</strong> « Installé » provient uniquement des
-                  rapports du client local : ajouter un jeu à la bibliothèque ne l’installe jamais sur
-                  l’appareil. Retirer un jeu conserve ses statistiques et son installation éventuelle.
+                  <strong>Ajout et retrait réels, audités.</strong> Aucun inventaire local fiable n’est
+                  disponible : « build téléchargé » ne signifie pas « installé ». Ajouter un jeu à la
+                  bibliothèque ne l’installe jamais sur l’appareil ; le retrait conserve les statistiques.
                 </div>
                 <div className="flex flex-wrap items-end gap-2 rounded-xl border border-border-subtle bg-base/50 p-3">
                   <label className="min-w-[220px] flex-1 text-[11px] text-ink-secondary">
@@ -342,8 +342,8 @@ export function AdminUserInspectorModal({
                       <tr>
                         <th className="px-3 py-2">Jeu</th>
                         <th className="px-3 py-2">Suivi</th>
-                        <th className="px-3 py-2">Installé</th>
-                        <th className="px-3 py-2">Version</th>
+                        <th className="px-3 py-2">Build téléchargé</th>
+                        <th className="px-3 py-2">Version téléchargée</th>
                         <th className="px-3 py-2">Temps</th>
                         <th className="px-3 py-2">Dernière session</th>
                         <th className="px-3 py-2">Favori</th>
@@ -357,15 +357,15 @@ export function AdminUserInspectorModal({
                           <td className="px-3 py-2 text-ink-primary">{item.title}</td>
                           <td className="px-3 py-2">{item.inLibrary ? 'Oui' : 'Non'}</td>
                           <td className="px-3 py-2">
-                            {item.installed ? (
-                              <span className="inline-flex items-center gap-1 text-emerald-300">
-                                <BadgeCheck className="h-3 w-3" /> Rapporté
+                            {item.downloadedBuild ? (
+                              <span className="inline-flex items-center gap-1 text-sky-300">
+                                <BadgeCheck className="h-3 w-3" /> Oui (serveur)
                               </span>
                             ) : (
                               <span className="text-ink-muted">Non</span>
                             )}
                           </td>
-                          <td className="px-3 py-2 font-mono text-[10px]">{item.installedVersion ?? '—'}</td>
+                          <td className="px-3 py-2 font-mono text-[10px]">{item.downloadedVersion ?? '—'}</td>
                           <td className="px-3 py-2 font-mono text-[10px]">{item.playtimeMinutes} min</td>
                           <td className="px-3 py-2 text-[10px] text-ink-muted">
                             {item.lastPlayedAt ? formatDateTime(item.lastPlayedAt) : '—'}
@@ -575,7 +575,7 @@ export function AdminUserInspectorModal({
                   <p className="mt-1 text-[11px] text-ink-secondary">
                     <Gamepad2 className="mr-1 inline h-3 w-3" />
                     {data.stats.gamesInLibrary} jeu(x) suivis · {data.stats.collections} collection(s) ·{' '}
-                    {data.stats.installedGames} installation(s) rapportée(s) par le client.
+                    {data.stats.downloadedBuilds} build(s) téléchargé(s), installation locale non vérifiée.
                   </p>
                   <div className="mt-2 flex items-center gap-2 text-[11px] text-ink-muted">
                     <Users className="h-3 w-3" /> Les données privées restent isolées par compte ; cette
