@@ -1,6 +1,0 @@
-{
-  "name": "GameLauncher — Liquid Glass Edition",
-  "description": "Plateforme communautaire multiplateforme Web et Desktop Tauri 2 avec interface Liquid Glass Gris et vagues fluides pour découvrir, installer, vérifier (SHA-256) et lancer des jeux multi-moteurs.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

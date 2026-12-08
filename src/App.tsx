@@ -10,13 +10,13 @@ import {
   SuperAdminBootstrapPage,
 } from '@/pages/AuthPages';
 import { CommunityPage, NotificationsPage } from '@/pages/CommunityAndNotificationsPages';
-import { DeveloperPage } from '@/pages/DeveloperPage';
 import { DiscoveriesPage, MyCollectionPage } from '@/pages/DiscoveriesAndCollectionPages';
 import { DownloadsPage, InstalledGamesPage } from '@/pages/DownloadsAndInstalledPages';
 import { FriendsActivityPage } from '@/pages/FriendsActivityPage';
 import { GameDetailPage } from '@/pages/GameDetailPage';
 import { HomePage } from '@/pages/HomePage';
 import { LandingPage } from '@/pages/LandingPage';
+import { LauncherAccessPage } from '@/pages/LauncherAccessPage';
 import { LibraryDiscoverPage } from '@/pages/LibraryDiscoverPage';
 import { MyStatisticsPage } from '@/pages/MyStatisticsPage';
 import { ProfilePage } from '@/pages/ProfilePage';
@@ -46,6 +46,7 @@ export function AppRoutes() {
       {/* Point d'entrée public : la page d'accès au launcher. */}
       <Route path="/" element={<RootEntry />} />
       <Route path="welcome" element={<LandingPage />} />
+      <Route path="launcher" element={<LauncherAccessPage />} />
 
       <Route element={<AppShell />}>
         <Route path="home" element={<HomePage />} />
@@ -108,14 +109,6 @@ export function AppRoutes() {
           element={
             <ProtectedRoute>
               <NotificationsPage />
-            </ProtectedRoute>
-          }
-        />
-        <Route
-          path="developer"
-          element={
-            <ProtectedRoute>
-              <DeveloperPage />
             </ProtectedRoute>
           }
         />

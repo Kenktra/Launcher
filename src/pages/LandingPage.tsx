@@ -21,6 +21,7 @@ import type { GameSummaryDto } from '@shared/contracts';
 import { platformApi, type LandingPayload } from '@/api/platformApi';
 import { CoverImage } from '@/components/ui/CoverImage';
 import { LiquidGlassBackground } from '@/components/ui/LiquidGlassBackground';
+import { detectDevice } from '@/lib/device';
 import { useAuthStore } from '@/stores/authStore';
 
 const FEATURES = [
@@ -65,17 +66,18 @@ export function LandingPage() {
     };
   }, []);
 
-  const device = useMemo(() => {
-    const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent;
-    if (/Windows/i.test(ua)) return { label: 'Windows', icon: Monitor };
-    if (/Macintosh|Mac OS X/i.test(ua)) return { label: 'macOS', icon: Monitor };
-    if (/Android|iPhone|iPad/i.test(ua)) return { label: 'Mobile', icon: Smartphone };
-    if (/Linux/i.test(ua)) return { label: 'Linux', icon: Monitor };
-    return { label: 'Navigateur', icon: Globe2 };
-  }, []);
+  const device = useMemo(
+    () =>
+      detectDevice(
+        typeof navigator === 'undefined' ? '' : navigator.userAgent,
+        { maxTouchPoints: typeof navigator === 'undefined' ? 0 : navigator.maxTouchPoints },
+      ),
+    [],
+  );
+  const DeviceIcon = device.isMobile || device.isTablet ? Smartphone : device.isDesktop ? Monitor : Globe2;
 
   const featured = landing?.featuredGames?.slice(0, 3) ?? [];
-  const isMobileDevice = device.label === 'Mobile';
+  const isMobileDevice = device.isMobile || device.isTablet;
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-canvas text-ink-primary">
@@ -102,43 +104,41 @@ export function LandingPage() {
               ['Studios', '/studios'],
               ['Fonctionnalités', '#fonctionnalites'],
               ['Accès', '#acces'],
-            ].map(([label, href]) => (
-              <a
-                key={label}
-                href={href}
-                className="rounded-full px-3.5 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary"
-              >
-                {label}
-              </a>
-            ))}
+            ].map(([label, href]) =>
+              href.startsWith('/') ? (
+                <Link
+                  key={label}
+                  to={href}
+                  className="rounded-full px-3.5 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary"
+                >
+                  {label}
+                </Link>
+              ) : (
+                <a
+                  key={label}
+                  href={href}
+                  className="rounded-full px-3.5 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary"
+                >
+                  {label}
+                </a>
+              ),
+            )}
           </nav>
 
           <div className="flex items-center gap-2">
-            {user ? (
-              <Link
-                to="/"
-                className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-black transition-transform hover:-translate-y-px"
-              >
-                <Play className="h-3.5 w-3.5" strokeWidth={2.2} />
-                Ouvrir le launcher
-              </Link>
-            ) : (
-              <>
-                <Link
-                  to="/login"
-                  className="hidden rounded-full px-3.5 py-2 text-xs font-medium text-ink-secondary transition-colors hover:text-ink-primary sm:inline-flex"
-                >
-                  Se connecter
-                </Link>
-                <Link
-                  to="/register"
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-black transition-transform hover:-translate-y-px"
-                >
-                  Créer un compte
-                  <ArrowRight className="h-3.5 w-3.5" strokeWidth={2.2} />
-                </Link>
-              </>
-            )}
+            <Link
+              to={user ? '/profile' : '/login'}
+              className="hidden rounded-full px-3.5 py-2 text-xs font-medium text-ink-secondary transition-colors hover:text-ink-primary sm:inline-flex"
+            >
+              {user ? 'Mon compte' : 'Se connecter'}
+            </Link>
+            <Link
+              to={user ? '/home' : '/launcher'}
+              className="inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-xs font-semibold text-black transition-transform hover:-translate-y-px"
+            >
+              <Download className="h-3.5 w-3.5" strokeWidth={2.2} />
+              {user ? 'Ouvrir le launcher' : 'Télécharger / ouvrir'}
+            </Link>
           </div>
         </header>
 
@@ -147,18 +147,29 @@ export function LandingPage() {
             {[
               ['Découvrir', '/discover'],
               ['Studios', '/studios'],
+              ['Launcher', '/launcher'],
               ['Fonctionnalités', '#fonctionnalites'],
               ['Accès', '#acces'],
               ['Connexion', '/login'],
-            ].map(([label, href]) => (
-              <a
-                key={label}
-                href={href}
-                className="shrink-0 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1.5 text-[11px] text-ink-secondary backdrop-blur-md transition-colors hover:bg-white/[0.1] hover:text-ink-primary"
-              >
-                {label}
-              </a>
-            ))}
+            ].map(([label, href]) =>
+              href.startsWith('/') ? (
+                <Link
+                  key={label}
+                  to={href}
+                  className="shrink-0 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1.5 text-[11px] text-ink-secondary backdrop-blur-md transition-colors hover:bg-white/[0.1] hover:text-ink-primary"
+                >
+                  {label}
+                </Link>
+              ) : (
+                <a
+                  key={label}
+                  href={href}
+                  className="shrink-0 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1.5 text-[11px] text-ink-secondary backdrop-blur-md transition-colors hover:bg-white/[0.1] hover:text-ink-primary"
+                >
+                  {label}
+                </a>
+              ),
+            )}
           </nav>
 
         {/* Hero */}
@@ -181,11 +192,11 @@ export function LandingPage() {
 
             <div className="flex flex-wrap items-center gap-3">
               <Link
-                to={user ? '/' : '/login'}
+                to={user ? '/home' : '/launcher'}
                 className="inline-flex items-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-accent-contrast shadow-lg transition-transform hover:-translate-y-0.5"
               >
                 <Gamepad2 className="h-4 w-4" strokeWidth={2} />
-                {user ? 'Continuer dans le launcher' : 'Accéder au launcher'}
+                {user ? 'Continuer dans le launcher' : 'Télécharger ou ouvrir le launcher'}
               </Link>
               <Link
                 to="/discover"
@@ -454,32 +465,36 @@ export function LandingPage() {
               <div className="relative grid items-center gap-8 lg:grid-cols-[1.1fr_0.9fr]">
                 <div className="space-y-4">
                   <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.06] px-3 py-1.5 text-[11px] text-ink-secondary">
-                    <device.icon className="h-3.5 w-3.5" strokeWidth={1.8} />
-                    Détecté : {device.label}
+                    <DeviceIcon className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+                    Détecté : {device.label} · {device.browser}
                   </span>
                   <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
                     Entrez dans le launcher
                   </h2>
                   <p className="max-w-lg text-sm leading-relaxed text-ink-secondary">
-                    Le launcher s’ouvre directement dans votre navigateur : aucune installation n’est
-                    requise. Un client de bureau est prévu, mais aucun installateur signé n’est distribué
-                    dans ce dépôt à ce jour.
+                    {isMobileDevice
+                      ? 'La version mobile s’ouvre dans votre navigateur : aucune installation n’est requise. Ajoutez-la à votre écran d’accueil pour la retrouver en un geste.'
+                      : 'Le launcher s’ouvre dans votre navigateur en un clic. Si un installateur signé est publié pour votre système, la page d’accès vous le propose avec sa taille et son empreinte SHA-256.'}
                   </p>
                   <div className="flex flex-wrap items-center gap-3 pt-1">
                     <Link
-                      to={user ? '/' : '/login'}
+                      to={user ? '/home' : '/launcher'}
                       className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-black transition-transform hover:-translate-y-0.5"
                     >
-                      <Play className="h-4 w-4" strokeWidth={2.2} />
-                      {isMobileDevice ? 'Ouvrir dans le navigateur' : 'Ouvrir le launcher'}
+                      {isMobileDevice ? (
+                        <Smartphone className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+                      ) : (
+                        <Play className="h-4 w-4" strokeWidth={2.2} aria-hidden="true" />
+                      )}
+                      {isMobileDevice ? 'Ouvrir la version mobile' : 'Choisir mon accès'}
                     </Link>
-                    <a
-                      href="/docs/INSTALLATION.md"
+                    <Link
+                      to="/launcher#installateurs"
                       className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.06] px-5 py-3 text-sm font-medium text-ink-primary transition-colors hover:bg-white/[0.12]"
                     >
-                      <Download className="h-4 w-4 text-ink-secondary" strokeWidth={1.9} />
-                      Guide d’installation &amp; d’exploitation
-                    </a>
+                      <Download className="h-4 w-4 text-ink-secondary" strokeWidth={1.9} aria-hidden="true" />
+                      {isMobileDevice ? 'Voir les installateurs de bureau' : 'Télécharger le client de bureau'}
+                    </Link>
                   </div>
                 </div>
 

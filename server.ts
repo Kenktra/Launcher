@@ -1,7 +1,9 @@
-import express, { Request, Response } from 'express';
+import 'dotenv/config';
+import express, { NextFunction, Request, Response } from 'express';
 import path from 'path';
 import fs from 'fs';
 import crypto from 'crypto';
+import os from 'os';
 import { createServer as createViteServer } from 'vite';
 import { registerGamingEcosystemRoutes } from './src/server/ecosystemRouter';
 import {
@@ -18,8 +20,14 @@ import {
   listPublishedStudioGames,
   registerPlatformRoutes,
 } from './src/server/platformRouter';
+import {
+  buildLauncherAccessIndex,
+  getLauncherReleasesDir,
+  isLauncherInstallerFileName,
+} from './src/server/launcherReleases';
+import type { SystemBackupDto, SystemTaskItemDto } from './shared/contracts';
 
-// --- Domain Seed Data matching C# DatabaseSeeder.cs ---
+// --- Jeu de données de démonstration (mode dev uniquement, jamais publié) ---
 
 const CATEGORIES = [
   {
@@ -559,6 +567,37 @@ export async function createApp() {
   // Documentation publique : servie en dev comme en production.
   app.use('/docs', express.static(path.resolve(process.cwd(), 'docs')));
 
+  // Installateurs du client de bureau réellement publiés (dossier vide = aucun binaire).
+  const releasesPath = getLauncherReleasesDir();
+  app.use(
+    '/releases',
+    express.static(releasesPath, {
+      fallthrough: false,
+      maxAge: '1h',
+      setHeaders: (res, filePath) => {
+        if (isLauncherInstallerFileName(path.basename(filePath))) {
+          res.setHeader('Content-Disposition', 'attachment');
+          res.setHeader('X-Content-Type-Options', 'nosniff');
+        }
+      },
+    }),
+  );
+  app.use(
+    '/releases',
+    (
+      err: Error & { status?: number },
+      _req: Request,
+      res: Response,
+      next: NextFunction,
+    ) => {
+      if (err.status === 403 || err.status === 404) {
+        return res.status(err.status).end();
+      }
+      return next(err);
+    },
+  );
+  app.get('/api/public/launcher', (_req, res) => ok(res, buildLauncherAccessIndex(releasesPath)));
+
   registerPlatformRoutes({
     app,
     store: platformStore,
@@ -625,72 +664,91 @@ export async function createApp() {
     return ok(res, safeUser);
   });
 
-  // --- Security & Audit Helpers for Super Admin Control Center ---
-  const SERVER_START_TIME = Date.now() - 18_420_000; // ~5.1h uptime baseline
+  // --- Diagnostics réels du runtime local (aucune dépendance externe) ---
+  const SERVER_START_TIME = Date.now();
+  const BACKUPS_DIR = path.join(platformStore.dataDir, 'backups');
+  const BACKUP_INDEX_FILE = path.join(BACKUPS_DIR, 'index.json');
 
-  const SYSTEM_TASKS = [
+  const SYSTEM_TASKS: SystemTaskItemDto[] = [
     {
-      id: 'task-sha256-integrity',
-      name: 'Vérification cryptographique SHA-256 des archives S3',
-      category: 'Sécurité & Stockage',
-      status: 'Completed' as const,
-      progressPercent: 100,
-      lastRunAt: new Date(Date.now() - 900_000).toISOString(),
-      durationMs: 412,
-    },
-    {
-      id: 'task-manifest-indexer',
-      name: 'Indexation des manifestes multi-moteurs (game.manifest.json)',
-      category: 'Catalogue',
-      status: 'Completed' as const,
-      progressPercent: 100,
-      lastRunAt: new Date(Date.now() - 1800_000).toISOString(),
-      durationMs: 265,
+      id: 'task-store-integrity',
+      name: 'Vérification du store JSON (comptes, rôles, catalogue)',
+      category: 'Intégrité des données',
+      status: 'Scheduled',
+      progressPercent: 0,
+      lastRunAt: '',
+      durationMs: 0,
     },
     {
       id: 'task-session-gc',
-      name: 'Purge des jetons JWT expirés & sessions orphelines',
+      name: 'Purge des sessions expirées en mémoire',
       category: 'Authentification',
-      status: 'Scheduled' as const,
-      progressPercent: 100,
-      lastRunAt: new Date(Date.now() - 3600_000).toISOString(),
-      durationMs: 118,
+      status: 'Scheduled',
+      progressPercent: 0,
+      lastRunAt: '',
+      durationMs: 0,
+    },
+    {
+      id: 'task-storage-audit',
+      name: 'Audit des fichiers locaux (nombre et taille)',
+      category: 'Stockage',
+      status: 'Scheduled',
+      progressPercent: 0,
+      lastRunAt: '',
+      durationMs: 0,
     },
   ];
 
-  const SYSTEM_INCIDENTS = [
-    {
-      id: 'inc-1',
-      severity: 'info' as const,
-      service: 'MinIO S3 Storage',
-      title: 'Vérification périodique des sommes de contrôle SHA-256 terminée',
-      description: '24 objets binaires et manifestes ont été contrôlés avec 0 anomalie détectée.',
-      status: 'Resolved' as const,
-      occurredAt: new Date(Date.now() - 3600_000).toISOString(),
-    },
-    {
-      id: 'inc-2',
-      severity: 'warning' as const,
-      service: 'Moderation Queue',
-      title: 'Build Nebula Vanguard v1.3.0-rc1 en attente de validation',
-      description: 'Archive soumise par Studio Nova en attente de signature modérateur.',
-      status: 'Monitoring' as const,
-      occurredAt: new Date(Date.now() - 2700_000).toISOString(),
-    },
-  ];
+  function measureDirectory(dir: string): { files: number; bytes: number } {
+    let files = 0;
+    let bytes = 0;
+    const walk = (current: string) => {
+      let entries: fs.Dirent[];
+      try {
+        entries = fs.readdirSync(current, { withFileTypes: true });
+      } catch {
+        return;
+      }
+      for (const entry of entries) {
+        const full = path.join(current, entry.name);
+        if (entry.isDirectory()) {
+          walk(full);
+        } else if (entry.isFile()) {
+          try {
+            files += 1;
+            bytes += fs.statSync(full).size;
+          } catch {
+            // Un fichier supprimé pendant le scan est simplement ignoré.
+          }
+        }
+      }
+    };
+    walk(dir);
+    return { files, bytes };
+  }
 
-  const SYSTEM_BACKUPS = [
-    {
-      id: 'bkp-initial-snapshot',
-      label: 'Snapshot Initial — PostgreSQL 16 + RBAC + Catalogue',
-      createdBy: 'superadmin',
-      sizeBytes: 2_485_760,
-      tablesIncluded: ['Users', 'Roles', 'Permissions', 'Games', 'GameVersions', 'AuditLogs', 'PlatformSettings'],
-      sha256: crypto.createHash('sha256').update('bkp-initial-snapshot').digest('hex'),
-      status: 'Verified' as const,
-      createdAt: new Date(Date.now() - 7200_000).toISOString(),
-    },
-  ];
+  function loadSystemBackups(): SystemBackupDto[] {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(BACKUP_INDEX_FILE, 'utf8'));
+      if (!Array.isArray(parsed)) return [];
+      return parsed.filter(
+        (backup): backup is SystemBackupDto =>
+          backup &&
+          typeof backup.id === 'string' &&
+          typeof backup.sha256 === 'string' &&
+          fs.existsSync(path.join(BACKUPS_DIR, `${backup.id}.json`)),
+      );
+    } catch {
+      return [];
+    }
+  }
+
+  const SYSTEM_BACKUPS: SystemBackupDto[] = loadSystemBackups();
+
+  function persistBackupIndex() {
+    fs.mkdirSync(BACKUPS_DIR, { recursive: true });
+    fs.writeFileSync(BACKUP_INDEX_FILE, JSON.stringify(SYSTEM_BACKUPS.slice(0, 50), null, 2));
+  }
 
   function recordAuditLog(params: {
     actorUserName: string;
@@ -805,79 +863,106 @@ export async function createApp() {
   }
 
   function buildSystemHealthOverview() {
+    const now = new Date();
     const mem = process.memoryUsage();
-    const memoryUsedMb = Math.max(112, Math.round(mem.rss / (1024 * 1024)));
-    const memoryTotalMb = 2048;
-    const storageUsedBytes = GAMES.reduce((acc, g) => acc + g.totalSizeBytes, 0);
-    const storageQuotaBytes = 10 * 1024 * 1024 * 1024; // 10 GB
     const uptimeSeconds = Math.floor((Date.now() - SERVER_START_TIME) / 1000);
     const isMaintenance = PLATFORM_SETTINGS.maintenanceMode === 'true';
+    const uploads = measureDirectory(platformStore.uploadsDir);
+    const releases = measureDirectory(getLauncherReleasesDir());
+    const data = measureDirectory(platformStore.dataDir);
+    const dataFileBytes = fs.existsSync(platformStore.dataFile)
+      ? fs.statSync(platformStore.dataFile).size
+      : 0;
+    const cores = Math.max(1, os.cpus().length);
+    const cpuUsagePercent = Math.min(
+      100,
+      Math.max(0, Math.round((os.loadavg()[0] / cores) * 100)),
+    );
+    const pendingPublications = platformStore.projects.filter(
+      (project) => project.status === 'PendingReview',
+    ).length;
+    const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+    const criticalLogs = platformStore.auditLogs.filter(
+      (entry) =>
+        entry.severity === 'critical' && new Date(entry.createdAt).getTime() >= cutoff,
+    );
 
     return {
       overallStatus: isMaintenance ? ('Maintenance' as const) : ('Operational' as const),
       uptimeSeconds,
-      cpuUsagePercent: 18,
-      memoryUsedMb,
-      memoryTotalMb,
-      storageUsedBytes,
-      storageQuotaBytes,
-      activeConnectionsCount: Math.max(3, activeTokens.size + 2),
+      cpuUsagePercent,
+      memoryUsedMb: Math.round(mem.rss / (1024 * 1024)),
+      memoryTotalMb: Math.round(os.totalmem() / (1024 * 1024)),
+      storageUsedBytes: data.bytes + releases.bytes,
+      storageQuotaBytes: 0,
+      activeConnectionsCount: platformStore.sessions.size,
       activeTasksCount: SYSTEM_TASKS.length,
-      errorCount24h: 0,
+      errorCount24h: criticalLogs.length,
       services: [
         {
-          key: 'api-gateway',
-          name: 'API GameLauncher (.NET 10 / Node Runtime)',
+          key: 'api-express',
+          name: `API Node.js ${process.version} / Express`,
           category: 'Core' as const,
           status: isMaintenance ? ('Maintenance' as const) : ('Operational' as const),
-          latencyMs: 4,
-          uptimePercent: 99.98,
-          details: 'Contrôleurs REST, validation RBAC et protection SuperAdmin actifs.',
-          lastCheckedAt: new Date().toISOString(),
+          latencyMs: 0,
+          uptimePercent: 100,
+          details: `Processus actif depuis ${Math.floor(uptimeSeconds / 60)} min · ${USERS.length} comptes · ${platformStore.sessions.size} sessions.`,
+          lastCheckedAt: now.toISOString(),
         },
         {
-          key: 'postgresql-db',
-          name: 'Base de données PostgreSQL 16',
+          key: 'json-store',
+          name: 'Store JSON local (platform-store.json)',
           category: 'Database' as const,
           status: 'Operational' as const,
-          latencyMs: 6,
-          uptimePercent: 99.99,
-          details: `${USERS.length} comptes, ${ROLES.length} rôles, ${GAMES.length} jeux et ${AUDIT_LOGS.length} entrées d’audit.`,
-          lastCheckedAt: new Date().toISOString(),
+          latencyMs: 0,
+          uptimePercent: 100,
+          details: `${ROLES.length} rôles, ${platformStore.studios.length} studios, ${platformStore.projects.length} projets, ${platformStore.auditLogs.length} audits · ${Math.max(1, Math.round(dataFileBytes / 1024))} Ko.`,
+          lastCheckedAt: now.toISOString(),
         },
         {
-          key: 'minio-s3',
-          name: 'Stockage Objet MinIO S3 (SHA-256)',
+          key: 'local-files',
+          name: 'Fichiers locaux (data/uploads)',
           category: 'Storage' as const,
           status: 'Operational' as const,
-          latencyMs: 9,
-          uptimePercent: 99.95,
-          details: 'Bucket gamelauncher-assets synchronisé — flux HTTP Range 206 opérationnel.',
-          lastCheckedAt: new Date().toISOString(),
+          latencyMs: 0,
+          uptimePercent: 100,
+          details: `${uploads.files} fichiers · ${Math.round(uploads.bytes / 1024)} Ko · aucun service objet externe requis.`,
+          lastCheckedAt: now.toISOString(),
         },
         {
-          key: 'signalr-hub',
-          name: 'Hub Temps Réel SignalR (/hubs/launcher)',
-          category: 'Realtime' as const,
+          key: 'publication-queue',
+          name: 'File de publication & modération',
+          category: 'Core' as const,
           status: 'Operational' as const,
-          latencyMs: 3,
-          uptimePercent: 99.97,
-          details: 'Canal temps réel prêt pour les alertes de modération et de versions.',
-          lastCheckedAt: new Date().toISOString(),
+          latencyMs: 0,
+          uptimePercent: 100,
+          details: `${pendingPublications} version(s) en attente · ${platformStore.reports.filter((report) => report.status === 'Open').length} signalement(s) ouvert(s).`,
+          lastCheckedAt: now.toISOString(),
         },
         {
-          key: 'webruntime-sandbox',
-          name: 'Sandbox WebRuntime & Tauri IPC',
+          key: 'rbac-security',
+          name: 'RBAC, sessions et journal d’audit',
           category: 'Security' as const,
           status: 'Operational' as const,
-          latencyMs: 2,
+          latencyMs: 0,
           uptimePercent: 100,
-          details: 'Confinement CSP strict et moindre privilège vérifiés.',
-          lastCheckedAt: new Date().toISOString(),
+          details: `${ROLES.length} rôles · ${PERMISSIONS.length} permissions · ${criticalLogs.length} incident(s) critique(s) sur 24 h.`,
+          lastCheckedAt: now.toISOString(),
         },
       ],
       activeTasks: SYSTEM_TASKS,
-      recentIncidents: SYSTEM_INCIDENTS,
+      recentIncidents: platformStore.auditLogs
+        .filter((entry) => entry.severity !== 'info')
+        .slice(0, 4)
+        .map((entry) => ({
+          id: entry.id,
+          severity: entry.severity === 'critical' ? ('critical' as const) : ('warning' as const),
+          service: entry.entityType,
+          title: entry.summary,
+          description: `${entry.actorUserName} · ${entry.action}`,
+          status: 'Resolved' as const,
+          occurredAt: entry.createdAt,
+        })),
       backups: SYSTEM_BACKUPS,
     };
   }
@@ -1401,32 +1486,6 @@ export async function createApp() {
     const profile = DEVELOPERS.find((d) => d.slug === req.params.slug) || DEVELOPERS[0];
     return ok(res, { profile, games: GAMES.filter((g) => g.status === 'Published') });
   });
-  app.post('/api/developers/become-developer', (req, res) => {
-    if (!includeLegacyCatalog) {
-      return fail(
-        res,
-        410,
-        'Créez un studio depuis la page Studios : le statut développeur legacy est retiré.',
-      );
-    }
-    const { studioName, bio, websiteUrl } = req.body || {};
-    const created = {
-      id: `dev-${Date.now()}`,
-      userId: 'user-player',
-      studioName: studioName || 'Nouveau Studio',
-      slug: String(studioName || 'studio')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-'),
-      bio: bio || '',
-      websiteUrl: websiteUrl || null,
-      isVerified: true,
-      publishedGamesCount: 0,
-      totalDownloads: 0,
-    };
-    DEVELOPERS.push(created);
-    return ok(res, created);
-  });
-
   // --- 4.9 Favorites, Reviews, Notifications, Installations, Integrations ---
   app.get('/api/favorites', (_req, res) => {
     if (!includeLegacyCatalog) return ok(res, []);
@@ -1653,32 +1712,45 @@ export async function createApp() {
     if (!actor) return;
     const label =
       String(req.body?.label || '').trim() ||
-      `Snapshot Manuel — ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`;
-    const createdBackup = {
-      id: `bkp-${Date.now()}`,
+      `Sauvegarde locale — ${new Date().toISOString().slice(0, 16).replace('T', ' ')}`;
+
+    platformStore.flushNow();
+    const source = fs.readFileSync(platformStore.dataFile);
+    const sha256 = crypto.createHash('sha256').update(source).digest('hex');
+    const backupId = `bkp-${Date.now()}`;
+    const backupPath = path.join(BACKUPS_DIR, `${backupId}.json`);
+
+    fs.mkdirSync(BACKUPS_DIR, { recursive: true });
+    fs.writeFileSync(backupPath, source, { mode: 0o600 });
+    const copyHash = crypto.createHash('sha256').update(fs.readFileSync(backupPath)).digest('hex');
+
+    const createdBackup: SystemBackupDto = {
+      id: backupId,
       label,
       createdBy: actor.userName,
-      sizeBytes: 2_540_000 + GAMES.length * 16_384,
+      sizeBytes: source.byteLength,
       tablesIncluded: [
-        'Users',
-        'Roles',
-        'Permissions',
-        'Games',
-        'GameVersions',
-        'AuditLogs',
-        'PlatformSettings',
+        'users',
+        'roles',
+        'permissions',
+        'studios',
+        'projects',
+        'notifications',
+        'auditLogs',
+        'reports',
       ],
-      sha256: crypto.createHash('sha256').update(`${label}-${Date.now()}`).digest('hex'),
-      status: 'Verified' as const,
+      sha256,
+      status: copyHash === sha256 ? 'Verified' : 'Completed',
       createdAt: new Date().toISOString(),
     };
     SYSTEM_BACKUPS.unshift(createdBackup);
+    persistBackupIndex();
     recordAuditLog({
       actorUserName: actor.userName,
       action: 'system.backup.created',
       entityType: 'SystemBackup',
       entityId: createdBackup.id,
-      summary: `Création d’une sauvegarde système vérifiée SHA-256 : « ${createdBackup.label} ».`,
+      summary: `Création d’une sauvegarde locale vérifiée SHA-256 : « ${createdBackup.label} ».`,
       previousState: null,
       newState: {
         id: createdBackup.id,
@@ -1692,10 +1764,40 @@ export async function createApp() {
   app.post('/api/admin/system/tasks/:taskId/run', (req, res) => {
     const actor = requirePermission(req, res, 'admin.catalog');
     if (!actor) return;
-    const task = SYSTEM_TASKS.find((t) => t.id === req.params.taskId) || SYSTEM_TASKS[0];
+    const task = SYSTEM_TASKS.find((t) => t.id === req.params.taskId);
+    if (!task) return fail(res, 404, 'Tâche système inconnue.');
+
+    const startedAt = Date.now();
+    try {
+      if (task.id === 'task-store-integrity') {
+        const parsed = JSON.parse(fs.readFileSync(platformStore.dataFile, 'utf8'));
+        if (!Array.isArray(parsed.users) || !Array.isArray(parsed.roles)) {
+          throw new Error('Structure du store invalide.');
+        }
+      } else if (task.id === 'task-session-gc') {
+        const now = Date.now();
+        for (const [sessionId, session] of platformStore.sessions) {
+          if (session.revoked || new Date(session.expiresAt).getTime() <= now) {
+            activeTokens.delete(session.token);
+            platformStore.sessions.delete(sessionId);
+          }
+        }
+      } else if (task.id === 'task-storage-audit') {
+        measureDirectory(platformStore.uploadsDir);
+      }
+    } catch (error) {
+      task.status = 'Scheduled';
+      return fail(
+        res,
+        500,
+        error instanceof Error ? error.message : 'La tâche système a échoué.',
+      );
+    }
+
     task.status = 'Completed';
+    task.progressPercent = 100;
     task.lastRunAt = new Date().toISOString();
-    task.durationMs = 195 + Math.floor(Math.random() * 180);
+    task.durationMs = Date.now() - startedAt;
     recordAuditLog({
       actorUserName: actor.userName,
       action: 'system.task.executed',

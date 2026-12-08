@@ -1,31 +1,67 @@
-# Guide Utilisateur, Développeur & Administrateur — GameLauncher (`USER_GUIDE.md`)
+# Guide utilisateur, studio & administrateur — GameLauncher
 
-> **Note de mise à jour (8 décembre 2026)** — Ce document décrit le prototype historique
-> ASP.NET Core/PostgreSQL/Tauri. Le système actuellement exécuté est le serveur Node/Express
-> `server.ts` avec un store JSON local, décrit dans `README.md`, `docs/ARCHITECTURE.md` et
-> `docs/INSTALLATION.md`. Les références à PostgreSQL, MinIO/S3, Identity/PBKDF2 et aux
-> installateurs desktop ne s'appliquent pas à l'application livrée.
+## 1. Accéder au launcher
 
+1. Ouvrir **`/welcome`** pour la présentation publique, ou directement **`/launcher`**.
+2. La page `/launcher` détecte l'appareil :
+   - **Ordinateur** : « Ouvrir le launcher web » immédiatement ; si un installateur signé existe pour
+     Windows, macOS ou Linux, le téléchargement devient l'action principale.
+   - **Mobile / tablette** : ouverture de la version web et instructions pour ajouter un raccourci à
+     l'écran d'accueil.
+   - **Client Tauri déjà ouvert** : entrée directe dans la bibliothèque.
+3. Créer un compte (`/register`) ou se connecter (`/login`). Le même compte sert au web et au client
+   de bureau.
+4. Avant d'exécuter un installateur, vérifier la taille et l'empreinte SHA-256 affichées sur la page.
 
-## 1. Parcours Joueur (Web & Desktop)
-1. **Créer un compte partagé** : rendez-vous sur **Inscription** (`/register`), choisissez votre nom d'utilisateur, votre e-mail et votre mot de passe. Ce même compte fonctionne instantanément sur l'application **Web** et sur l'application **Desktop**.
-2. **Explorer la bibliothèque** : utilisez la recherche, les filtres (catégorie, plateforme, runtime, langage) et le tri dans **Bibliothèque** (`/library`). Ajoutez vos titres préférés en **Favoris**.
-3. **Jouer sur le Web (`WebRuntime`)** : ouvrez la fiche d'un jeu compatible Web et cliquez sur **Lancer dans le navigateur**. Le jeu démarre immédiatement dans le lecteur isolé plein écran et votre historique est enregistré.
-4. **Télécharger, Installer et Jouer sur Desktop** :
-   - Sur l'application Desktop, cliquez sur **Installer** depuis la fiche d'un jeu.
-   - Suivez la progression dans **Téléchargements** (`/downloads`) : vous pouvez **Mettre en pause**, **Reprendre** ou **Annuler** à tout moment.
-   - Une fois l'empreinte `SHA-256` vérifiée et les fichiers extraits, retrouvez le jeu dans **Jeux installés** (`/installed`).
-   - Au tout premier lancement d'un binaire tiers, confirmez l'invite de sécurité affichant l'empreinte vérifiée. Vous pouvez également **Vérifier / Réparer** ou **Désinstaller** le jeu en un clic.
-5. **Communauté & Sécurité du compte** : publiez des avis notés, commentez, consultez les classements dans **Communauté** (`/community`), personnalisez le thème visuel et révoquez vos sessions ouvertes dans **Paramètres** (`/settings`).
+Si aucun installateur n'est publié, la page l'indique clairement et renvoie vers le guide de
+compilation : aucun binaire fictif n'est proposé.
 
-## 2. Parcours Développeur (Publier un Jeu)
-1. Activez votre studio depuis **Profil** ou **Espace Développeur** (`/developer`).
-2. Créez la fiche du jeu (titre, description, catégorie, langage, moteur) et importez sa couverture et ses captures.
-3. Créez une nouvelle version SemVer (`1.0.0`) et importez votre archive `.zip` accompagnée de son `game.manifest.json` (ou configurée via l'assistant).
-4. Le serveur valide automatiquement le manifeste, contrôle l'absence de chemins malveillants et calcule l'empreinte `SHA-256` dans le stockage objet S3.
-5. Cliquez sur **Soumettre en modération** (`PendingReview`). Vous recevez une notification en temps réel dès qu'un modérateur approuve ou commente votre soumission.
+## 2. Parcours joueur
 
-## 3. Parcours Administrateur (`/admin`)
-- **Ajout rapide d'un jeu en quelques clics** : section **Jeux** -> **Ajout rapide**, renseignez les informations essentielles pour publier immédiatement un jeu officiel.
-- **Création rapide d'utilisateur** : section **Utilisateurs** -> **Nouvel utilisateur**, définissez le rôle (`Membre`, `Développeur`, `Modérateur`, `Administrateur`), générez un mot de passe temporaire et restreignez/autorisez les accès si souhaité.
-- **Modération & Exploitation** : approuvez ou refusez avec motif les **Publications en attente**, traitez les **Signalements**, inspectez l'état du **Stockage S3**, activez/désactivez les **Intégrations** externes et consultez le **Journal d'activité** complet.
+- **Découvrir** (`/discover`) : catalogue public, recherche par titre/studio/moteur, filtres
+  catégorie/plateforme/runtime et tri. Seuls les jeux réellement publiés apparaissent.
+- **Bibliothèque** (`/library`) : catégories intelligentes, collections personnelles et modes
+  d'affichage.
+- **Fiche jeu** (`/games/:slug`) : description, captures, versions et lancement web si disponible.
+- **Profil** (`/profile`, `/u/:username`) : nom, bio, avatar par URL, statistiques, temps de jeu,
+  sessions, favoris, badges, XP, Easter Eggs et collections.
+- **Centre de téléchargements** (`/downloads`) et **Jeux installés** (`/installed`) : suivi des
+  téléchargements de démonstration, vérification SHA-256 et lancement.
+- **Paramètres** (`/settings`) : thème Liquid Glass, sessions et intégrations.
+
+## 3. Créer un studio et publier un jeu
+
+1. Se connecter puis ouvrir **`/studio`**.
+2. Créer le studio (nom, description, logo, bannière, liens) et inviter les membres.
+3. Attribuer les rôles internes : Propriétaire, Responsable, Développeur, Designer, Testeur,
+   Collaborateur. Ces rôles ne donnent aucun pouvoir administratif global.
+4. Créer un projet puis ouvrir l'assistant **`/studio/projects/:id/publish`** :
+   - **1. Informations** : titre, descriptions, genre, catégorie, visuels.
+   - **2. Fichiers** : bundle web ou archive, plateforme, runtime, point d'entrée.
+   - **3. Configuration** : plateformes compatibles, prérequis, URL de lancement web, version.
+   - **4. Présentation** : captures, bande-annonce.
+   - **5. Vérification** : checklist serveur (aucun fichier exécuté).
+   - **6. Soumission** : message facultatif au vérificateur.
+   - **7. Suivi** : statut, version publique et historique de la revue.
+5. La sauvegarde du brouillon est automatique. Une fois publié, créer une **nouvelle version** pour
+   toute mise à jour : la version publique reste en ligne pendant la vérification.
+
+Aucun jeu ne devient public sans décision explicite du Super Admin. Un refus ou une demande de
+modifications laisse le dossier privé et permet de le corriger.
+
+## 4. Administration
+
+- **`/superadmin-bootstrap`** : initialisation unique du compte `Kenktra_7003` avec le jeton de
+  bootstrap.
+- **`/admin`** : tableau de bord, utilisateurs, sessions, rôles/permissions, studios, signalements,
+  stockage, audit et file **Publication Review**.
+- Seul le Super Admin attribue les rôles privilégiés et prend les décisions de publication.
+- Le Gestionnaire de publication peut consulter la file et les dossiers autorisés, sans décider.
+- Les paramètres de plateforme sont persistants et réservés à la permission `platform.settings`.
+
+## 5. Règles à connaître
+
+- Un seul Super Admin : `Kenktra_7003`, non supprimable, non désactivable, non rétrogradable.
+- Les brouillons et fichiers en revue ne sont jamais publics, même pour un administrateur global.
+- Les fichiers sont contrôlés structurellement et par SHA-256 ; aucun antivirus n'est disponible.
+- Le serveur n'exécute jamais un fichier soumis ni un installateur téléchargé.

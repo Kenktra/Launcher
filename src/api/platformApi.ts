@@ -1,4 +1,9 @@
-import type { AuthResponseDto, GameDetailDto, GameSummaryDto } from '@shared/contracts';
+import type {
+  AuthResponseDto,
+  GameDetailDto,
+  GameSummaryDto,
+  LauncherAccessDto,
+} from '@shared/contracts';
 import { apiDownload, http } from '@/api/httpClient';
 
 export interface LandingPayload {
@@ -192,6 +197,8 @@ export interface PlatformNotificationDto {
 
 export const platformApi = {
   landing: () => http.get<LandingPayload>('/api/public/landing', { skipAuth: true }),
+  launcherAccess: () =>
+    http.get<LauncherAccessDto>('/api/public/launcher', { skipAuth: true }),
   bootstrapStatus: () =>
     http.get<{ userName: string; initialized: boolean; initializedAt: string | null; bootstrapRequired: boolean }>(
       '/api/auth/superadmin/bootstrap-status',

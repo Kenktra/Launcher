@@ -1465,7 +1465,7 @@ export function AdminStorageSection() {
     void loadStorage();
   }, []);
 
-  const providerLabel = storage?.providerMode || storage?.provider || 'S3 / MinIO';
+  const providerLabel = storage?.providerMode || storage?.provider || 'Stockage local';
   const usedBytes = storage?.totalSizeBytes ?? storage?.usedBytes ?? storage?.totalBytes ?? 0;
   const totalObjects = storage?.totalObjects ?? storage?.objectsCount ?? 0;
   const healthy = storage?.isHealthy !== false;
@@ -1475,10 +1475,10 @@ export function AdminStorageSection() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-lg font-semibold text-ink-primary">
-            Supervision du stockage objet S3
+            Supervision du stockage local
           </h2>
           <p className="text-xs text-ink-secondary">
-            État du bucket distribuant les archives `.zip` (HTTP Range) et les illustrations vérifiées.
+            État du dossier data/uploads distribuant les archives et les illustrations vérifiées.
           </p>
         </div>
 
@@ -1511,12 +1511,12 @@ export function AdminStorageSection() {
             </div>
 
             <div className="rounded-xl border border-border-subtle bg-base p-4">
-              <p className="text-xs text-ink-muted">Bucket & Endpoint</p>
+              <p className="text-xs text-ink-muted">Dossier &amp; origine</p>
               <p className="mt-1 truncate font-mono text-sm font-semibold text-ink-primary">
                 {storage.bucketName || 'gamelauncher'}
               </p>
               <p className="mt-1 truncate font-mono text-[11px] text-ink-muted">
-                {storage.endpoint || 'Local S3'}
+                {storage.endpoint || 'Système de fichiers local'}
               </p>
             </div>
 

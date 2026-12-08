@@ -8,8 +8,11 @@ coverage/
 !.env.example
 
 # Données locales de la plateforme (jamais versionnées)
-backend/data/
-backend/uploads/
+data/
+
+# Installateurs du client de bureau : livrés hors Git, inventoriés par le serveur
+public/releases/*
+!public/releases/.gitkeep
 
 # Captures de vérification locales
 artifacts/

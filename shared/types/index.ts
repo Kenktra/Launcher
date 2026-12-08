@@ -1,4 +1,4 @@
-// Shared domain enums & foundational types across Web, Desktop (Tauri 2) and Backend C# contracts
+// Shared domain enums & foundational types across the web app and the Tauri 2 desktop shell
 
 export type UserRoleName =
   | 'Visitor'

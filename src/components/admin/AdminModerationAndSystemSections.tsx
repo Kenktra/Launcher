@@ -380,7 +380,13 @@ export function AdminSystemHealthSection({
     }
   };
 
-  const uptimeHours = ((systemHealth?.uptimeSeconds ?? 18420) / 3600).toFixed(1);
+  const uptimeHours = ((systemHealth?.uptimeSeconds ?? 0) / 3600).toFixed(1);
+  const storagePercent = systemHealth?.storageQuotaBytes
+    ? Math.min(
+        100,
+        Math.round((systemHealth.storageUsedBytes / systemHealth.storageQuotaBytes) * 100),
+      )
+    : 0;
 
   return (
     <div className="space-y-6">
@@ -391,8 +397,8 @@ export function AdminSystemHealthSection({
             Supervision Système, Services, Tâches &amp; Sauvegardes
           </h2>
           <p className="text-xs text-ink-secondary">
-            État en temps réel de l’infrastructure, utilisation des ressources, journal des
-            incidents et snapshots PostgreSQL + RBAC signés par SHA-256.
+            État réel du processus Node.js, du store JSON local et des fichiers téléversés.
+            Aucun service externe n’est requis.
           </p>
         </div>
         <div className="flex items-center gap-2.5">
@@ -410,20 +416,20 @@ export function AdminSystemHealthSection({
               <Cpu className="h-4 w-4 text-accent" /> Charge CPU Serveur
             </span>
             <span className="font-mono font-bold text-ink-primary">
-              {systemHealth?.cpuUsagePercent ?? 18}%
+              {systemHealth?.cpuUsagePercent ?? 0}%
             </span>
           </div>
           <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-base">
             <div
               className="h-full rounded-full"
               style={{
-                width: `${systemHealth?.cpuUsagePercent ?? 18}%`,
+                width: `${systemHealth?.cpuUsagePercent ?? 0}%`,
                 backgroundColor: 'var(--chart-primary)',
               }}
             />
           </div>
           <p className="mt-2 text-[11px] text-ink-muted">
-            Runtime .NET 10 / Node Express · Latence moyenne 4 ms
+            Charge moyenne du processus Node.js / Express
           </p>
         </div>
 
@@ -433,43 +439,43 @@ export function AdminSystemHealthSection({
               <Database className="h-4 w-4 text-accent" /> Mémoire Vive (RAM)
             </span>
             <span className="font-mono font-bold text-ink-primary">
-              {systemHealth?.memoryUsedMb ?? 142} / {systemHealth?.memoryTotalMb ?? 2048} Mo
+              {systemHealth?.memoryUsedMb ?? 0} / {systemHealth?.memoryTotalMb ?? 0} Mo
             </span>
           </div>
           <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-base">
             <div
               className="h-full rounded-full"
               style={{
-                width: `${Math.min(100, Math.round(((systemHealth?.memoryUsedMb ?? 142) / (systemHealth?.memoryTotalMb ?? 2048)) * 100))}%`,
+                width: `${Math.min(100, Math.round(((systemHealth?.memoryUsedMb ?? 0) / Math.max(1, systemHealth?.memoryTotalMb ?? 0)) * 100))}%`,
                 backgroundColor: 'var(--chart-secondary)',
               }}
             />
           </div>
           <p className="mt-2 text-[11px] text-ink-muted">
-            Pool PostgreSQL 16 &amp; Cache Manifestes actif
+            Mémoire résidente du processus (RSS) et mémoire système disponible
           </p>
         </div>
 
         <div className="liquid-glass-card rounded-2xl p-4">
           <div className="flex items-center justify-between text-xs text-ink-secondary">
             <span className="flex items-center gap-1.5">
-              <HardDrive className="h-4 w-4 text-accent" /> Stockage Objet S3
+              <HardDrive className="h-4 w-4 text-accent" /> Stockage local
             </span>
             <span className="font-mono font-bold text-ink-primary">
-              {formatBytes(systemHealth?.storageUsedBytes ?? 240128)}
+              {formatBytes(systemHealth?.storageUsedBytes ?? 0)}
             </span>
           </div>
           <div className="mt-2.5 h-2 overflow-hidden rounded-full bg-base">
             <div
               className="h-full rounded-full"
               style={{
-                width: '14%',
+                width: `${storagePercent}%`,
                 backgroundColor: 'var(--chart-primary)',
               }}
             />
           </div>
           <p className="mt-2 text-[11px] text-ink-muted">
-            Quota MinIO S3 : 10 Go · Plafond upload : {settingsMap.maxUploadSizeMb ?? '512'} Mo
+            Dossier data/ et installateurs · Plafond upload : {settingsMap.maxUploadSizeMb ?? '512'} Mo
           </p>
         </div>
       </div>
@@ -522,8 +528,9 @@ export function AdminSystemHealthSection({
                   <div>
                     <div className="font-semibold text-ink-primary">{task.name}</div>
                     <div className="mt-0.5 font-mono text-[11px] text-ink-muted">
-                      {task.category} · Dernière exécution : {formatDateTime(task.lastRunAt)} (
-                      {task.durationMs} ms)
+                      {task.category} · Dernière exécution :{' '}
+                      {task.lastRunAt ? formatDateTime(task.lastRunAt) : 'jamais'} ·{' '}
+                      {task.durationMs} ms
                     </div>
                   </div>
                   <button
@@ -547,10 +554,10 @@ export function AdminSystemHealthSection({
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div>
             <h3 className="text-sm font-semibold text-ink-primary">
-              Sauvegardes Système &amp; Snapshots Cryptographiques SHA-256
+              Sauvegardes locales &amp; empreintes SHA-256
             </h3>
             <p className="text-xs text-ink-secondary">
-              Générez un snapshot instantané des tables utilisateurs, RBAC, catalogue et paramètres.
+              Copiez le store JSON local (comptes, RBAC, studios, projets, audits) dans data/backups.
             </p>
           </div>
 

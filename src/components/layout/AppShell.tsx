@@ -6,7 +6,6 @@ import {
   BarChart3,
   Bell,
   Check,
-  Code2,
   Compass,
   Download,
   Gamepad2,
@@ -137,7 +136,6 @@ export function AppShell() {
   ).length;
 
   const isAdminOrMod = hasAnyRole(['Moderator', 'Administrator', 'SuperAdmin']);
-  const isDeveloperOrAbove = hasAnyRole(['Developer', 'Administrator', 'SuperAdmin']);
 
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -209,13 +207,8 @@ export function AppShell() {
     {
       label: 'Création & Gouvernance',
       items: [
-        ...(user
+                    ...(user
           ? [
-              {
-                to: '/developer',
-                label: isDeveloperOrAbove ? 'Espace Développeur' : 'Devenir Développeur',
-                Icon: Code2,
-              },
               {
                 to: '/studio',
                 label: 'Mon studio',

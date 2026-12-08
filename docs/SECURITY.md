@@ -1,38 +1,70 @@
-# Politique et Architecture de Sécurité — GameLauncher (`SECURITY.md`)
+# Sécurité — GameLauncher
 
-> **Note de mise à jour (8 décembre 2026)** — Ce document décrit le prototype historique
-> ASP.NET Core/PostgreSQL/Tauri. Le système actuellement exécuté est le serveur Node/Express
-> `server.ts` avec un store JSON local, décrit dans `README.md`, `docs/ARCHITECTURE.md` et
-> `docs/INSTALLATION.md`. Les références à PostgreSQL, MinIO/S3, Identity/PBKDF2 et aux
-> installateurs desktop ne s'appliquent pas à l'application livrée.
+Ce document décrit les contrôles réellement implémentés par le serveur Node/Express de ce dépôt.
+Il ne décrit pas un modèle théorique ou un prototype supprimé.
 
+## Comptes et sessions
 
-## 1. Authentification, Sessions & Contrôle d'Accès (RBAC)
-- **Hachage des mots de passe** : `PasswordHasher<ApplicationUser>` d'ASP.NET Core Identity (PBKDF2-HMAC-SHA512 salé avec itérations élevées) ; aucun mot de passe en clair n'est jamais journalisé ni stocké.
-- **Protection contre la force brute** :
-  - Verrouillage automatique de compte (`LockoutOnFailure = true`, seuil de 5 échecs).
-  - Limitation de débit HTTP (`RateLimiter` ASP.NET Core) sur les endpoints sensibles (`/api/auth/login`, `/api/auth/register`, `/api/auth/forgot-password`).
-- **Gestion et révocation des sessions** : chaque connexion crée une entrée `UserSession` contenant uniquement le hachage `SHA-256` du Refresh Token, l'appareil et la date d'expiration. L'utilisateur ou un administrateur peut révoquer immédiatement une session individuelle ou bloquer un compte entier.
-- **Autorisation côté serveur obligatoire** : les 6 rôles (`Visitor`, `Member`, `Developer`, `Moderator`, `Administrator`, `SuperAdmin`) et leurs permissions granulaires sont systématiquement contrôlés par les policies ASP.NET Core sur chaque route. L'interface masque les actions non pertinentes uniquement pour l'ergonomie.
+- **Mot de passe** : hachage `scrypt` avec sel aléatoire et comparaison à temps constant. Aucun mot
+  de passe en clair n'est stocké ou journalisé.
+- **Super Admin unique** : compte réservé `Kenktra_7003`, non supprimable, non désactivable et non
+  rétrogradable. Un second Super Admin est refusé côté serveur.
+- **Bootstrap** : jeton à usage unique, comparé sous forme hachée, consommé après initialisation.
+  Le jeton généré est écrit dans `data/superadmin-bootstrap-token.txt` avec des permissions
+  restreintes et n'est affiché qu'au démarrage.
+- **Sessions** : jetons d'accès et refresh tokens stockés hachés ; révocation individuelle ou globale.
+  Les sessions actives vivent en mémoire : un redémarrage force la ré-authentification.
+- **Rate limiting** : fenêtres glissantes sur la connexion, l'inscription et le bootstrap. Les comptes
+  désactivés sont refusés même avec un mot de passe valide.
+- **Récupération** : jetons de réinitialisation à usage unique, expirants et stockés hachés.
 
-## 2. Sécurité des Uploads, Archives & Manifestes (`game.manifest.json`)
-- **Validation stricte des images** : vérification de la taille maximale (10 Mo) et inspection des *magic bytes* réels (`PNG`, `JPEG`, `WEBP`) indépendamment de l'extension fournie par le client.
-- **Inspection des archives `.zip` (Anti-Zip-Slip & Bomb Guard)** :
-  - Vérification de chaque entrée d'archive (côté C# à l'upload et côté Rust à l'extraction Desktop).
-  - Rejet immédiat de tout chemin contenant `..`, un préfixe absolu (`/`, `\`, `C:`) ou un lien symbolique sortant du répertoire cible.
-  - Contrôle de la taille totale décompressée et calcul en flux continu de l'empreinte cryptographique `SHA-256`.
-- **Neutralisation des commandes arbitraires dans `game.manifest.json`** :
-  - Le schéma et `ManifestSecurityValidator` interdisent tout métacaractère d'interpréteur shell (`;`, `&`, `|`, `` ` ``, `$`, `<`, `>`, retours chariot) dans `entryPoint` et `arguments`.
-  - Les processus ne sont **jamais** lancés via `cmd.exe /c` ou `sh -c`, mais exclusivement par invocation directe `Command::new(executable_path).args(...)` sans interprétation shell.
+## Autorisation
 
-## 3. Isolation des Jeux Tiers (Web & Desktop)
-- **Interdiction absolue de lancement natif depuis le Web** : le navigateur n'exécute que des cibles `web` / `html5` servies dans une `<iframe sandbox>` restreinte.
-- **Sécurité d'exécution Desktop (Tauri 2 + Rust)** :
-  1. **Vérification d'intégrité obligatoire** : recalcul `SHA-256` avant extraction et avant lancement/réparation.
-  2. **Confirmation explicite de premier lancement** : un exécutable tiers ne peut démarrer pour la première fois qu'après validation éclairée de l'utilisateur dans une boîte de dialogue dédiée affichant l'éditeur, le chemin et l'empreinte `SHA-256`.
-  3. **Moindre privilège** : aucun jeu n'est lancé avec élévation administrateur ; le répertoire de travail est confiné au dossier d'installation du jeu et les variables sensibles du launcher ne sont pas transmises au sous-processus.
-  4. **Capabilities Tauri v2 minimales** : seules les commandes IPC explicitement déclarées dans `src-tauri/src/lib.rs` sont exposées au frontend.
+- Chaque route sensible vérifie la session **et** la permission côté serveur ; l'interface ne fait
+  que refléter la décision.
+- Les rôles globaux (Super Admin, Administrator, Moderator, Publication Manager, Developer, Member)
+  sont distincts des rôles internes de studio. Un rôle de studio ne donne aucun pouvoir global.
+- Seul le Super Admin attribue les rôles privilégiés et prend les décisions de publication
+  (approbation, refus, demande de modifications, publication, suspension, archivage).
+- Les brouillons, soumissions et fichiers en revue restent privés : un Administrateur ou un
+  Gestionnaire de publication non membre du studio ne peut pas les lire.
+- Les routes legacy de création rapide, de soumission/publication directe et de lancement de
+  brouillon sont retirées (`410`) ou renvoient `404` ; elles ne peuvent plus contourner le workflow.
 
-## 4. Protection des Secrets & Journalisation d'Audit
-- Aucune clé privée S3, clé de signature JWT ou clé d'API externe (Steam, Discord) n'est présente dans `src/` ni versionnée dans Git (`.env` exclu dans `.gitignore`, modèle `.env.example` fourni).
-- Toutes les opérations sensibles (création/blocage d'utilisateur, changement de rôle, approbation/rejet de publication, suppression de jeu, modification de paramètres) sont enregistrées dans `AuditLogs`.
+## Fichiers et builds
+
+- Taille limitée, extensions autorisées/bloquées, lecture des magic bytes et empreinte **SHA-256**
+  calculée côté serveur.
+- Noms de stockage aléatoires ; aucun chemin fourni par le client n'est utilisé directement.
+- Aucun fichier soumis n'est exécuté par le serveur ou le tableau de bord.
+- Seuls les fichiers de la version publique sont téléchargeables sans session ; les fichiers en revue
+  exigent un jeton et un droit de revue ou d'appartenance au studio.
+- **Aucun antivirus** n'est disponible dans cet environnement. L'interface l'indique explicitement et
+  ne prétend jamais qu'un fichier est sûr.
+
+## Installateurs du client de bureau
+
+- Le serveur ne liste que les fichiers présents dans `public/releases/` dont le nom respecte la
+  convention `GameLauncher-<version>-<plateforme>-<architecture>.<extension>` et dont l'extension est
+  autorisée pour la plateforme.
+- La taille et l'empreinte SHA-256 sont calculées côté serveur ; le client ne fabrique aucun lien.
+- Les téléchargements sont servis en pièce jointe avec `X-Content-Type-Options: nosniff`.
+- `express.static` refuse les traversées de dossier ; le reste du dépôt n'est pas exposé.
+- Le navigateur ne lance jamais un installateur : l'utilisateur doit vérifier l'empreinte avant de
+  l'exécuter.
+
+## Audit et données
+
+- Les actions sensibles (bootstrap, rôles, studios, décisions de publication, suspensions,
+  paramètres) sont journalisées avec acteur, cible, états avant/après, date et IP.
+- La persistance est un fichier JSON écrit atomiquement (fichier temporaire puis renommage) dans
+  `data/platform-store.json`. Les uploads sont dans `data/uploads/<projectId>/`.
+- Les jetons, mots de passe et secrets ne sont jamais renvoyés par l'API ; les réponses admin sont
+  filtrées.
+
+## Limites connues
+
+- Pas d'antivirus, pas de MFA, pas d'envoi d'e-mail réel (les jetons de récupération sont fournis par
+  le flux de développement).
+- Les sessions actives sont en mémoire ; un redémarrage les invalide.
+- Aucun installateur signé n'est livré : le parcours web reste la voie disponible.

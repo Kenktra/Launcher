@@ -392,8 +392,6 @@ export const developersApi = {
     http.get<{ profile: DeveloperProfileDto; games: GameSummaryDto[] }>(
       `/api/developers/${encodeURIComponent(slug)}`,
     ),
-  becomeDeveloper: (payload: { studioName: string; bio: string; websiteUrl?: string }) =>
-    http.post<DeveloperProfileDto>('/api/developers/become-developer', payload),
   getMyGames: () => http.get<GameDetailDto[]>('/api/developers/me/games'),
 };
 

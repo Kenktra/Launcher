@@ -7,8 +7,6 @@ import type {
   PlayerBadgeStatusDto,
   PlayerEasterEggDiscoveryDto,
   PlayerPrivacySettingsDto,
-  PlayerUniverseStateDto,
-  UniverseStructureNodeDto,
   UniverseThresholdsConfigDto,
 } from '../../shared/contracts/index';
 

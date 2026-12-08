@@ -40,8 +40,6 @@
     "dist",
     "node_modules",
     "apps",
-    "backend",
-    "runtimes",
     "src/__tests__",
     "src/test"
   ]

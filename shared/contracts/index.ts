@@ -563,7 +563,7 @@ export interface PlayerGlobalStatisticsDto {
   recentSessions: GameSessionRecordDto[];
 }
 
-// --- PARTIE 4 & 10 : MY UNIVERSE (2D & 3D Évolutif) ---
+// --- PARTIE 4 : métriques de progression et paliers ---
 
 export type UniverseNodeKind =
   | 'floating_island'
@@ -573,30 +573,6 @@ export type UniverseNodeKind =
   | 'geometric_monolith'
   | 'secret_artifact'
   | 'particle_constellation';
-
-export interface UniverseStructureNodeDto {
-  id: string;
-  category: UniverseNodeKind;
-  kind?: UniverseNodeKind;
-  title: string;
-  name?: string;
-  subtitle: string;
-  description: string;
-  statLabel: string;
-  statValueFormatted: string;
-  linkedGameId?: string | null;
-  linkedGameSlug?: string | null;
-  linkedEasterEggId?: string | null;
-  rarity: 'common' | 'rare' | 'epic' | 'legendary' | 'secret';
-  position: [number, number, number];
-  scale: number;
-  rotationSpeed: number;
-  orbitRadius: number;
-  orbitAngle: number;
-  elevationY: number;
-  colorTone: 'primary' | 'secondary' | 'crystal' | 'gold' | 'emerald' | 'secret';
-  unlockedAt: string;
-}
 
 export interface UniverseThresholdsConfigDto {
   hoursPerWaveLayer: number;
@@ -612,26 +588,6 @@ export interface UniverseThresholdsConfigDto {
   achievementsPerCrystal?: number;
   maxVisibleStructures?: number;
   enable3DByDefault?: boolean;
-}
-
-export interface PlayerUniverseStateDto {
-  userId: string;
-  userName?: string;
-  seedHash: string;
-  evolutionStage: number;
-  evolutionTitle: string;
-  worldRadius: number;
-  oceanWaveLayers: number;
-  waveComplexityLayers: number;
-  orbitalParticleCount: number;
-  particleDensity?: number;
-  ambientLightIntensity?: number;
-  preferredRenderMode: '3d' | '2d';
-  cameraAutoRotate: boolean;
-  ambientPreset: 'liquid_chrome' | 'obsidian_nebula' | 'crystalline_frost';
-  structures: UniverseStructureNodeDto[];
-  generatedAt: string;
-  lastUpdatedAt?: string;
 }
 
 // --- PARTIE 5 : Easter Eggs & Secrets (DISCOVERIES) ---
@@ -900,6 +856,36 @@ export interface PlayerEcosystemBundleDto {
   downloads: ManagedDownloadItemDto[];
   friends: FriendProfileSummaryDto[];
   activityFeed: SocialActivityEventDto[];
+}
+
+// --- Accès au launcher (web ou client de bureau) ---
+
+export type LauncherPlatform = 'windows' | 'macos' | 'linux';
+export type LauncherArchitecture = 'x64' | 'arm64' | 'universal';
+
+export interface LauncherInstallerDto {
+  fileName: string;
+  version: string;
+  platform: LauncherPlatform;
+  architecture: LauncherArchitecture;
+  format: string;
+  sizeBytes: number;
+  sha256: string;
+  downloadUrl: string;
+  publishedAt: string;
+}
+
+export interface LauncherAccessDto {
+  /** Version la plus récente réellement publiée dans `public/releases`, sinon null. */
+  latestVersion: string | null;
+  installers: LauncherInstallerDto[];
+  webEntry: { available: boolean; path: string };
+  desktopClient: {
+    sourceAvailable: boolean;
+    sourcePath: string;
+    buildGuide: string;
+  };
+  generatedAt: string;
 }
 
 

@@ -6,9 +6,9 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
-      '@shared/contracts': path.resolve(__dirname, './shared/contracts/index.ts'),
-      '@shared/types': path.resolve(__dirname, './shared/types/index.ts'),
+      '@': path.resolve(import.meta.dirname, './src'),
+      '@shared/contracts': path.resolve(import.meta.dirname, './shared/contracts/index.ts'),
+      '@shared/types': path.resolve(import.meta.dirname, './shared/types/index.ts'),
     },
   },
   test: {

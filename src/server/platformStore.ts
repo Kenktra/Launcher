@@ -10,7 +10,7 @@
  *  - les notifications, les signalements et le journal d'audit
  *
  * Persistance : fichier JSON atomique (écriture tmp + rename) dans
- * `backend/data/` par défaut. Aucun secret en clair n'y est stocké :
+ * `data/` par défaut. Aucun secret en clair n'y est stocké :
  * les mots de passe sont hachés (scrypt), les jetons de session/bootstrap
  * sont stockés sous forme de condensat SHA-256.
  */
@@ -598,7 +598,7 @@ export class PlatformStore {
   private saveScheduled = false;
 
   constructor(dataDir?: string) {
-    this.dataDir = dataDir ?? process.env.PLATFORM_DATA_DIR ?? path.join(process.cwd(), 'backend', 'data');
+    this.dataDir = dataDir ?? process.env.PLATFORM_DATA_DIR ?? path.join(process.cwd(), 'data');
     this.dataFile = path.join(this.dataDir, 'platform-store.json');
     this.uploadsDir = path.join(this.dataDir, 'uploads');
     this.data = this.load();
@@ -809,7 +809,7 @@ export class PlatformStore {
    * Jeton d'initialisation à usage unique :
    *  - `SUPER_ADMIN_BOOTSTRAP_TOKEN` s'il est fourni par le déploiement ;
    *  - sinon un jeton aléatoire généré une seule fois, journalisé et écrit
-   *    dans `backend/data/superadmin-bootstrap-token.txt` (0600, non versionné).
+   *    dans `data/superadmin-bootstrap-token.txt` (0600, non versionné).
    */
   private resolveBootstrapToken(): string {
     const fromEnv = String(process.env.SUPER_ADMIN_BOOTSTRAP_TOKEN || '').trim();
@@ -856,6 +856,11 @@ export class PlatformStore {
 
   save(): void {
     this.schedulePersist();
+  }
+
+  /** Écrit immédiatement le store sur disque (utilisé avant une sauvegarde manuelle). */
+  flushNow(): void {
+    this.persist();
   }
 
   /* ------------------------------- Users -------------------------------- */

@@ -117,7 +117,7 @@ conformément au standard Agent Skills.
 | Skill | Raison de l'exclusion |
 |---|---|
 | `01_DEVELOPMENT/backend/servers/nodejs-backend-patterns` | Contenu générique (2 Ko) entièrement recouvert par `backend-architecture-patterns`, `api-and-interface-design` et `security-and-hardening`. Évite un doublon dans le contexte. |
-| `05_DATA_AND_DATABASES/database-migrations/database-migration` | Spécifique aux ORM Prisma/TypeORM/Sequelize ; le projet utilise EF Core côté C# et un store JSON côté runtime Node. Les règles de rollback/sauvegarde utiles sont déjà dans `database-schema-designer`. |
+| `05_DATA_AND_DATABASES/database-migrations/database-migration` | Spécifique aux ORM Prisma/TypeORM/Sequelize ; le projet utilise un store JSON côté runtime Node (le prototype C# a été retiré). Les règles de rollback/sauvegarde utiles sont déjà dans `database-schema-designer`. |
 
 ---
 
@@ -142,9 +142,9 @@ Les 20 autres Skills annoncés par le rapport n'ont **pas** été réinstallés 
 
 Motifs : soit déjà couverts par la sélection ci-dessus, soit hors périmètre de
 cette mission (desktop Rust/Tauri, infra Docker/S3, OpenAPI), soit remplacés par
-des Skills plus généraux. Les implémentations Tauri/C# concernées existent déjà
-dans `apps/desktop` et `backend/` ; cette mission porte sur la plateforme web,
-l'API Node opérationnelle et l'expérience launcher.
+des Skills plus généraux. Le client Tauri concerné existe dans `apps/desktop` ;
+le prototype C# a été retiré. Cette mission porte sur la plateforme web, l'API
+Node opérationnelle et l'expérience launcher.
 
 Recouvrements assumés et justifiés :
 
