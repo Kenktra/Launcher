@@ -1,5 +1,12 @@
 # Modèle de Base de Données PostgreSQL — GameLauncher (`DATABASE.md`)
 
+> **Note de mise à jour (8 décembre 2026)** — Ce document décrit le prototype historique
+> ASP.NET Core/PostgreSQL/Tauri. Le système actuellement exécuté est le serveur Node/Express
+> `server.ts` avec un store JSON local, décrit dans `README.md`, `docs/ARCHITECTURE.md` et
+> `docs/INSTALLATION.md`. Les références à PostgreSQL, MinIO/S3, Identity/PBKDF2 et aux
+> installateurs desktop ne s'appliquent pas à l'application livrée.
+
+
 ## 1. Principes de Modélisation
 - **SGBD** : PostgreSQL 17 (`Npgsql.EntityFrameworkCore.PostgreSQL`).
 - **ORM & Migrations** : Entity Framework Core 10 (migrations versionnées dans `backend/GameLauncher.Infrastructure/Migrations/`).

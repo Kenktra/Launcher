@@ -538,6 +538,9 @@ export async function createApp() {
 
   // --- 4.2 /api/users ---
   app.get('/api/users/leaderboard', (_req, res) => {
+    if (process.env.SEED_DEMO_ACCOUNTS === 'false' || process.env.NODE_ENV === 'production') {
+      return ok(res, []);
+    }
     const leaderboard = USERS.map((u, idx) => ({
       rank: idx + 1,
       userId: u.id,
@@ -1105,10 +1108,9 @@ export async function createApp() {
   // Le catalogue de démonstration n'est exposé qu'en développement.
   const includeLegacyCatalog =
     process.env.SEED_DEMO_ACCOUNTS !== 'false' && process.env.NODE_ENV !== 'production';
-  const allPublishedGames = () => [
-    ...listPublishedStudioGames(),
-    ...(includeLegacyCatalog ? GAMES : []),
-  ];
+  // Catalogue public = uniquement les jeux de studios réellement publiés.
+  // Les fiches de démonstration legacy ne sont jamais exposées via /api/games.
+  const allPublishedGames = () => listPublishedStudioGames();
 
   app.get('/api/games/featured', (_req, res) => ok(res, allPublishedGames()));
   app.get('/api/games/recommended', (_req, res) =>
@@ -1185,10 +1187,6 @@ export async function createApp() {
 
   app.get('/api/games/:idOrSlug', (req, res) => {
     const key = req.params.idOrSlug.toLowerCase();
-    const found = includeLegacyCatalog
-      ? GAMES.find((g) => g.id.toLowerCase() === key || g.slug.toLowerCase() === key)
-      : undefined;
-    if (found) return ok(res, buildGameDetail(found));
     const studioGame = getPublishedStudioGameDetail(key);
     if (studioGame) return ok(res, studioGame);
     return fail(res, 404, 'Jeu introuvable dans le catalogue.');

@@ -1075,9 +1075,22 @@ function AdminDashboardOverview({
           </div>
 
           <div className="mt-5">
+            {activitySeries.every((point) => point.launches === 0 && point.downloads === 0) ? (
+              <div className="flex h-52 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 text-center">
+                <p className="text-sm font-medium text-ink-secondary">Aucune activité mesurée</p>
+                <p className="max-w-sm text-xs text-ink-muted">
+                  Les lancements et téléchargements apparaîtront ici dès qu’un jeu publié sera
+                  utilisé. Aucun chiffre n’est simulé.
+                </p>
+              </div>
+            ) : null}
             <svg
               viewBox="0 0 640 210"
-              className="h-52 w-full overflow-visible"
+              className={`h-52 w-full overflow-visible ${
+                activitySeries.every((point) => point.launches === 0 && point.downloads === 0)
+                  ? 'hidden'
+                  : ''
+              }`}
               role="img"
               aria-label="Graphique d'activité des lancements et téléchargements"
             >

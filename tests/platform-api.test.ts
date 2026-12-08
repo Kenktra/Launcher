@@ -221,6 +221,13 @@ test('Plateforme — sécurité, rôles, studios et publication', async (t: Test
     assert.equal(secondAdmin.status, 403);
     assert.equal(secondAdmin.body.code, 'PRIVILEGED_ROLE');
 
+    const createModerator = await api('/api/admin/users', {
+      token: adminToken,
+      body: { userName: 'ops_mod', email: 'opsmod@example.test', role: 'Moderator' },
+    });
+    assert.equal(createModerator.status, 403, 'Un Administrateur ne peut pas nommer un Modérateur.');
+    assert.equal(createModerator.body.code, 'PRIVILEGED_ROLE');
+
     const pm = await api('/api/admin/users', {
       token: superToken,
       body: {
@@ -541,6 +548,26 @@ test('Plateforme — sécurité, rôles, studios et publication', async (t: Test
       body: { versionNumber: '9.9.9', changelog: 'Injection.' },
     });
     assert.equal(newVersion.status, 403);
+
+    const draft = await api<{ id: string; status: string }>(`/api/studios/${studioId}/projects`, {
+      token: leadToken,
+      body: { title: 'Brouillon privé', shortDescription: 'Ne doit pas fuiter vers la revue.' },
+    });
+    assert.equal(draft.status, 200);
+    assert.equal(draft.data.status, 'Draft');
+
+    const adminProjects = await api<Array<{ id: string; status: string }>>('/api/admin/projects', {
+      token: pmToken,
+    });
+    assert.equal(adminProjects.status, 200);
+    assert.equal(
+      adminProjects.data.some((project) => project.id === draft.data.id),
+      false,
+      'La revue ne doit pas exposer les brouillons privés.',
+    );
+
+    const pmDraft = await api(`/api/studio/projects/${draft.data.id}`, { token: pmToken });
+    assert.equal(pmDraft.status, 403);
   });
 
   await t.test('le tableau de bord et les signalements utilisent les données réelles', async () => {

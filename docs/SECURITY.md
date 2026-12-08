@@ -1,5 +1,12 @@
 # Politique et Architecture de Sécurité — GameLauncher (`SECURITY.md`)
 
+> **Note de mise à jour (8 décembre 2026)** — Ce document décrit le prototype historique
+> ASP.NET Core/PostgreSQL/Tauri. Le système actuellement exécuté est le serveur Node/Express
+> `server.ts` avec un store JSON local, décrit dans `README.md`, `docs/ARCHITECTURE.md` et
+> `docs/INSTALLATION.md`. Les références à PostgreSQL, MinIO/S3, Identity/PBKDF2 et aux
+> installateurs desktop ne s'appliquent pas à l'application livrée.
+
+
 ## 1. Authentification, Sessions & Contrôle d'Accès (RBAC)
 - **Hachage des mots de passe** : `PasswordHasher<ApplicationUser>` d'ASP.NET Core Identity (PBKDF2-HMAC-SHA512 salé avec itérations élevées) ; aucun mot de passe en clair n'est jamais journalisé ni stocké.
 - **Protection contre la force brute** :

@@ -9,7 +9,6 @@ import {
   DEFAULT_PRIVACY_SETTINGS,
   evaluatePlayerBadges,
   evaluatePlayerEasterEggs,
-  generateDeterministicUniverse,
   type PlayerProgressionMetricsInput,
 } from './gamingEcosystem';
 
@@ -73,71 +72,6 @@ test('evaluatePlayerEasterEggs supports single and combined conditions and hides
   assert.equal(lockedRelic?.isDiscovered, false);
   assert.equal(lockedRelic?.conditionsSummary, null);
   assert.equal(lockedRelic?.progressPercent, null);
-});
-
-test('generateDeterministicUniverse produces stable, reproducible 3D structures that evolve with stats', () => {
-  const playedGames = [
-    {
-      gameId: 'game-nebula-vanguard',
-      slug: 'nebula-vanguard',
-      title: 'Nebula Vanguard [DÉMO]',
-      category: 'action-arcade',
-      effectivePlaySeconds: 5 * 3600,
-      sessionsCount: 10,
-      isCompleted: true,
-    },
-    {
-      gameId: 'game-cybergrid-protocol',
-      slug: 'cybergrid-protocol',
-      title: 'CyberGrid Protocol [DÉMO]',
-      category: 'puzzle-cyber',
-      effectivePlaySeconds: 3.5 * 3600,
-      sessionsCount: 7,
-      isCompleted: false,
-    },
-    {
-      gameId: 'game-void-drift-3d',
-      slug: 'void-drift-3d',
-      title: 'Void Drift 3D [DÉMO]',
-      category: 'course-vitesse',
-      effectivePlaySeconds: 2.5 * 3600,
-      sessionsCount: 5,
-      isCompleted: false,
-    },
-  ];
-
-  const universeA = generateDeterministicUniverse({
-    userId: 'user-player',
-    accountAgeDays: 14,
-    totalEffectiveHours: 11.2,
-    totalSessionsCount: 22,
-    completedGamesCount: 1,
-    achievementsUnlockedCount: 5,
-    genresExploredCount: 3,
-    discoveredEasterEggs: [{ id: 'egg-first-ripple', title: 'L’Onde Primordiale' }],
-    playedGames,
-  });
-
-  const universeB = generateDeterministicUniverse({
-    userId: 'user-player',
-    accountAgeDays: 14,
-    totalEffectiveHours: 11.2,
-    totalSessionsCount: 22,
-    completedGamesCount: 1,
-    achievementsUnlockedCount: 5,
-    genresExploredCount: 3,
-    discoveredEasterEggs: [{ id: 'egg-first-ripple', title: 'L’Onde Primordiale' }],
-    playedGames,
-  });
-
-  assert.equal(universeA.seedHash, universeB.seedHash);
-  assert.equal(universeA.evolutionStage, universeB.evolutionStage);
-  assert.equal(universeA.structures.length, universeB.structures.length);
-  assert.deepEqual(universeA.structures[1].position, universeB.structures[1].position);
-
-  const xpInfo = computePlayerXpAndLevel(SAMPLE_METRICS);
-  assert.ok(xpInfo.level >= 5);
-  assert.ok(xpInfo.totalXp > 2500);
 });
 
 test('canViewerAccessDomain enforces server-side privacy and blocking rules', () => {

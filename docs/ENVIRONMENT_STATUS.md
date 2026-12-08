@@ -1,5 +1,12 @@
 # GameLauncher — Statut de l'Environnement (`ENVIRONMENT_STATUS.md`)
 
+> **Note de mise à jour (8 décembre 2026)** — Ce document décrit le prototype historique
+> ASP.NET Core/PostgreSQL/Tauri. Le système actuellement exécuté est le serveur Node/Express
+> `server.ts` avec un store JSON local, décrit dans `README.md`, `docs/ARCHITECTURE.md` et
+> `docs/INSTALLATION.md`. Les références à PostgreSQL, MinIO/S3, Identity/PBKDF2 et aux
+> installateurs desktop ne s'appliquent pas à l'application livrée.
+
+
 > Dernière mise à jour : `2026-12-06`
 > Taxonomie officielle appliquée : `DETECTED` · `ALREADY_INSTALLED` · `INSTALLING` · `INSTALLED` · `VERIFIED` · `BLOCKED` · `NOT_REQUIRED`
 

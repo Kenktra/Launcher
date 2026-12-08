@@ -976,7 +976,7 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
     if (!store.roles.some((r) => r.name === requestedRole)) {
       return fail(res, 400, 'Rôle inconnu.');
     }
-    const privileged = ['SuperAdmin', 'Administrator'].includes(requestedRole);
+    const privileged = ['SuperAdmin', 'Administrator', 'Moderator', 'Publication Manager'].includes(requestedRole);
     if (privileged && !auth.user.roles.includes(SUPER_ADMIN_ROLE)) {
       return fail(res, 403, 'Seul le Super Admin peut créer un administrateur.', 'PRIVILEGED_ROLE');
     }
@@ -1037,8 +1037,18 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
       if (roles.includes(SUPER_ADMIN_ROLE)) {
         return fail(res, 403, 'Il ne peut exister qu’un seul Super Admin.', 'SECOND_SUPERADMIN_FORBIDDEN');
       }
-      if (roles.some((r) => ['Administrator'].includes(r)) && !auth.user.roles.includes(SUPER_ADMIN_ROLE)) {
-        return fail(res, 403, 'Seul le Super Admin peut attribuer un rôle administrateur.');
+      if (
+        roles.some((r) =>
+          ['SuperAdmin', 'Administrator', 'Moderator', 'Publication Manager'].includes(r),
+        ) &&
+        !auth.user.roles.includes(SUPER_ADMIN_ROLE)
+      ) {
+        return fail(
+          res,
+          403,
+          'Seul le Super Admin peut attribuer un rôle administratif privilégié.',
+          'PRIVILEGED_ROLE',
+        );
       }
       target.roles = roles;
       target.permissions = Array.from(
@@ -1076,7 +1086,7 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
     if (roleName === SUPER_ADMIN_ROLE) {
       return fail(res, 403, 'Il ne peut exister qu’un seul Super Admin.', 'SECOND_SUPERADMIN_FORBIDDEN');
     }
-    if (['Administrator'].includes(roleName) && !auth.user.roles.includes(SUPER_ADMIN_ROLE)) {
+    if (['Administrator', 'Moderator', 'Publication Manager'].includes(roleName) && !auth.user.roles.includes(SUPER_ADMIN_ROLE)) {
       return fail(res, 403, 'Seul le Super Admin peut nommer un administrateur.', 'PRIVILEGED_ROLE');
     }
     if (target.id === auth.user.id) return fail(res, 403, 'Vous ne pouvez pas modifier votre propre rôle.', 'SELF_ROLE_CHANGE');
@@ -2093,9 +2103,7 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
       version.status === 'Published';
     const canReview = Boolean(
       auth &&
-        (auth.user.roles.includes(SUPER_ADMIN_ROLE) ||
-          auth.user.permissions.includes('publication.review') ||
-          projectAccess(auth.user, project)),
+        (auth.user.roles.includes(SUPER_ADMIN_ROLE) || projectAccess(auth.user, project)),
     );
     if (!isPublishedBuild && !canReview) {
       return fail(res, 403, 'Ce fichier n’est pas public ou n’appartient pas à la version publiée.');
@@ -2266,6 +2274,36 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
     return ok(res, toReportDto(report), 'Signalement mis à jour.');
   });
 
+  app.get(
+    ['/api/admin/publications/pending', '/api/admin/pending-publications'],
+    (req, res) => {
+      const auth = requirePermission(req, res, 'publication.review');
+      if (!auth) return undefined;
+      const items = store.projects
+        .filter((project) => project.pendingVersionId)
+        .map((project) => {
+          const studio = projectStudio(project);
+          const version = project.versions.find((entry) => entry.id === project.pendingVersionId);
+          return {
+            id: version?.id ?? project.pendingVersionId,
+            versionId: version?.id ?? project.pendingVersionId,
+            gameId: project.id,
+            gameTitle: project.title,
+            gameSlug: project.slug,
+            developerName: studio?.name ?? 'Studio indépendant',
+            coverImageUrl: project.coverImageUrl,
+            versionNumber: version?.versionNumber ?? '—',
+            changelog: version?.changelog ?? '',
+            status: project.status,
+            createdAt: project.updatedAt,
+            submittedAt: version?.submittedAt ?? project.updatedAt,
+          };
+        })
+        .sort((a, b) => String(b.submittedAt).localeCompare(String(a.submittedAt)));
+      return ok(res, items);
+    },
+  );
+
   app.get('/api/admin/publication-queue', (req, res) => {
     const auth = requirePermission(req, res, 'publication.review');
     if (!auth) return undefined;
@@ -2311,9 +2349,21 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
   app.get('/api/admin/projects', (req, res) => {
     const auth = requirePermission(req, res, 'publication.review');
     if (!auth) return undefined;
+    const reviewStatuses = [
+      'PendingReview',
+      'Approved',
+      'Scheduled',
+      'Published',
+      'Suspended',
+      'ChangesRequested',
+      'Rejected',
+    ];
+    const visible = auth.user.roles.includes(SUPER_ADMIN_ROLE)
+      ? store.projects
+      : store.projects.filter((project) => reviewStatuses.includes(project.status));
     return ok(
       res,
-      store.projects.map((p) => ({
+      visible.map((p) => ({
         ...projectManageView(p, projectStudio(p)),
         publishedVersion: p.versions.find((v) => v.id === p.publishedVersionId) ?? null,
       })),
@@ -2625,7 +2675,7 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
     const requested = arr<string>(req.body?.roles);
     const roles = requested.length > 0 ? requested : ['Member'];
     const privilegedRequested = roles.some((r) =>
-      ['SuperAdmin', 'Administrator'].includes(r),
+      ['SuperAdmin', 'Administrator', 'Moderator', 'Publication Manager'].includes(r),
     );
     if (privilegedRequested && !auth.user.roles.includes(SUPER_ADMIN_ROLE)) {
       return fail(res, 403, 'Seul le Super Admin peut attribuer un rôle administrateur.', 'PRIVILEGED_ROLE');
@@ -2718,28 +2768,6 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
   });
 
   /* -------------------------------- Audit ------------------------------- */
-
-  app.get('/api/admin/audit-logs', (req, res) => {
-    const auth = requirePermission(req, res, 'platform.settings');
-    if (!auth) return undefined;
-    const merged = [
-      ...store.auditLogs,
-      ...legacyAuditLogs.map((entry, idx) => ({
-        id: String(entry.id ?? `legacy-${idx}`),
-        actorUserName: String(entry.actorUserName ?? 'system'),
-        action: String(entry.action ?? 'legacy.event'),
-        entityType: String(entry.entityType ?? 'System'),
-        entityId: String(entry.entityId ?? ''),
-        summary: String(entry.summary ?? ''),
-        ipAddress: String(entry.ipAddress ?? '127.0.0.1'),
-        createdAt: String(entry.createdAt ?? new Date().toISOString()),
-        previousState: (entry.previousState as string | null) ?? null,
-        newState: (entry.newState as string | null) ?? null,
-        severity: (entry.severity as 'info' | 'warning' | 'critical') ?? 'info',
-      })),
-    ].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
-    return ok(res, merged.slice(0, 300));
-  });
 
   app.get('/api/admin/platform-summary', (req, res) => {
     const auth = requirePermission(req, res, 'publication.review');

@@ -1,5 +1,12 @@
 # Guide Utilisateur, Développeur & Administrateur — GameLauncher (`USER_GUIDE.md`)
 
+> **Note de mise à jour (8 décembre 2026)** — Ce document décrit le prototype historique
+> ASP.NET Core/PostgreSQL/Tauri. Le système actuellement exécuté est le serveur Node/Express
+> `server.ts` avec un store JSON local, décrit dans `README.md`, `docs/ARCHITECTURE.md` et
+> `docs/INSTALLATION.md`. Les références à PostgreSQL, MinIO/S3, Identity/PBKDF2 et aux
+> installateurs desktop ne s'appliquent pas à l'application livrée.
+
+
 ## 1. Parcours Joueur (Web & Desktop)
 1. **Créer un compte partagé** : rendez-vous sur **Inscription** (`/register`), choisissez votre nom d'utilisateur, votre e-mail et votre mot de passe. Ce même compte fonctionne instantanément sur l'application **Web** et sur l'application **Desktop**.
 2. **Explorer la bibliothèque** : utilisez la recherche, les filtres (catégorie, plateforme, runtime, langage) et le tri dans **Bibliothèque** (`/library`). Ajoutez vos titres préférés en **Favoris**.
