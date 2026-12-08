@@ -79,6 +79,7 @@ export function SettingsPage() {
   const updateDisplayPreference = async (patch: {
     compactNavigation?: boolean;
     reducedMotion?: boolean;
+    notifications?: { inApp: boolean };
   }) => {
     setSavingPreference(true);
     try {
@@ -334,6 +335,23 @@ export function SettingsPage() {
               disabled={savingPreference}
               checked={Boolean(preferences?.reducedMotion)}
               onChange={(e) => void updateDisplayPreference({ reducedMotion: e.target.checked })}
+            />
+          </label>
+          <label className="flex items-center justify-between gap-3 rounded-xl border border-border-subtle bg-base/50 p-3 text-xs sm:col-span-2">
+            <span>
+              Notifications dans le launcher
+              <span className="mt-0.5 block text-[10px] text-ink-muted">
+                Désactive l’affichage des notifications ; les alertes de sécurité restent
+                consultables dans votre journal de compte.
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              disabled={savingPreference}
+              checked={preferences?.notifications?.inApp !== false}
+              onChange={(e) =>
+                void updateDisplayPreference({ notifications: { inApp: e.target.checked } })
+              }
             />
           </label>
         </div>

@@ -18,7 +18,7 @@ import {
 import type { AdminUserInspectorDto } from '@shared/contracts';
 import { controlCenterApi } from '@/api/controlCenterApi';
 import { gamesApi } from '@/api/endpoints';
-import { formatDateTime } from '@/config/env';
+import { formatBytes, formatDateTime } from '@/config/env';
 
 type Toast = (t: {
   type: 'success' | 'error' | 'info' | 'warning';
@@ -395,6 +395,51 @@ export function AdminUserInspectorModal({
                   {data.collections.length === 0
                     ? 'aucune'
                     : data.collections.map((collection) => `${collection.name} (${collection.gameIds.length})`).join(' · ')}
+                </div>
+                <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+                  <section className="rounded-xl border border-border-subtle bg-base/50 p-3">
+                    <h4 className="text-xs font-semibold text-ink-primary">
+                      Téléchargements ({data.downloads.length})
+                    </h4>
+                    {data.downloads.length === 0 ? (
+                      <p className="mt-1 text-[11px] text-ink-muted">Aucun téléchargement enregistré.</p>
+                    ) : (
+                      <ul className="mt-2 space-y-1.5 text-[11px]">
+                        {data.downloads.slice(0, 6).map((download) => (
+                          <li key={download.taskId} className="flex items-center justify-between gap-2">
+                            <span className="truncate text-ink-secondary">{download.gameTitle}</span>
+                            <span className="shrink-0 font-mono text-[10px] text-ink-muted">
+                              {download.state} · {formatBytes(download.bytesDownloaded)} /{' '}
+                              {formatBytes(download.totalBytes)}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+                  <section className="rounded-xl border border-border-subtle bg-base/50 p-3">
+                    <h4 className="text-xs font-semibold text-ink-primary">
+                      Succès &amp; badges débloqués
+                    </h4>
+                    {data.badges.filter((badge) => badge.isUnlocked).length === 0 ? (
+                      <p className="mt-1 text-[11px] text-ink-muted">Aucun badge débloqué.</p>
+                    ) : (
+                      <ul className="mt-2 flex flex-wrap gap-1.5">
+                        {data.badges
+                          .filter((badge) => badge.isUnlocked)
+                          .slice(0, 12)
+                          .map((badge) => (
+                            <li
+                              key={badge.id}
+                              className="rounded-lg border border-border-subtle px-2 py-1 text-[10px] text-ink-secondary"
+                              title={badge.description}
+                            >
+                              {badge.title}
+                            </li>
+                          ))}
+                      </ul>
+                    )}
+                  </section>
                 </div>
               </div>
             )}

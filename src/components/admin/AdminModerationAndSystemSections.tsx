@@ -700,8 +700,7 @@ export function AdminSettingsSection({
           Configuration Globale de la Plateforme
         </h2>
         <p className="text-xs text-ink-secondary">
-          Paramètres généraux d’inscription, de modération obligatoire, de sécurité et de limites de
-          téléversement local.
+          Paramètres généraux d’inscription, de sécurité, de maintenance et d’annonce système.
         </p>
       </div>
 
@@ -715,18 +714,6 @@ export function AdminSettingsSection({
             value={settingsMap.platformName ?? 'GameLauncher'}
             onChange={(e) => setSettingsMap((p) => ({ ...p, platformName: e.target.value }))}
             className="w-full rounded-xl px-3.5 py-2 text-xs text-ink-primary"
-          />
-        </div>
-
-        <div>
-          <label className="mb-1 block text-xs font-medium text-ink-secondary">
-            Taille maximale d’archive de build (Mo)
-          </label>
-          <input
-            type="number"
-            value={settingsMap.maxUploadSizeMb ?? '512'}
-            onChange={(e) => setSettingsMap((p) => ({ ...p, maxUploadSizeMb: e.target.value }))}
-            className="w-full rounded-xl px-3.5 py-2 font-mono text-xs text-ink-primary"
           />
         </div>
 
@@ -745,13 +732,9 @@ export function AdminSettingsSection({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {[
           { key: 'allowPublicRegistration', label: 'Autoriser les inscriptions publiques' },
-          {
-            key: 'requireModerationBeforePublish',
-            label: 'Modération requise avant publication',
-          },
           { key: 'maintenanceMode', label: 'Mode maintenance global' },
         ].map((toggle) => {
           const checked = settingsMap[toggle.key] === 'true';

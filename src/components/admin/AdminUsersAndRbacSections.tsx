@@ -41,16 +41,6 @@ const ROLE_OPTIONS: UserRoleName[] = [
   'SuperAdmin',
 ];
 
-const ADMIN_SECTION_LABELS: Array<{ key: string; label: string }> = [
-  { key: 'dashboard', label: 'Centre de Contrôle' },
-  { key: 'users', label: 'Utilisateurs & Sessions' },
-  { key: 'rbac', label: 'Rôles & Permissions RBAC' },
-  { key: 'games', label: 'Jeux & Catalogue' },
-  { key: 'system-health', label: 'Système, Santé & Backups' },
-  { key: 'audit', label: 'Logs d’Audit & Diffs' },
-  { key: 'settings', label: 'Configuration Globale' },
-];
-
 export function AdminUsersSection({
   users,
   roles,
@@ -1127,10 +1117,6 @@ export function AdminRbacSection({
   const [draftDescription, setDraftDescription] = useState<string>(
     selectedRole?.description ?? '',
   );
-  const [draftSections, setDraftSections] = useState<string[]>(
-    selectedRole?.allowedSections ?? ['dashboard', 'moderation'],
-  );
-
   // Create Role Modal
   const [showCreateRoleModal, setShowCreateRoleModal] = useState(false);
   const [newRoleName, setNewRoleName] = useState('');
@@ -1141,7 +1127,6 @@ export function AdminRbacSection({
     setSelectedRoleName(String(role.name));
     setDraftPerms(role.permissions ?? []);
     setDraftDescription(role.description ?? '');
-    setDraftSections(role.allowedSections ?? ['dashboard', 'moderation']);
   };
 
   const handleSaveRole = async () => {
@@ -1150,7 +1135,6 @@ export function AdminRbacSection({
       await rbacApi.updateRole(String(selectedRole.name), {
         description: draftDescription,
         permissions: draftPerms,
-        allowedSections: draftSections,
       });
       pushToast({
         type: 'success',
@@ -1226,7 +1210,7 @@ export function AdminRbacSection({
             permissions)
           </h2>
           <p className="text-xs text-ink-secondary">
-            Création de rôles sur-mesure, attribution granulaire des permissions, accès aux sections
+            Création de rôles sur-mesure, attribution granulaire des permissions et des modules
             du Control Center et consultation des utilisateurs rattachés.
           </p>
         </div>
@@ -1318,7 +1302,7 @@ export function AdminRbacSection({
                 </div>
                 <p className="mt-0.5 text-xs text-ink-secondary">
                   {isSuperAdmin
-                    ? 'Modifiez la description, les permissions actives et les sections accessibles.'
+                    ? 'Modifiez la description et les permissions actives de ce rôle.'
                     : 'Mode lecture seule : seul le rôle SuperAdmin peut modifier la matrice RBAC.'}
                 </p>
               </div>
@@ -1390,36 +1374,6 @@ export function AdminRbacSection({
               </div>
             </div>
 
-            {/* Allowed Control Center Sections */}
-            <div className="mt-5 border-t border-border-subtle pt-4">
-              <div className="mb-2.5 text-xs font-semibold tracking-wider text-ink-muted uppercase">
-                Sections du Control Center accessibles à ce rôle
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {ADMIN_SECTION_LABELS.map((sec) => {
-                  const active = draftSections.includes(sec.key);
-                  return (
-                    <button
-                      key={sec.key}
-                      type="button"
-                      disabled={!isSuperAdmin}
-                      onClick={() =>
-                        setDraftSections((prev) =>
-                          active ? prev.filter((k) => k !== sec.key) : [...prev, sec.key],
-                        )
-                      }
-                      className={`rounded-xl border px-3 py-1.5 text-xs font-medium transition-colors ${
-                        active
-                          ? 'border-accent bg-accent-soft text-ink-primary'
-                          : 'border-border-subtle bg-base/50 text-ink-muted'
-                      }`}
-                    >
-                      {sec.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
           </div>
 
           {/* Associated Users for Selected Role */}

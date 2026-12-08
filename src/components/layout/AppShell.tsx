@@ -177,7 +177,8 @@ export function AppShell() {
     if (path === '/community' || path.startsWith('/developers/')) return 'community';
     if (path === '/studio' || path.startsWith('/studio/')) return 'publishing';
     if (path === '/notifications') return 'notifications';
-    if (path === '/settings') return 'customization';
+    // Les paramètres restent accessibles : mot de passe, sessions et sécurité
+    // ne dépendent pas du module de personnalisation visuelle.
     return null;
   })();
 
@@ -281,7 +282,7 @@ export function AppShell() {
               },
             ]
           : []),
-        { to: '/settings', label: 'Paramètres', Icon: Settings, moduleId: 'customization' },
+        { to: '/settings', label: 'Paramètres', Icon: Settings },
       ],
     },
   ]

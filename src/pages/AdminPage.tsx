@@ -132,9 +132,7 @@ export function AdminPage() {
     platformName: 'GameLauncher',
     maintenanceMode: 'false',
     allowPublicRegistration: 'true',
-    requireModerationBeforePublish: 'true',
     requireEmailConfirmation: 'false',
-    maxUploadSizeMb: '512',
     defaultInstallDirectory: 'C:\\Games\\GameLauncher',
     announcementBanner: 'Catalogue unifié Web & Desktop actif — Builds vérifiés par SHA-256.',
   });
@@ -843,10 +841,9 @@ function AdminDashboardOverview({
   const newUsersCount = dashboard?.newUsersCount ?? 0;
   const activeSessionsCount = dashboard?.activeSessionsCount ?? 0;
   const totalConnectionsCount = dashboard?.totalConnectionsCount ?? 0;
-  const totalLaunches =
-    dashboard?.totalLaunches || games.reduce((sum, g) => sum + (g.launchesCount ?? 0), 0);
-  const totalDownloads =
-    dashboard?.totalDownloads || games.reduce((sum, g) => sum + (g.downloadsCount ?? 0), 0);
+  // Chiffres issus des sessions et téléchargements réellement enregistrés.
+  const totalLaunches = dashboard?.totalLaunches ?? 0;
+  const totalDownloads = dashboard?.totalDownloads ?? 0;
   const storageBytes =
     storage?.totalBytes ??
     storage?.usedBytes ??
