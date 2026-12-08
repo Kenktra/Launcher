@@ -1923,6 +1923,7 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
       createdAt: target.createdAt,
     };
 
+    const effectiveTheme = platformStore.resolveThemeForUser(target);
     const payload: AdminUserInspectorDto = {
       user: userDto,
       lastLoginAt: target.lastLoginAt ?? null,
@@ -1952,7 +1953,8 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
       effectiveAccess: {
         roles: target.roles,
         permissions: target.permissions,
-        themeId: platformStore.resolveThemeForUser(target).id,
+        themeId: effectiveTheme.id,
+        theme: effectiveTheme,
         modules: platformStore.getEffectiveModules(target),
       },
     };

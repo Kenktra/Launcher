@@ -412,12 +412,14 @@ test('Centre de contrôle — modules, thèmes, préférences et inspecteur', as
     const inspector = await api<{
       user: { id: string; userName: string };
       stats: { totalPlaytimeMinutes: number };
-      effectiveAccess: { themeId: string; modules: unknown[] };
+      effectiveAccess: { themeId: string; theme: { id: string; tokens: { canvas: string } }; modules: unknown[] };
       library: unknown[];
     }>(`/api/admin/users/${playerId}/inspector`, { token: superToken });
     assert.equal(inspector.status, 200);
     assert.equal(inspector.data.user.userName, 'control_player');
     assert.equal(inspector.data.effectiveAccess.themeId, 'liquid-glass');
+    assert.equal(inspector.data.effectiveAccess.theme.id, 'liquid-glass');
+    assert.ok(inspector.data.effectiveAccess.theme.tokens.canvas.startsWith('#'));
     assert.ok(Array.isArray(inspector.data.library));
     assert.ok(Array.isArray(inspector.data.effectiveAccess.modules));
   });

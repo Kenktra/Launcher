@@ -46,6 +46,7 @@ export function AdminUserInspectorModal({
   const [selectedGameId, setSelectedGameId] = useState('');
   const [mutating, setMutating] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [showPreview, setShowPreview] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -408,6 +409,14 @@ export function AdminUserInspectorModal({
                     Aperçu des droits effectifs et du thème résolu. Aucun jeton d’usurpation n’est créé
                     et aucune action n’est exécutée au nom de ce compte.
                   </p>
+                  <button
+                    type="button"
+                    onClick={() => setShowPreview((value) => !value)}
+                    className="mt-2 inline-flex items-center gap-1 rounded-lg border border-border-subtle px-2.5 py-1 text-[11px] text-ink-secondary hover:text-ink-primary"
+                  >
+                    <Eye className="h-3 w-3" />
+                    {showPreview ? 'Masquer la prévisualisation' : 'Prévisualiser son interface'}
+                  </button>
                   <div className="mt-3 space-y-1.5 text-[11px]">
                     <div className="flex justify-between">
                       <span className="text-ink-muted">Rôles</span>
@@ -458,6 +467,106 @@ export function AdminUserInspectorModal({
                     ))}
                   </div>
                 </section>
+
+                {showPreview && (
+                  <section className="rounded-xl border border-border-subtle p-4 lg:col-span-2">
+                    <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="flex items-center gap-1.5 text-xs font-semibold text-ink-primary">
+                        <Eye className="h-3.5 w-3.5 text-accent" /> Interface effective de{' '}
+                        {data.user.displayName} — lecture seule
+                      </h4>
+                      <span className="rounded bg-amber-500/15 px-2 py-0.5 text-[10px] text-amber-200">
+                        Thème : {data.effectiveAccess.theme.name} · aucun jeton d’accès
+                      </span>
+                    </div>
+                    <div
+                      className="overflow-hidden rounded-xl border"
+                      style={{
+                        background: data.effectiveAccess.theme.tokens.canvas,
+                        borderColor: data.effectiveAccess.theme.tokens.borderSubtle,
+                        color: data.effectiveAccess.theme.tokens.textPrimary,
+                      }}
+                    >
+                      <div className="flex min-h-56">
+                        <aside
+                          className="w-40 shrink-0 border-r p-3"
+                          style={{
+                            background: data.effectiveAccess.theme.tokens.base,
+                            borderColor: data.effectiveAccess.theme.tokens.borderSubtle,
+                          }}
+                        >
+                          <div className="mb-3 text-[11px] font-bold">GameLauncher</div>
+                          <nav className="space-y-1">
+                            {data.effectiveAccess.modules
+                              .filter((module) => module.visible)
+                              .slice(0, 7)
+                              .map((module) => (
+                                <div
+                                  key={module.id}
+                                  className="truncate rounded px-2 py-1 text-[10px]"
+                                  style={{
+                                    background: data.effectiveAccess.theme.tokens.surface,
+                                    color: data.effectiveAccess.theme.tokens.textSecondary,
+                                  }}
+                                >
+                                  {module.name}
+                                </div>
+                              ))}
+                          </nav>
+                        </aside>
+                        <main className="flex-1 space-y-3 p-4">
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <div className="text-sm font-bold">Bonjour, {data.user.displayName}</div>
+                              <div
+                                className="text-[10px]"
+                                style={{ color: data.effectiveAccess.theme.tokens.textMuted }}
+                              >
+                                {data.effectiveAccess.roles.join(' · ') || 'Membre'} ·{' '}
+                                {data.effectiveAccess.modules.filter((m) => m.visible).length} modules
+                                visibles
+                              </div>
+                            </div>
+                            <div
+                              className="rounded px-2 py-1 text-[10px] font-bold"
+                              style={{
+                                background: data.effectiveAccess.theme.tokens.accentPrimary,
+                                color: data.effectiveAccess.theme.tokens.accentContrast,
+                              }}
+                            >
+                              Jouer
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-3 gap-2">
+                            {data.library.slice(0, 3).map((item) => (
+                              <div
+                                key={item.gameId}
+                                className="rounded-lg border p-2"
+                                style={{
+                                  background: data.effectiveAccess.theme.tokens.surface,
+                                  borderColor: data.effectiveAccess.theme.tokens.borderSubtle,
+                                  borderRadius: data.effectiveAccess.theme.tokens.radiusControl,
+                                }}
+                              >
+                                <div className="truncate text-[10px] font-semibold">{item.title}</div>
+                                <div
+                                  className="mt-1 text-[9px]"
+                                  style={{ color: data.effectiveAccess.theme.tokens.textMuted }}
+                                >
+                                  {item.playtimeMinutes} min
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </main>
+                      </div>
+                    </div>
+                    <p className="mt-2 text-[10px] text-ink-muted">
+                      Aperçu fidèle aux tokens et modules effectifs. Il ne remplace pas une session
+                      utilisateur et ne permet aucune action en son nom.
+                    </p>
+                  </section>
+                )}
 
                 <section className="rounded-xl border border-border-subtle bg-base/50 p-4 lg:col-span-2">
                   <h4 className="flex items-center gap-1.5 text-xs font-semibold text-ink-primary">

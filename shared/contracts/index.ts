@@ -1101,6 +1101,7 @@ export interface AdminUserInspectorDto {
     roles: string[];
     permissions: string[];
     themeId: string;
+    theme: AppearanceThemeDto;
     modules: EffectiveModuleDto[];
   };
 }
