@@ -207,7 +207,7 @@ export function AppShell() {
     {
       label: 'Création & Gouvernance',
       items: [
-                    ...(user
+        ...(user
           ? [
               {
                 to: '/studio',

@@ -18,7 +18,6 @@ import {
   Server,
   ShieldCheck,
   X,
-  XCircle,
 } from 'lucide-react';
 import type {
   AuditLogDto,
@@ -26,178 +25,12 @@ import type {
   ReportDto,
   SystemHealthOverviewDto,
 } from '@shared/contracts';
-import {
-  adminApi,
-  integrationsApi,
-  type PendingPublicationItemDto,
-} from '@/api/endpoints';
+import { adminApi, integrationsApi } from '@/api/endpoints';
 import { formatBytes, formatDateTime } from '@/config/env';
 
 /* ============================================================================
    1. MODERATION QUEUE SECTION
    ============================================================================ */
-export function AdminModerationSection({
-  pendingPubs,
-  onRefresh,
-  pushToast,
-}: {
-  pendingPubs: PendingPublicationItemDto[];
-  onRefresh: () => Promise<void>;
-  pushToast: (t: {
-    type: 'success' | 'error' | 'info' | 'warning';
-    title: string;
-    message?: string;
-  }) => void;
-}) {
-  const [notesByVersion, setNotesByVersion] = useState<Record<string, string>>({});
-
-  const handleApprove = async (item: PendingPublicationItemDto) => {
-    const versionId = item.versionId || item.id || '';
-    if (!versionId) return;
-    try {
-      await adminApi.approvePublication(versionId, {
-        notes: notesByVersion[versionId] || 'Manifeste et empreinte SHA-256 validés.',
-        publishImmediately: true,
-      });
-      pushToast({
-        type: 'success',
-        title: 'Publication approuvée',
-        message: `La version ${item.versionNumber} est désormais en ligne.`,
-      });
-      await onRefresh();
-    } catch (err) {
-      pushToast({
-        type: 'error',
-        title: 'Échec de validation',
-        message: err instanceof Error ? err.message : 'Erreur serveur',
-      });
-    }
-  };
-
-  const handleReject = async (item: PendingPublicationItemDto) => {
-    const versionId = item.versionId || item.id || '';
-    if (!versionId) return;
-    const reason =
-      notesByVersion[versionId]?.trim() ||
-      'Manifeste incomplet ou point d’entrée exécutable manquant.';
-    try {
-      await adminApi.rejectPublication(versionId, reason);
-      pushToast({
-        type: 'warning',
-        title: 'Publication rejetée',
-        message: `Version ${item.versionNumber} renvoyée au studio avec motif.`,
-      });
-      await onRefresh();
-    } catch (err) {
-      pushToast({
-        type: 'error',
-        title: 'Erreur',
-        message: err instanceof Error ? err.message : 'Erreur serveur',
-      });
-    }
-  };
-
-  return (
-    <div className="space-y-4">
-      <div className="glass-tier-3 rounded-2xl border border-border-subtle p-5">
-        <h2 className="text-base font-semibold text-ink-primary">
-          File de Modération des Publications ({pendingPubs.length})
-        </h2>
-        <p className="text-xs text-ink-secondary">
-          Vérifiez la conformité du manifeste `game.manifest.json` et les sommes de contrôle SHA-256
-          avant mise en ligne dans le catalogue public.
-        </p>
-      </div>
-
-      {pendingPubs.length === 0 ? (
-        <div className="glass-tier-2 rounded-2xl border border-border-subtle p-8 text-center">
-          <CheckCircle2 className="mx-auto h-8 w-8 text-emerald-400" />
-          <p className="mt-2 text-sm font-medium text-ink-primary">
-            Aucune soumission en attente de modération.
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {pendingPubs.map((item) => {
-            const vId = item.versionId || item.id || item.versionNumber;
-            return (
-              <div
-                key={vId}
-                className="glass-tier-3 space-y-3 rounded-2xl border border-border-subtle p-5"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-base font-bold text-ink-primary">
-                        {item.gameTitle || item.gameSlug || 'Jeu soumis'}
-                      </span>
-                      <span className="rounded-md bg-accent-soft px-2 py-0.5 font-mono text-xs font-semibold text-accent">
-                        v{item.versionNumber}
-                      </span>
-                      <span className="rounded-md bg-amber-500/15 px-2 py-0.5 font-mono text-[11px] text-amber-300">
-                        {item.status}
-                      </span>
-                    </div>
-                    <div className="mt-0.5 text-xs text-ink-muted">
-                      Studio : {item.developerName || 'Studio partenaire'} · Soumis le{' '}
-                      {formatDateTime(item.submittedAt || item.createdAt)}
-                    </div>
-                  </div>
-                </div>
-
-                <p className="rounded-xl border border-border-subtle bg-base/70 p-3 text-xs text-ink-secondary">
-                  <strong className="text-ink-primary">Notes de version :</strong> {item.changelog}
-                </p>
-
-                {item.manifest && (
-                  <details className="rounded-xl border border-border-subtle bg-base/70 p-3 text-xs">
-                    <summary className="cursor-pointer font-mono text-xs font-medium text-ink-secondary">
-                      Inspecter game.manifest.json
-                    </summary>
-                    <pre className="mt-2 overflow-x-auto font-mono text-[11px] text-ink-muted">
-                      {JSON.stringify(item.manifest, null, 2)}
-                    </pre>
-                  </details>
-                )}
-
-                <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-                  <input
-                    type="text"
-                    value={notesByVersion[vId] ?? ''}
-                    onChange={(e) =>
-                      setNotesByVersion((prev) => ({ ...prev, [vId]: e.target.value }))
-                    }
-                    placeholder="Notes de modération ou motif de rejet..."
-                    className="flex-1 rounded-xl px-3.5 py-2 text-xs text-ink-primary placeholder:text-ink-muted"
-                  />
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void handleApprove(item)}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
-                    >
-                      <CheckCircle2 className="h-3.5 w-3.5" />
-                      Approuver &amp; Publier
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void handleReject(item)}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/15 px-3.5 py-2 text-xs font-semibold text-rose-300 hover:bg-rose-500/25"
-                    >
-                      <XCircle className="h-3.5 w-3.5" />
-                      Rejeter
-                    </button>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
 /* ============================================================================
    2. REPORTS SECTION
    ============================================================================ */
@@ -993,7 +826,7 @@ export function AdminSettingsSection({
         </h2>
         <p className="text-xs text-ink-secondary">
           Paramètres généraux d’inscription, de modération obligatoire, de sécurité et de limites de
-          téléversement S3.
+          téléversement local.
         </p>
       </div>
 

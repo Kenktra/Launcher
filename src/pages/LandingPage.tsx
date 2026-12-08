@@ -474,7 +474,7 @@ export function LandingPage() {
                   <p className="max-w-lg text-sm leading-relaxed text-ink-secondary">
                     {isMobileDevice
                       ? 'La version mobile s’ouvre dans votre navigateur : aucune installation n’est requise. Ajoutez-la à votre écran d’accueil pour la retrouver en un geste.'
-                      : 'Le launcher s’ouvre dans votre navigateur en un clic. Si un installateur signé est publié pour votre système, la page d’accès vous le propose avec sa taille et son empreinte SHA-256.'}
+                      : 'Le launcher s’ouvre dans votre navigateur en un clic. Si un installateur est publié pour votre système, la page d’accès vous le propose avec sa taille et son empreinte SHA-256.'}
                   </p>
                   <div className="flex flex-wrap items-center gap-3 pt-1">
                     <Link

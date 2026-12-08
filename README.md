@@ -15,13 +15,13 @@ sert l'application React et l'inventaire des installateurs du client de bureau.
 
 Le prototype C# (`backend/`, `runtimes/`, `infrastructure/`, solution Visual Studio) a été retiré :
 il n'était pas exécuté par la plateforme. Le client Tauri de `apps/desktop/` reste optionnel ; aucun
-installateur signé n'est versionné dans le dépôt.
+installateur publié n'est versionné dans le dépôt.
 
 ### Accès au launcher selon l'appareil
 
 La page publique **`/launcher`** détecte l'appareil et propose le bon point d'entrée :
 
-- **Navigateur d'ordinateur** : ouverture immédiate du launcher web ; si un installateur signé est
+- **Navigateur d'ordinateur** : ouverture immédiate du launcher web ; si un installateur publié est
   publié pour Windows, macOS ou Linux, il devient l'action principale.
 - **Mobile / tablette** : ouverture de la version web, sans installateur natif, avec les instructions
   pour ajouter un raccourci à l'écran d'accueil.
@@ -124,7 +124,7 @@ npm run dev          # démarre server.ts puis la fenêtre Tauri
 npm run build        # produit les paquets natifs de la plateforme courante
 ```
 
-Une fois les paquets signés, déposez-les dans `public/releases/` avec la convention ci-dessus : la
+Une fois les paquets vérifiés, déposez-les dans `public/releases/` avec la convention ci-dessus : la
 page `/launcher` les détecte sans redéploiement du code. Le dossier et ses binaires sont ignorés par
 Git.
 
@@ -142,7 +142,7 @@ Git.
 | `tests/` | Tests d'intégration HTTP (`node:test`) |
 | `src/__tests__/` | Tests UI (Vitest + Testing Library) |
 | `apps/desktop/` | Client Tauri optionnel |
-| `public/releases/` | Installateurs signés (non versionnés) |
+| `public/releases/` | Installateurs publiés (non versionnés) |
 | `.agents/skills/` | 14 Skills vérifiés issus de la bibliothèque Google Drive |
 | `docs/` | Architecture, sécurité, installation, guide utilisateur, audit des Skills |
 

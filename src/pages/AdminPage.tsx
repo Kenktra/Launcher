@@ -48,7 +48,6 @@ import {
   integrationsApi,
   rbacApi,
   type AdminStorageStatsDto,
-  type PendingPublicationItemDto,
   type PermissionDefinitionDto,
   type RoleDefinitionDto,
 } from '@/api/endpoints';
@@ -67,7 +66,6 @@ import {
 import {
   AdminAuditSection,
   AdminIntegrationsSection,
-  AdminModerationSection,
   AdminReportsSection,
   AdminSettingsSection,
   AdminSystemHealthSection,
@@ -86,7 +84,6 @@ export type AdminSectionKey =
   | 'games'
   | 'categories'
   | 'files'
-  | 'moderation'
   | 'reports'
   | 'system-health'
   | 'audit'
@@ -96,7 +93,7 @@ export type AdminSectionKey =
 interface SectionDef {
   key: AdminSectionKey;
   label: string;
-  group: 'Gouvernance' | 'Catalogue & S3' | 'Modération' | 'Système';
+  group: 'Gouvernance' | 'Catalogue & stockage' | 'Modération' | 'Système';
   icon: typeof LayoutDashboard;
   badge?: number;
   superAdminOnly?: boolean;
@@ -125,7 +122,7 @@ export function AdminPage() {
   const canAccessConsole = isModerator || isPublicationManager;
 
   const [activeSection, setActiveSection] = useState<AdminSectionKey>(
-    isAdmin ? 'dashboard' : isPublicationManager ? 'publication-review' : 'moderation',
+    isAdmin ? 'dashboard' : isPublicationManager ? 'publication-review' : 'reports',
   );
   const [loading, setLoading] = useState(true);
   const [globalSearchQuery, setGlobalSearchQuery] = useState('');
@@ -138,7 +135,6 @@ export function AdminPage() {
   const [games, setGames] = useState<GameSummaryDto[]>([]);
   const [developerGames, setDeveloperGames] = useState<GameDetailDto[]>([]);
   const [categories, setCategories] = useState<CategoryDto[]>([]);
-  const [pendingPubs, setPendingPubs] = useState<PendingPublicationItemDto[]>([]);
   const [platformSummary, setPlatformSummary] = useState<{ pendingPublications: number; studios: number; publishedGames: number } | null>(null);
   const [reports, setReports] = useState<ReportDto[]>([]);
   const [storage, setStorage] = useState<AdminStorageStatsDto | null>(null);
@@ -160,13 +156,13 @@ export function AdminPage() {
     try {
       const [
         dashRes,
+        healthRes,
         usersRes,
         rolesRes,
         permsRes,
         gamesRes,
         devGamesRes,
         catRes,
-        pendingRes,
         repRes,
         storageRes,
         auditRes,
@@ -175,6 +171,7 @@ export function AdminPage() {
         platformRes,
       ] = await Promise.all([
         adminApi.getDashboard().catch(() => null),
+        isAdmin ? adminApi.getSystemHealth().catch(() => null) : Promise.resolve(null),
         isAdmin ? adminApi.listUsers().catch(() => []) : Promise.resolve([]),
         rbacApi.getRoles().catch(() => []),
         rbacApi.getPermissions().catch(() => []),
@@ -187,7 +184,6 @@ export function AdminPage() {
         })),
         developersApi.getMyGames().catch(() => []),
         categoriesApi.list().catch(() => []),
-        adminApi.listPendingPublications().catch(() => []),
         adminApi.listReports().catch(() => []),
         isAdmin ? adminApi.getStorage().catch(() => null) : Promise.resolve(null),
         isAdmin ? adminApi.listAuditLogs().catch(() => []) : Promise.resolve([]),
@@ -205,7 +201,9 @@ export function AdminPage() {
           : Promise.resolve(null),
       ]);
 
-      if (dashRes) setDashboard(dashRes);
+      if (dashRes) {
+        setDashboard(healthRes ? { ...dashRes, systemHealth: healthRes } : dashRes);
+      }
       setUsers(Array.isArray(usersRes) ? usersRes : []);
       setRoles(Array.isArray(rolesRes) ? rolesRes : []);
 
@@ -217,7 +215,6 @@ export function AdminPage() {
       setGames(gamesRes?.items ?? []);
       setDeveloperGames(Array.isArray(devGamesRes) ? devGamesRes : []);
       setCategories(Array.isArray(catRes) ? catRes : []);
-      setPendingPubs(Array.isArray(pendingRes) ? pendingRes : []);
       setReports(Array.isArray(repRes) ? repRes : []);
       if (storageRes) setStorage(storageRes);
       setAuditLogs(Array.isArray(auditRes) ? auditRes : []);
@@ -300,29 +297,22 @@ export function AdminPage() {
       {
         key: 'games',
         label: 'Jeux & Publication Rapide',
-        group: 'Catalogue & S3',
+        group: 'Catalogue & stockage',
         icon: Gamepad2,
         badge: games.length,
       },
       {
         key: 'categories',
         label: 'Catégories',
-        group: 'Catalogue & S3',
+        group: 'Catalogue & stockage',
         icon: FolderKanban,
         badge: categories.length,
       },
       {
         key: 'files',
         label: 'Fichiers & Stockage serveur',
-        group: 'Catalogue & S3',
+        group: 'Catalogue & stockage',
         icon: HardDrive,
-      },
-      {
-        key: 'moderation',
-        label: 'File de Modération',
-        group: 'Modération',
-        icon: ShieldCheck,
-        badge: pendingPubs.length,
       },
       {
         key: 'reports',
@@ -363,7 +353,7 @@ export function AdminPage() {
       return all.filter((s) => s.key === 'publication-review');
     }
     if (!isAdmin && isModerator) {
-      return all.filter((s) => s.key === 'moderation' || s.key === 'reports');
+      return all.filter((s) => s.key === 'reports');
     }
     return all;
   }, [
@@ -371,7 +361,6 @@ export function AdminPage() {
     roles.length,
     games.length,
     categories.length,
-    pendingPubs.length,
     openReportsCount,
     auditLogs.length,
     integrations.length,
@@ -453,7 +442,7 @@ export function AdminPage() {
 
   const groups: Array<SectionDef['group']> = [
     'Gouvernance',
-    'Catalogue & S3',
+    'Catalogue & stockage',
     'Modération',
     'Système',
   ];
@@ -758,7 +747,7 @@ export function AdminPage() {
               users={users}
               roles={roles}
               games={games}
-              pendingCount={pendingPubs.length}
+              pendingCount={platformSummary?.pendingPublications ?? 0}
               platformPendingCount={platformSummary?.pendingPublications ?? 0}
               openReportsCount={openReportsCount}
               storage={storage}
@@ -817,14 +806,6 @@ export function AdminPage() {
 
           {activeSection === 'files' && (
             <AdminFilesSection catalogGames={games} />
-          )}
-
-          {activeSection === 'moderation' && (
-            <AdminModerationSection
-              pendingPubs={pendingPubs}
-              onRefresh={loadAllAdminData}
-              pushToast={pushToast}
-            />
           )}
 
           {activeSection === 'reports' && (
@@ -1050,7 +1031,7 @@ function AdminDashboardOverview({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-ink-primary">
-                Activité Plateforme — Lancements WebRuntime &amp; Téléchargements S3
+                Activité Plateforme — Lancements WebRuntime &amp; Téléchargements
               </h2>
               <p className="text-xs text-ink-muted">
                 Flux consolidé sur les 7 derniers jours (réagit dynamiquement au thème Liquid Glass actif)
@@ -1203,7 +1184,7 @@ function AdminDashboardOverview({
               </button>
             </div>
 
-            {/* CPU / RAM / S3 Progress Bars */}
+            {/* CPU / RAM / stockage locale Progress Bars */}
             <div className="mt-4 space-y-3">
               <div>
                 <div className="flex justify-between text-xs">
@@ -1211,14 +1192,14 @@ function AdminDashboardOverview({
                     <Cpu className="h-3.5 w-3.5 text-accent" /> Charge CPU Runtime
                   </span>
                   <span className="font-mono text-ink-primary">
-                    {sysHealth?.cpuUsagePercent ?? 18}%
+                    {sysHealth?.cpuUsagePercent ?? 0}%
                   </span>
                 </div>
                 <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-base">
                   <div
                     className="h-full rounded-full transition-all duration-500"
                     style={{
-                      width: `${sysHealth?.cpuUsagePercent ?? 18}%`,
+                      width: `${sysHealth?.cpuUsagePercent ?? 0}%`,
                       backgroundColor: 'var(--chart-primary)',
                     }}
                   />
@@ -1228,17 +1209,17 @@ function AdminDashboardOverview({
               <div>
                 <div className="flex justify-between text-xs">
                   <span className="flex items-center gap-1.5 text-ink-secondary">
-                    <Database className="h-3.5 w-3.5 text-accent" /> Mémoire Vive (RSS / Pool)
+                    <Database className="h-3.5 w-3.5 text-accent" /> Mémoire Vive du processus
                   </span>
                   <span className="font-mono text-ink-primary">
-                    {sysHealth?.memoryUsedMb ?? 142} Mo / {sysHealth?.memoryTotalMb ?? 2048} Mo
+                    {sysHealth?.memoryUsedMb ?? 0} Mo / {sysHealth?.memoryTotalMb ?? 0} Mo
                   </span>
                 </div>
                 <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-base">
                   <div
                     className="h-full rounded-full transition-all duration-500"
                     style={{
-                      width: `${Math.min(100, Math.round(((sysHealth?.memoryUsedMb ?? 142) / (sysHealth?.memoryTotalMb ?? 2048)) * 100))}%`,
+                      width: `${Math.min(100, Math.round(((sysHealth?.memoryUsedMb ?? 0) / Math.max(1, sysHealth?.memoryTotalMb ?? 0)) * 100))}%`,
                       backgroundColor: 'var(--chart-secondary)',
                     }}
                   />
@@ -1272,10 +1253,10 @@ function AdminDashboardOverview({
           <div className="mt-4 grid grid-cols-2 gap-2 border-t border-border-subtle pt-4">
             <button
               type="button"
-              onClick={() => onNavigateSection('moderation')}
+              onClick={() => onNavigateSection('publication-review')}
               className="glass-tier-2 flex items-center justify-between rounded-xl border border-border-subtle px-3 py-2 text-xs font-medium text-ink-primary hover:border-accent"
             >
-              <span>Modération</span>
+              <span>Publications</span>
               <span className="rounded-md bg-amber-500/20 px-1.5 py-0.5 font-mono text-[11px] text-amber-300">
                 {pendingCount}
               </span>

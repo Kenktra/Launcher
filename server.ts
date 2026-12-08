@@ -86,7 +86,7 @@ const DEVELOPERS = [
     userId: 'user-dev',
     studioName: 'Studio Nova [DÉMO]',
     slug: 'studio-nova',
-    bio: 'Studio vitrine officiel de GameLauncher produisant des jeux HTML5, WebGL et .NET 10 natifs vérifiés par SHA-256.',
+    bio: 'Studio vitrine officiel de GameLauncher produisant des jeux HTML5, WebGL et clients natifs vérifiés par SHA-256.',
     websiteUrl: 'https://gamelauncher.local/studios/studio-nova',
     isVerified: true,
     publishedGamesCount: 4,
@@ -212,9 +212,9 @@ const GAMES = [
     id: 'game-iron-citadel',
     slug: 'iron-citadel',
     title: 'Iron Citadel Tactics [DÉMO]',
-    shortDescription: 'Défense tactique multi-cibles : build natif Windows x64 (.NET 10) vérifié SHA-256 + version Web HTML5.',
+    shortDescription: 'Défense tactique multi-cibles : build natif Windows x64 vérifié SHA-256 + version Web HTML5.',
     description:
-      'Jeu de démonstration hybride [DÉMO] validant toute la chaîne Desktop & Web : téléchargement HTTP Range avec pause/reprise depuis MinIO S3, vérification cryptographique SHA-256, installation locale Windows x64 (IronCitadel.exe) et lancement confiné en moindre privilège.',
+      'Jeu de démonstration hybride [DÉMO] validant toute la chaîne Desktop & Web : téléchargement local avec reprise, vérification cryptographique SHA-256, installation locale Windows x64 (IronCitadel.exe) et lancement confiné en moindre privilège.',
     coverImageUrl: '/assets/covers/iron-citadel.png',
     bannerImageUrl: '/assets/covers/hero-banner.png',
     galleryImages: ['/assets/covers/iron-citadel.png', '/assets/covers/hero-banner.png'],
@@ -222,8 +222,8 @@ const GAMES = [
     developerSlug: 'studio-nova',
     primaryCategory: 'strategie-tactique',
     categories: ['strategie-tactique', 'inde-experimental'],
-    programmingLanguage: 'C# 13 / JavaScript',
-    engineOrFramework: '.NET 10 Native + HTML5',
+    programmingLanguage: 'C++ / JavaScript',
+    engineOrFramework: 'Native Windows + HTML5',
     currentVersion: '1.4.2',
     totalSizeBytes: 184320,
     publishedAt: '2026-12-05T09:45:00Z',
@@ -292,7 +292,7 @@ const AUDIT_LOGS = [
     action: 'seed.initialized',
     entityType: 'Platform',
     entityId: 'gamelauncher',
-    summary: 'Initialisation complète des rôles, permissions, comptes [DÉMO] et des 4 jeux jouables dans PostgreSQL & S3.',
+    summary: 'Initialisation complète des rôles, permissions, comptes [DÉMO] et des 4 jeux de démonstration du store local.',
     ipAddress: '127.0.0.1',
     createdAt: new Date(Date.now() - 7200_000).toISOString(),
   },
@@ -305,39 +305,6 @@ const AUDIT_LOGS = [
     summary: 'Soumission de Nebula Vanguard v1.3.0-rc1 en file de modération.',
     ipAddress: '127.0.0.1',
     createdAt: new Date(Date.now() - 2700_000).toISOString(),
-  },
-];
-
-const PENDING_PUBLICATIONS = [
-  {
-    id: 'ver-nebula-rc1',
-    versionId: 'ver-nebula-rc1',
-    gameId: 'game-nebula-vanguard',
-    gameTitle: 'Nebula Vanguard [DÉMO]',
-    gameSlug: 'nebula-vanguard',
-    developerName: 'Studio Nova [DÉMO]',
-    coverImageUrl: '/assets/covers/nebula-vanguard.png',
-    versionNumber: '1.3.0-rc1',
-    changelog: 'Ajout du bouclier de phase cinétique et optimisation WebRuntime à 60 FPS constants.',
-    status: 'PendingReview',
-    createdAt: new Date(Date.now() - 2700_000).toISOString(),
-    submittedAt: new Date(Date.now() - 2700_000).toISOString(),
-    manifest: loadSampleManifest('nebula-vanguard'),
-    builds: [
-      {
-        id: 'build-nebula-rc1',
-        versionId: 'ver-nebula-rc1',
-        platform: 'web',
-        architecture: 'any',
-        runtime: 'html5',
-        entryPoint: 'index.html',
-        fileName: 'nebula-vanguard-1.3.0-rc1-web-any.zip',
-        sizeBytes: 19240,
-        sha256: crypto.createHash('sha256').update('nebula-vanguard-1.3.0-rc1').digest('hex'),
-        downloadUrl: '/api/builds/build-nebula-rc1/download',
-        createdAt: new Date(Date.now() - 2700_000).toISOString(),
-      },
-    ],
   },
 ];
 
@@ -370,8 +337,8 @@ const INTEGRATIONS = [
   {
     id: 'int-s3',
     providerKey: 'minio-s3-storage',
-    displayName: 'Stockage Objet S3 / MinIO',
-    description: 'Distribution d’archives multi-moteurs avec téléchargement HTTP Range et contrôle SHA-256.',
+    displayName: 'Stockage local des fichiers',
+    description: 'Distribution locale des archives avec reprise de téléchargement et contrôle SHA-256.',
     category: 'Storefront',
     isEnabled: true,
     isConfigured: true,
@@ -569,6 +536,21 @@ export async function createApp() {
 
   // Installateurs du client de bureau réellement publiés (dossier vide = aucun binaire).
   const releasesPath = getLauncherReleasesDir();
+  app.use('/releases', (req, res, next) => {
+    let relative: string;
+    try {
+      relative = decodeURIComponent(req.path).replace(/^\/+/, '');
+    } catch {
+      return res.status(400).end();
+    }
+    if (relative.includes('..') || relative.includes('/') || relative.includes('\\')) {
+      return res.status(403).end();
+    }
+    if (!relative || !isLauncherInstallerFileName(relative)) {
+      return res.status(404).end();
+    }
+    return next();
+  });
   app.use(
     '/releases',
     express.static(releasesPath, {
@@ -845,23 +827,6 @@ export async function createApp() {
     return user;
   }
 
-  function serializeRoleWithUsers(role: (typeof ROLES)[number]) {
-    const associatedUsers = USERS.filter((u) =>
-      u.roles.some((r) => r.toLowerCase() === role.name.toLowerCase()),
-    ).map((u) => ({
-      id: u.id,
-      userName: u.userName,
-      displayName: u.displayName,
-      email: u.email,
-      isActive: u.isActive,
-    }));
-    return {
-      ...role,
-      usersCount: associatedUsers.length,
-      associatedUsers,
-    };
-  }
-
   function buildSystemHealthOverview() {
     const now = new Date();
     const mem = process.memoryUsage();
@@ -966,191 +931,6 @@ export async function createApp() {
       backups: SYSTEM_BACKUPS,
     };
   }
-
-  // --- 4.3 /api/roles & /api/permissions ---
-  app.get('/api/roles', (_req, res) =>
-    ok(
-      res,
-      ROLES.map((r) => serializeRoleWithUsers(r)),
-    ),
-  );
-
-  app.post('/api/roles', (req, res) => {
-    const actor = requirePermission(req, res, 'rbac.manage');
-    if (!actor) return;
-    const { name, description, permissions, allowedSections } = req.body || {};
-    const cleanName = String(name || '').trim();
-    if (!cleanName || cleanName.length < 2) {
-      return fail(res, 400, 'Le nom du rôle doit comporter au moins 2 caractères.');
-    }
-    if (ROLES.some((r) => r.name.toLowerCase() === cleanName.toLowerCase())) {
-      return fail(res, 409, `Le rôle « ${cleanName} » existe déjà.`);
-    }
-    const validPermissions = Array.isArray(permissions)
-      ? permissions.filter((p) => typeof p === 'string')
-      : ['catalog.read'];
-    const createdRole = {
-      id: `role-${Date.now()}`,
-      name: cleanName,
-      description: String(description || 'Rôle personnalisé créé depuis le Control Center.'),
-      isSystem: false,
-      isSystemRole: false,
-      usersCount: 0,
-      permissions: validPermissions,
-      allowedSections: Array.isArray(allowedSections) ? allowedSections : ['dashboard'],
-    };
-    ROLES.push(createdRole);
-    recordAuditLog({
-      actorUserName: actor.userName,
-      action: 'rbac.role.created',
-      entityType: 'Role',
-      entityId: createdRole.name,
-      summary: `Création du rôle personnalisé « ${createdRole.name} » (${validPermissions.length} permissions).`,
-      previousState: null,
-      newState: {
-        name: createdRole.name,
-        description: createdRole.description,
-        permissions: createdRole.permissions,
-      },
-    });
-    return ok(res, serializeRoleWithUsers(createdRole));
-  });
-
-  app.put('/api/roles/:roleName', (req, res) => {
-    const actor = requirePermission(req, res, 'rbac.manage');
-    if (!actor) return;
-    const role = ROLES.find((r) => r.name.toLowerCase() === req.params.roleName.toLowerCase());
-    if (!role) return fail(res, 404, 'Rôle introuvable.');
-    if (role.name === 'SuperAdmin' && Array.isArray(req.body?.permissions)) {
-      // Ensure SuperAdmin never loses rbac.manage or admin.users
-      const nextPerms = new Set<string>(req.body.permissions);
-      nextPerms.add('rbac.manage');
-      nextPerms.add('admin.users');
-      req.body.permissions = Array.from(nextPerms);
-    }
-    const prev = {
-      description: role.description,
-      permissions: [...role.permissions],
-    };
-    if (typeof req.body?.description === 'string') {
-      role.description = req.body.description.trim();
-    }
-    if (Array.isArray(req.body?.permissions)) {
-      role.permissions = req.body.permissions;
-    }
-    if (Array.isArray(req.body?.allowedSections)) {
-      (role as unknown as Record<string, unknown>).allowedSections = req.body.allowedSections;
-    }
-    recordAuditLog({
-      actorUserName: actor.userName,
-      action: 'rbac.role.updated',
-      entityType: 'Role',
-      entityId: role.name,
-      summary: `Mise à jour du rôle « ${role.name} » (${role.permissions.length} permissions).`,
-      previousState: prev,
-      newState: {
-        description: role.description,
-        permissions: role.permissions,
-      },
-    });
-    return ok(res, serializeRoleWithUsers(role));
-  });
-
-  app.put('/api/roles/:roleName/permissions', (req, res) => {
-    const actor = requirePermission(req, res, 'rbac.manage');
-    if (!actor) return;
-    const role = ROLES.find((r) => r.name.toLowerCase() === req.params.roleName.toLowerCase());
-    if (!role) return fail(res, 404, 'Rôle introuvable.');
-    const prevPerms = [...role.permissions];
-    if (Array.isArray(req.body?.permissions)) {
-      let nextPerms: string[] = req.body.permissions;
-      if (role.name === 'SuperAdmin') {
-        const guaranteed = new Set(nextPerms);
-        guaranteed.add('rbac.manage');
-        guaranteed.add('admin.users');
-        nextPerms = Array.from(guaranteed);
-      }
-      role.permissions = nextPerms;
-    }
-    recordAuditLog({
-      actorUserName: actor.userName,
-      action: 'rbac.role.permissions_updated',
-      entityType: 'Role',
-      entityId: role.name,
-      summary: `Modification de la matrice RBAC du rôle « ${role.name} » (${role.permissions.length} permissions actives).`,
-      previousState: { permissions: prevPerms },
-      newState: { permissions: role.permissions },
-    });
-    return ok(res, serializeRoleWithUsers(role));
-  });
-
-  app.delete('/api/roles/:roleName', (req, res) => {
-    const actor = requirePermission(req, res, 'rbac.manage');
-    if (!actor) return;
-    const idx = ROLES.findIndex((r) => r.name.toLowerCase() === req.params.roleName.toLowerCase());
-    if (idx < 0) return fail(res, 404, 'Rôle introuvable.');
-    const targetRole = ROLES[idx];
-    if (targetRole.isSystem || targetRole.isSystemRole) {
-      return fail(
-        res,
-        403,
-        `Protection système : le rôle natif « ${targetRole.name} » ne peut pas être supprimé.`,
-      );
-    }
-    const assignedUsers = USERS.filter((u) =>
-      u.roles.some((r) => r.toLowerCase() === targetRole.name.toLowerCase()),
-    );
-    if (assignedUsers.length > 0) {
-      return fail(
-        res,
-        409,
-        `Impossible de supprimer le rôle « ${targetRole.name} » car ${assignedUsers.length} utilisateur(s) y sont encore rattachés.`,
-      );
-    }
-    ROLES.splice(idx, 1);
-    recordAuditLog({
-      actorUserName: actor.userName,
-      action: 'rbac.role.deleted',
-      entityType: 'Role',
-      entityId: targetRole.name,
-      summary: `Suppression du rôle personnalisé « ${targetRole.name} ».`,
-      previousState: { name: targetRole.name, permissions: targetRole.permissions },
-      newState: null,
-      severity: 'warning',
-    });
-    return ok(res, true);
-  });
-
-  app.get('/api/permissions', (_req, res) => ok(res, PERMISSIONS));
-
-  app.post('/api/permissions/assign-user', (req, res) => {
-    const actor = requirePermission(req, res, 'rbac.manage');
-    if (!actor) return;
-    const { userId, permissions } = req.body || {};
-    const u = USERS.find((item) => item.id === userId);
-    if (!u) return fail(res, 404, 'Utilisateur introuvable.');
-    const prevPerms = [...u.permissions];
-    if (Array.isArray(permissions)) {
-      let nextPerms: string[] = permissions;
-      if (u.roles.includes('SuperAdmin')) {
-        const s = new Set(nextPerms);
-        s.add('rbac.manage');
-        s.add('admin.users');
-        nextPerms = Array.from(s);
-      }
-      u.permissions = nextPerms;
-    }
-    recordAuditLog({
-      actorUserName: actor.userName,
-      action: 'rbac.user.permissions_updated',
-      entityType: 'User',
-      entityId: u.userName,
-      summary: `Mise à jour des permissions individuelles de @${u.userName} (${u.permissions.length} permissions).`,
-      previousState: { permissions: prevPerms },
-      newState: { permissions: u.permissions },
-    });
-    return ok(res, true);
-  });
 
   // --- 4.4 /api/categories ---
   app.get('/api/categories', (_req, res) => ok(res, CATEGORIES));
@@ -1664,43 +1444,6 @@ export async function createApp() {
   );
 
   // --- 4.10 /api/admin (RBAC-Protected Super Admin Control Center) ---
-  app.get('/api/admin/dashboard', (req, res) => {
-    if (!requireAdminConsole(req, res)) return;
-    const activeCount = USERS.filter((u) => u.isActive).length;
-    const suspendedCount = USERS.filter((u) => !u.isActive).length;
-    const totalLaunches = GAMES.reduce((acc, g) => acc + g.launchesCount, 0);
-    const totalDownloads = GAMES.reduce((acc, g) => acc + g.downloadsCount, 0);
-
-    return ok(res, {
-      totalUsers: USERS.length,
-      activeUsers: activeCount,
-      newUsersCount: Math.max(2, USERS.length - 3),
-      suspendedUsersCount: suspendedCount,
-      activeSessionsCount: Math.max(3, activeTokens.size + 2),
-      totalConnectionsCount: 148 + activeTokens.size,
-      totalDevelopers: DEVELOPERS.length,
-      totalGames: GAMES.length,
-      publishedGames: GAMES.filter((g) => g.status === 'Published').length,
-      pendingModerations: PENDING_PUBLICATIONS.length,
-      openReports: REPORTS.filter((r) => r.status === 'Open').length,
-      totalDownloads,
-      totalLaunches,
-      storageUsedBytes: GAMES.reduce((acc, g) => acc + g.totalSizeBytes, 0),
-      storageObjectsCount: 24,
-      recentAuditLogs: AUDIT_LOGS.slice(0, 20),
-      systemHealth: buildSystemHealthOverview(),
-      activitySeries: [
-        { label: 'Lun', launches: 185, downloads: 92, activeUsers: 4 },
-        { label: 'Mar', launches: 210, downloads: 118, activeUsers: 5 },
-        { label: 'Mer', launches: 194, downloads: 105, activeUsers: 4 },
-        { label: 'Jeu', launches: 248, downloads: 142, activeUsers: 5 },
-        { label: 'Ven', launches: 276, downloads: 164, activeUsers: 5 },
-        { label: 'Sam', launches: 312, downloads: 185, activeUsers: activeCount },
-        { label: 'Auj.', launches: totalLaunches - 1190, downloads: totalDownloads - 720, activeUsers: activeCount },
-      ],
-    });
-  });
-
   app.get('/api/admin/system-health', (req, res) => {
     const actor = requirePermission(req, res, 'admin.catalog');
     if (!actor) return;
@@ -1768,22 +1511,28 @@ export async function createApp() {
     if (!task) return fail(res, 404, 'Tâche système inconnue.');
 
     const startedAt = Date.now();
+    let resultDetails = '';
     try {
       if (task.id === 'task-store-integrity') {
         const parsed = JSON.parse(fs.readFileSync(platformStore.dataFile, 'utf8'));
         if (!Array.isArray(parsed.users) || !Array.isArray(parsed.roles)) {
           throw new Error('Structure du store invalide.');
         }
+        resultDetails = ` · ${parsed.users.length} comptes et ${parsed.roles.length} rôles validés`;
       } else if (task.id === 'task-session-gc') {
         const now = Date.now();
+        let purged = 0;
         for (const [sessionId, session] of platformStore.sessions) {
           if (session.revoked || new Date(session.expiresAt).getTime() <= now) {
             activeTokens.delete(session.token);
             platformStore.sessions.delete(sessionId);
+            purged += 1;
           }
         }
+        resultDetails = ` · ${purged} session(s) purgée(s)`;
       } else if (task.id === 'task-storage-audit') {
-        measureDirectory(platformStore.uploadsDir);
+        const audit = measureDirectory(platformStore.uploadsDir);
+        resultDetails = ` · ${audit.files} fichier(s), ${Math.round(audit.bytes / 1024)} Ko`;
       }
     } catch (error) {
       task.status = 'Scheduled';
@@ -1803,20 +1552,11 @@ export async function createApp() {
       action: 'system.task.executed',
       entityType: 'SystemTask',
       entityId: task.id,
-      summary: `Exécution manuelle de la tâche système « ${task.name} » (${task.durationMs} ms).`,
+      summary: `Exécution manuelle de la tâche système « ${task.name} » (${task.durationMs} ms)${resultDetails}.`,
       previousState: { status: 'Scheduled' },
       newState: { status: 'Completed', durationMs: task.durationMs },
     });
     return ok(res, task);
-  });
-
-  app.get('/api/admin/users', (req, res) => {
-    const actor = requirePermission(req, res, 'admin.users');
-    if (!actor) return;
-    return ok(
-      res,
-      USERS.map((u) => toSafeUser(u)),
-    );
   });
 
   app.get('/api/admin/users/:id/activity', (req, res) => {
@@ -1941,58 +1681,6 @@ export async function createApp() {
     return ok(res, safe);
   });
 
-  app.get('/api/admin/pending-publications', (req, res) => {
-    if (!requireAdminConsole(req, res)) return;
-    return ok(res, PENDING_PUBLICATIONS);
-  });
-  app.get('/api/admin/publications/pending', (req, res) => {
-    if (!requireAdminConsole(req, res)) return;
-    return ok(res, PENDING_PUBLICATIONS);
-  });
-
-  app.post('/api/admin/publications/:versionId/approve', (req, res) => {
-    const actor = requirePermission(req, res, 'publication.review');
-    if (!actor) return;
-    if (!actor.roles.includes('SuperAdmin')) {
-      return fail(res, 403, 'Seul le Super Admin peut approuver une publication.');
-    }
-    const idx = PENDING_PUBLICATIONS.findIndex((p) => p.versionId === req.params.versionId);
-    const pub = idx >= 0 ? PENDING_PUBLICATIONS[idx] : null;
-    if (idx >= 0) PENDING_PUBLICATIONS.splice(idx, 1);
-    recordAuditLog({
-      actorUserName: actor.userName,
-      action: 'moderation.version.approved',
-      entityType: 'GameVersion',
-      entityId: req.params.versionId,
-      summary: `Approbation et publication de ${pub?.gameTitle || 'version'} v${pub?.versionNumber || '1.3.0'}.`,
-      previousState: { status: 'PendingReview' },
-      newState: { status: 'Published', notes: req.body?.notes || 'Certifié SHA-256' },
-    });
-    return ok(res, { id: req.params.versionId, status: 'Published' });
-  });
-
-  app.post('/api/admin/publications/:versionId/reject', (req, res) => {
-    const actor = requirePermission(req, res, 'publication.review');
-    if (!actor) return;
-    if (!actor.roles.includes('SuperAdmin')) {
-      return fail(res, 403, 'Seul le Super Admin peut refuser une publication.');
-    }
-    const idx = PENDING_PUBLICATIONS.findIndex((p) => p.versionId === req.params.versionId);
-    const pub = idx >= 0 ? PENDING_PUBLICATIONS[idx] : null;
-    if (idx >= 0) PENDING_PUBLICATIONS.splice(idx, 1);
-    recordAuditLog({
-      actorUserName: actor.userName,
-      action: 'moderation.version.rejected',
-      entityType: 'GameVersion',
-      entityId: req.params.versionId,
-      summary: `Rejet de ${pub?.gameTitle || 'version'} (${req.body?.reason || 'Non-conformité'}).`,
-      previousState: { status: 'PendingReview' },
-      newState: { status: 'Rejected', reason: req.body?.reason },
-      severity: 'warning',
-    });
-    return ok(res, { id: req.params.versionId, status: 'Rejected' });
-  });
-
   app.post('/api/admin/games/quick-create', (req, res) => {
     const actor = requirePermission(req, res, 'admin.catalog');
     if (!actor) return;
@@ -2003,61 +1691,6 @@ export async function createApp() {
     );
   });
 
-  app.get('/api/admin/reports', (req, res) => {
-    if (!requireAdminConsole(req, res)) return;
-    return ok(res, REPORTS);
-  });
-  app.put('/api/admin/reports/:id/resolve', (req, res) => {
-    const actor = requirePermission(req, res, 'moderation.review');
-    if (!actor) return;
-    const rep = REPORTS.find((r) => r.id === req.params.id);
-    if (rep) {
-      const prevStatus = rep.status;
-      rep.status = req.body?.status || 'Resolved';
-      rep.resolutionNotes = req.body?.resolutionNotes || 'Traité par la modération.';
-      recordAuditLog({
-        actorUserName: actor.userName,
-        action: 'moderation.report.resolved',
-        entityType: 'Report',
-        entityId: rep.id,
-        summary: `Signalement ${rep.id} passé à l’état « ${rep.status} ».`,
-        previousState: { status: prevStatus },
-        newState: { status: rep.status, resolutionNotes: rep.resolutionNotes },
-      });
-    }
-    return ok(res, rep || REPORTS[0]);
-  });
-
-  app.get('/api/admin/storage', (req, res) => {
-    if (!requireAdminConsole(req, res)) return;
-    return ok(res, {
-      bucketName: 'gamelauncher-assets',
-      endpoint: 'http://127.0.0.1:9000',
-      provider: 'MinIO S3 Compatible',
-      isHealthy: true,
-      totalBytes: GAMES.reduce((acc, g) => acc + g.totalSizeBytes, 0),
-      usedBytes: GAMES.reduce((acc, g) => acc + g.totalSizeBytes, 0),
-      objectsCount: 24,
-      recentObjects: GAMES.map((g) => ({
-        key: `builds/${g.slug}/${g.slug}-${g.currentVersion}.zip`,
-        sizeBytes: g.totalSizeBytes,
-        lastModified: g.publishedAt,
-        contentType: 'application/zip',
-        sha256: crypto.createHash('sha256').update(g.slug + g.currentVersion).digest('hex'),
-      })),
-      objects: GAMES.map((g) => ({
-        key: `builds/${g.slug}/${g.slug}-${g.currentVersion}.zip`,
-        sizeBytes: g.totalSizeBytes,
-        lastModified: g.publishedAt,
-        contentType: 'application/zip',
-      })),
-    });
-  });
-
-  app.get('/api/admin/audit-logs', (req, res) => {
-    if (!requireAdminConsole(req, res)) return;
-    return ok(res, AUDIT_LOGS);
-  });
   app.get('/api/admin/settings', (req, res) => {
     if (!requireAdminConsole(req, res)) return;
     return ok(res, PLATFORM_SETTINGS);

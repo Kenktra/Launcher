@@ -127,24 +127,6 @@ export interface UploadedImageDto {
   sizeBytes: number;
 }
 
-export interface PendingPublicationItemDto {
-  versionId?: string;
-  id?: string;
-  gameId: string;
-  gameTitle?: string;
-  gameSlug?: string;
-  developerName?: string;
-  coverImageUrl?: string;
-  versionNumber: string;
-  changelog: string;
-  status: string;
-  createdAt?: string;
-  submittedAt?: string;
-  manifest?: GameManifest | null;
-  builds?: GameBuildDto[];
-  version?: GameVersionDto;
-}
-
 export interface AdminCreateUserPayload {
   userName: string;
   email: string;
@@ -475,16 +457,6 @@ export const adminApi = {
     }),
   resetUserAccess: (id: string) =>
     http.post<{ temporaryPassword: string }>(`/api/admin/users/${encodeURIComponent(id)}/reset-access`),
-  listPendingPublications: () =>
-    http.get<PendingPublicationItemDto[]>('/api/admin/publications/pending'),
-  approvePublication: (
-    versionId: string,
-    payload: { notes?: string; publishImmediately?: boolean } = { publishImmediately: true },
-  ) => http.post<GameVersionDto>(`/api/admin/publications/${encodeURIComponent(versionId)}/approve`, payload),
-  rejectPublication: (versionId: string, reason: string) =>
-    http.post<GameVersionDto>(`/api/admin/publications/${encodeURIComponent(versionId)}/reject`, {
-      reason,
-    }),
   quickCreateGame: (payload: AdminQuickCreateGamePayload) =>
     http.post<GameDetailDto>('/api/admin/games/quick-create', payload),
   listReports: () => http.get<ReportDto[]>('/api/admin/reports'),

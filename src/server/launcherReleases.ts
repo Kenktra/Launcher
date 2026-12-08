@@ -9,7 +9,7 @@ import type {
 } from '../../shared/contracts/index';
 
 /**
- * Inventaire des installateurs signés du client de bureau.
+ * Inventaire des installateurs publiés du client de bureau.
  *
  * Aucun binaire n'est versionné dans le dépôt : le dossier `public/releases/`
  * est rempli lors d'une livraison. Cette source unique décrit ce qui est
@@ -158,14 +158,18 @@ export function buildLauncherAccessIndex(
   }
 
   const installers = readInstallers(releasesDir);
+  const latestVersion =
+    installers
+      .map((installer) => installer.version)
+      .sort((a, b) => compareVersionsDesc(a, b))[0] ?? null;
   const value: LauncherAccessDto = {
-    latestVersion: installers[0]?.version ?? null,
+    latestVersion,
     installers,
     webEntry: { available: true, path: '/' },
     desktopClient: {
       sourceAvailable: fs.existsSync(path.join(process.cwd(), 'apps', 'desktop')),
       sourcePath: 'apps/desktop',
-      buildGuide: '/docs/INSTALLATION.md#client-de-bureau',
+      buildGuide: '/docs/INSTALLATION.md',
     },
     generatedAt: new Date().toISOString(),
   };

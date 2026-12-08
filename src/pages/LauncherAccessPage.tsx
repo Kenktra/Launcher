@@ -252,8 +252,8 @@ export function LauncherAccessPage() {
                       : device.isMobile || device.isTablet
                         ? 'La version mobile s’ouvre dans votre navigateur, sans installation. Le client de bureau reste réservé aux ordinateurs.'
                         : canDownloadForDevice
-                          ? `Un installateur signé est publié pour ${device.label}. Téléchargez-le, ou continuez immédiatement dans le navigateur.`
-                          : 'Le launcher web est disponible immédiatement. Aucun installateur signé n’est publié pour cet appareil à ce jour.'}
+                          ? `Un installateur publié est disponible pour ${device.label}. Téléchargez-le, ou continuez immédiatement dans le navigateur.`
+                          : 'Le launcher web est disponible immédiatement. Aucun installateur publié n’est disponible pour cet appareil à ce jour.'}
                 </p>
               </div>
 
@@ -303,7 +303,7 @@ export function LauncherAccessPage() {
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" strokeWidth={2} aria-hidden="true" />
-                  Installateurs vérifiés SHA-256
+                  Installateurs publiés · empreinte SHA-256
                 </span>
               </div>
             </div>
@@ -410,7 +410,7 @@ export function LauncherAccessPage() {
                   <p className="mt-3 text-sm font-semibold">Aucun installateur publié pour le moment</p>
                   <p className="mx-auto mt-1.5 max-w-xl text-xs leading-relaxed text-ink-secondary">
                     Le launcher web est complet et disponible immédiatement. Les builds de bureau seront proposés
-                    ici après signature et publication par l’équipe. Le code source du client Tauri reste disponible
+                    ici après vérification et publication par l’équipe. Le code source du client Tauri reste disponible
                     pour compilation locale.
                   </p>
                   <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
@@ -421,13 +421,13 @@ export function LauncherAccessPage() {
                       <Gamepad2 className="h-3.5 w-3.5" aria-hidden="true" />
                       Ouvrir le launcher maintenant
                     </Link>
-                    <Link
-                      to={access?.desktopClient.buildGuide ?? '/docs/INSTALLATION.md'}
+                    <a
+                      href={access?.desktopClient.buildGuide ?? '/docs/INSTALLATION.md'}
                       className="inline-flex items-center gap-1.5 rounded-full border border-white/20 px-4 py-2 text-xs font-medium text-ink-primary hover:bg-white/[0.08]"
                     >
                       Compiler le client de bureau
                       <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
+                    </a>
                   </div>
                   <p className="mt-3 font-mono text-[10px] text-ink-muted">
                     Dossier source : {access?.desktopClient.sourcePath ?? 'apps/desktop'}
@@ -532,7 +532,9 @@ export function LauncherAccessPage() {
           <div className="flex items-center gap-4">
             <Link to="/welcome" className="hover:text-ink-primary">Présentation</Link>
             <Link to="/discover" className="hover:text-ink-primary">Catalogue</Link>
-            <Link to="/docs/INSTALLATION.md" className="hover:text-ink-primary">Installation</Link>
+            <a href="/docs/INSTALLATION.md" className="hover:text-ink-primary">
+              Installation
+            </a>
           </div>
         </footer>
       </div>

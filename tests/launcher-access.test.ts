@@ -11,6 +11,8 @@ import os from 'node:os';
 import path from 'node:path';
 import test, { after } from 'node:test';
 
+import { buildLauncherAccessIndex } from '../src/server/launcherReleases';
+
 const releasesDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gamelauncher-releases-'));
 const windowsBinary = Buffer.from('fake-windows-installer-binary');
 const linuxBinary = Buffer.from('fake-linux-appimage-binary');
@@ -75,12 +77,31 @@ test('l’inventaire launcher ne liste que les fichiers valides et fournit leur 
   assert.equal(windows.downloadUrl, '/releases/GameLauncher-1.2.0-windows-x64.exe');
 });
 
+test('latestVersion prend la version maximale, quel que soit l’ordre des plateformes', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gamelauncher-versions-'));
+  fs.writeFileSync(path.join(dir, 'GameLauncher-1.0.0-windows-x64.exe'), 'old-windows');
+  fs.writeFileSync(path.join(dir, 'GameLauncher-2.0.0-linux-x64.AppImage'), 'new-linux');
+
+  try {
+    const index = buildLauncherAccessIndex(dir);
+    assert.equal(index.latestVersion, '2.0.0');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('le téléchargement sert les octets exacts en pièce jointe', async () => {
   const response = await fetch(`${base}/releases/GameLauncher-1.2.0-windows-x64.exe`);
   assert.equal(response.status, 200);
   assert.match(response.headers.get('content-disposition') ?? '', /attachment/i);
   assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
   assert.deepEqual(Buffer.from(await response.arrayBuffer()), windowsBinary);
+});
+
+test('un fichier non-installateur du dossier releases n’est jamais exposé', async () => {
+  const response = await fetch(`${base}/releases/notes.txt`);
+  assert.equal(response.status, 404);
+  assert.equal((await response.text()).includes('ignore'), false);
 });
 
 test('une tentative de traversée de dossier reste hors du dossier des releases', async () => {

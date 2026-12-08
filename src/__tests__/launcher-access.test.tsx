@@ -27,7 +27,7 @@ const EMPTY_ACCESS: LauncherAccessDto = {
   desktopClient: {
     sourceAvailable: true,
     sourcePath: 'apps/desktop',
-    buildGuide: '/docs/INSTALLATION.md#client-de-bureau',
+    buildGuide: '/docs/INSTALLATION.md',
   },
   generatedAt: '2026-12-08T10:00:00.000Z',
 };
@@ -98,7 +98,7 @@ describe('Parcours d’accès au launcher', () => {
     useAuthStore.getState().clearSessionLocal();
   });
 
-  it('propose le téléchargement Windows quand un installateur signé existe', async () => {
+  it('propose le téléchargement Windows quand un installateur publié existe', async () => {
     vi.spyOn(platformApi, 'launcherAccess').mockResolvedValue({
       ...EMPTY_ACCESS,
       latestVersion: '1.2.0',
@@ -116,6 +116,15 @@ describe('Parcours d’accès au launcher', () => {
     );
     expect(screen.getByText(new RegExp(WINDOWS_INSTALLER.sha256))).toBeInTheDocument();
     expect(screen.getByText(/Dernière version publiée : v1.2.0/i)).toBeInTheDocument();
+  });
+
+  it('ouvre le guide de compilation comme un lien statique, pas comme une route SPA', async () => {
+    vi.spyOn(platformApi, 'launcherAccess').mockResolvedValue(EMPTY_ACCESS);
+
+    renderLauncher();
+
+    const guide = await screen.findByRole('link', { name: /Compiler le client de bureau/i });
+    expect(guide).toHaveAttribute('href', '/docs/INSTALLATION.md');
   });
 
   it('ouvre la version mobile sur iPhone sans proposer d’installateur de bureau', async () => {
