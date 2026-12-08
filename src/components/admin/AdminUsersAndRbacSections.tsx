@@ -3,6 +3,7 @@ import {
   Activity,
   CheckCircle2,
   Edit3,
+  Eye,
   KeyRound,
   Lock,
   Plus,
@@ -29,6 +30,7 @@ import {
   type RoleDefinitionDto,
 } from '@/api/endpoints';
 import { formatDate, formatDateTime } from '@/config/env';
+import { AdminUserInspectorModal } from '@/components/admin/AdminUserInspectorModal';
 
 const ROLE_OPTIONS: UserRoleName[] = [
   'Visitor',
@@ -104,6 +106,7 @@ export function AdminUsersSection({
   // User Activity & Sessions Inspector modal
   const [activityInspector, setActivityInspector] = useState<UserActivityInspectorDto | null>(null);
   const [loadingActivityFor, setLoadingActivityFor] = useState<string | null>(null);
+  const [inspectingUser, setInspectingUser] = useState<AuthUserDto | null>(null);
 
   const availableRoleNames = useMemo(() => {
     const names = new Set<string>(ROLE_OPTIONS);
@@ -505,6 +508,16 @@ export function AdminUsersSection({
 
                     <td className="px-4 py-3.5 text-right">
                       <div className="inline-flex flex-wrap justify-end gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => setInspectingUser(u)}
+                          title="Ouvrir la fiche complète : bibliothèque, stats, studios et droits effectifs"
+                          className="inline-flex items-center gap-1 rounded-lg border border-border-subtle bg-elevated px-2.5 py-1 text-[11px] font-medium text-ink-secondary hover:border-accent hover:text-ink-primary"
+                        >
+                          <Eye className="h-3 w-3 text-accent" />
+                          Fiche
+                        </button>
+
                         <button
                           type="button"
                           onClick={() => void handleInspectActivity(u)}
@@ -1068,6 +1081,15 @@ export function AdminUsersSection({
             </div>
           </div>
         </div>
+      )}
+
+      {inspectingUser && (
+        <AdminUserInspectorModal
+          userId={inspectingUser.id}
+          userName={inspectingUser.userName}
+          onClose={() => setInspectingUser(null)}
+          pushToast={pushToast}
+        />
       )}
     </div>
   );

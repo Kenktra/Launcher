@@ -2,6 +2,9 @@ import crypto from 'crypto';
 import type { Express, Request, Response } from 'express';
 import type {
   ActivePlayCalculationRule,
+  AdminUserInspectorDto,
+  AdminUserLibraryItemDto,
+  AuthUserDto,
   BadgeDefinitionDto,
   EasterEggDefinitionDto,
   FriendComparisonDto,
@@ -19,6 +22,7 @@ import type {
   TimePointMetricDto,
   UniverseThresholdsConfigDto,
 } from '../../shared/contracts/index';
+import { platformStore } from './platformStore';
 import {
   calculateEffectivePlaySeconds,
   canViewerAccessDomain,
@@ -1767,6 +1771,264 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
     };
 
     return ok(res, comparison);
+  });
+
+  /**
+   * Fusionne les statistiques réelles du joueur avec les corrections administratives
+   * persistées (ajout/retrait), sans jamais prétendre qu’un jeu est installé.
+   */
+  function buildAdminLibrary(target: ServerUserRecord): AdminUserLibraryItemDto[] {
+    const bundle = buildPlayerEcosystemBundle(target);
+    const data = ensurePlayerEcosystem(target);
+    const overrides = platformStore.getLibraryOverride(target.id);
+    const hidden = new Set(overrides.hidden);
+    const collectionIdsByGame = new Map<string, string[]>();
+    for (const collection of data.collections) {
+      for (const gameId of collection.gameIds) {
+        collectionIdsByGame.set(gameId, [
+          ...(collectionIdsByGame.get(gameId) ?? []),
+          collection.id,
+        ]);
+      }
+    }
+    const completedDownloads = data.downloads.filter((download) => download.state === 'Completed');
+    const additions = new Map(overrides.added.map((entry) => [entry.gameId, entry]));
+    const rows = new Map<string, AdminUserLibraryItemDto>();
+
+    for (const stats of bundle.statistics.perGameStats) {
+      if (hidden.has(stats.gameId)) continue;
+      const game = games.find((entry) => entry.id === stats.gameId);
+      const completedDownload = completedDownloads.find(
+        (download) => download.gameId === stats.gameId,
+      );
+      const collectionIds = collectionIdsByGame.get(stats.gameId) ?? [];
+      const addition = additions.get(stats.gameId);
+      rows.set(stats.gameId, {
+        gameId: stats.gameId,
+        slug: stats.gameSlug,
+        title: stats.gameTitle,
+        coverImageUrl: stats.coverImageUrl,
+        inLibrary: true,
+        installed: stats.isInstalled,
+        installedVersion: stats.isInstalled
+          ? completedDownload?.versionNumber ?? game?.currentVersion ?? null
+          : null,
+        playtimeMinutes: Math.round(stats.totalEffectivePlaySeconds / 60),
+        lastPlayedAt: stats.lastPlayedAt,
+        isFavorite: stats.isFavorite,
+        collectionIds,
+        manuallyAdded: Boolean(addition),
+        addedAt: addition?.addedAt ?? null,
+        addedBy: addition?.addedBy ?? null,
+      });
+    }
+
+    for (const [gameId, addition] of additions) {
+      if (hidden.has(gameId) || rows.has(gameId)) continue;
+      const game = games.find((entry) => entry.id === gameId);
+      if (!game) continue;
+      rows.set(gameId, {
+        gameId,
+        slug: game.slug,
+        title: game.title,
+        coverImageUrl: game.coverImageUrl || null,
+        inLibrary: true,
+        installed: false,
+        installedVersion: null,
+        playtimeMinutes: 0,
+        lastPlayedAt: null,
+        isFavorite: false,
+        collectionIds: collectionIdsByGame.get(gameId) ?? [],
+        manuallyAdded: true,
+        addedAt: addition.addedAt,
+        addedBy: addition.addedBy,
+      });
+    }
+
+    return Array.from(rows.values());
+  }
+
+  // Fiche complète d’un utilisateur pour le centre de contrôle Super Admin.
+  app.get('/api/admin/users/:id/inspector', (req, res) => {
+    const actor = requirePermission(req, res, 'admin.users');
+    if (!actor) return;
+    const target =
+      platformStore.findUserById(req.params.id) ??
+      platformStore.users.find(
+        (user) => user.userName.toLowerCase() === req.params.id.toLowerCase(),
+      );
+    if (!target) return fail(res, 404, 'Utilisateur introuvable.');
+
+    const bundle = buildPlayerEcosystemBundle(target);
+    const data = ensurePlayerEcosystem(target);
+    const library = buildAdminLibrary(target);
+
+    const userStudios = platformStore.studios
+      .filter(
+        (studio) =>
+          studio.ownerUserId === target.id ||
+          studio.members.some((member) => member.userId === target.id),
+      )
+      .map((studio) => {
+        const membership = studio.members.find((member) => member.userId === target.id);
+        return {
+          id: studio.id,
+          name: studio.name,
+          role: studio.ownerUserId === target.id ? 'Owner' : membership?.role ?? 'Contributor',
+          status: studio.status,
+        };
+      });
+    const studioIds = new Set(userStudios.map((studio) => studio.id));
+    const projects = platformStore.projects
+      .filter(
+        (project) => project.createdBy === target.userName || studioIds.has(project.studioId),
+      )
+      .map((project) => ({
+        id: project.id,
+        title: project.title,
+        slug: project.slug,
+        status: project.status,
+        updatedAt: project.updatedAt,
+      }));
+    const reports = platformStore.reports
+      .filter((report) => report.reportedBy.toLowerCase() === target.userName.toLowerCase())
+      .map((report) => ({
+        id: report.id,
+        targetType: report.targetType,
+        targetId: report.targetId,
+        status: report.status,
+        reason: report.reason,
+        createdAt: report.createdAt,
+      }));
+    const recentAuditEvents = platformStore.auditLogs
+      .filter(
+        (log) =>
+          log.actorUserName.toLowerCase() === target.userName.toLowerCase() ||
+          log.entityId === target.id ||
+          log.entityId.toLowerCase() === target.userName.toLowerCase(),
+      )
+      .slice(0, 20);
+
+    const userDto: AuthUserDto = {
+      id: target.id,
+      userName: target.userName,
+      email: target.email,
+      emailConfirmed: target.emailConfirmed,
+      displayName: target.displayName,
+      avatarUrl: target.avatarUrl,
+      bio: target.bio,
+      isActive: target.isActive,
+      roles: target.roles as AuthUserDto['roles'],
+      permissions: target.permissions,
+      createdAt: target.createdAt,
+    };
+
+    const payload: AdminUserInspectorDto = {
+      user: userDto,
+      lastLoginAt: target.lastLoginAt ?? null,
+      activeSessions: platformStore.listUserSessions(target.id),
+      recentAuditEvents,
+      studios: userStudios,
+      projects,
+      reports,
+      library,
+      collections: data.collections.map((collection) => ({
+        id: collection.id,
+        name: collection.name,
+        gameIds: collection.gameIds,
+      })),
+      stats: {
+        totalPlaytimeMinutes: Math.round(
+          bundle.statistics.totalEffectivePlaySeconds / 60,
+        ),
+        gamesInLibrary: library.filter((item) => item.inLibrary).length,
+        installedGames: library.filter((item) => item.installed).length,
+        favorites: library.filter((item) => item.isFavorite).length,
+        collections: data.collections.length,
+        level: bundle.statistics.level,
+        xp: bundle.statistics.totalXp,
+        badges: bundle.badges.filter((badge) => badge.isUnlocked).length,
+      },
+      effectiveAccess: {
+        roles: target.roles,
+        permissions: target.permissions,
+        themeId: platformStore.resolveThemeForUser(target).id,
+        modules: platformStore.getEffectiveModules(target),
+      },
+    };
+    return ok(res, payload);
+  });
+
+  app.post('/api/admin/users/:id/library', (req, res) => {
+    const actor = requirePermission(req, res, 'admin.users');
+    if (!actor) return;
+    const target = platformStore.findUserById(req.params.id);
+    if (!target) return fail(res, 404, 'Utilisateur introuvable.');
+    const gameId = String(req.body?.gameId ?? '').trim();
+    const game = games.find((entry) => entry.id === gameId);
+    if (!game) return fail(res, 404, 'Jeu introuvable dans le catalogue publié.');
+    ensurePlayerEcosystem(target);
+    const current = platformStore.getLibraryOverride(target.id);
+    const version =
+      typeof req.body?.version === 'string' && req.body.version.trim()
+        ? req.body.version.trim().slice(0, 40)
+        : null;
+    const existing = current.added.find((entry) => entry.gameId === gameId);
+    const next = {
+      added: existing
+        ? current.added
+        : [
+            ...current.added,
+            { gameId, version, addedAt: new Date().toISOString(), addedBy: actor.userName },
+          ],
+      hidden: current.hidden.filter((id) => id !== gameId),
+    };
+    platformStore.setLibraryOverride(target.id, next);
+    platformStore.audit({
+      actorUserName: actor.userName,
+      action: 'admin.library.game.added',
+      entityType: 'UserLibrary',
+      entityId: target.id,
+      summary: `Ajout de « ${game.title} » à la bibliothèque de ${target.userName}.`,
+      previousState: current,
+      newState: next,
+    });
+    return ok(
+      res,
+      { library: buildAdminLibrary(target) },
+      'Jeu ajouté à la bibliothèque du compte (audité).',
+    );
+  });
+
+  app.delete('/api/admin/users/:id/library/:gameId', (req, res) => {
+    const actor = requirePermission(req, res, 'admin.users');
+    if (!actor) return;
+    const target = platformStore.findUserById(req.params.id);
+    if (!target) return fail(res, 404, 'Utilisateur introuvable.');
+    const gameId = String(req.params.gameId ?? '').trim();
+    const game = games.find((entry) => entry.id === gameId);
+    ensurePlayerEcosystem(target);
+    const current = platformStore.getLibraryOverride(target.id);
+    const next = {
+      added: current.added.filter((entry) => entry.gameId !== gameId),
+      hidden: Array.from(new Set([...current.hidden, gameId])),
+    };
+    platformStore.setLibraryOverride(target.id, next);
+    platformStore.audit({
+      actorUserName: actor.userName,
+      action: 'admin.library.game.removed',
+      entityType: 'UserLibrary',
+      entityId: target.id,
+      summary: `Retrait de « ${game?.title ?? gameId} » de la bibliothèque de ${target.userName}.`,
+      previousState: current,
+      newState: next,
+      severity: 'warning',
+    });
+    return ok(
+      res,
+      { library: buildAdminLibrary(target) },
+      'Jeu retiré de la bibliothèque du compte (audité).',
+    );
   });
 
   // 13. SUPER ADMIN ECOSYSTEM GOVERNANCE ROUTES (/api/admin/ecosystem/*)
