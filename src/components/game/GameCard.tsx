@@ -131,7 +131,7 @@ export function GameCard({ game }: GameCardProps) {
             aria-pressed={isFav}
             className={`ml-auto inline-flex h-8 w-8 items-center justify-center rounded-xl border backdrop-blur-md transition-colors ${
               isFav
-                ? 'border-white/45 bg-white/25 text-white shadow-sm'
+                ? 'border-white/50 bg-white/30 text-ink-primary shadow-sm'
                 : 'border-white/15 bg-black/55 text-ink-secondary hover:border-white/30 hover:text-ink-primary'
             }`}
           >
@@ -150,7 +150,7 @@ export function GameCard({ game }: GameCardProps) {
           <div className="flex items-start justify-between gap-2">
             <Link
               to={`/games/${encodeURIComponent(game.slug)}`}
-              className="line-clamp-1 text-base font-semibold text-ink-primary transition-colors group-hover:text-white"
+              className="line-clamp-1 text-base font-semibold text-ink-primary transition-colors group-hover:text-ink-primary"
             >
               {game.title}
             </Link>

@@ -1,0 +1,47 @@
+/**
+ * Vérifie que les anciennes routes de console montées par server.ts ne sont
+ * plus accessibles sans authentification (défense en profondeur).
+ */
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gamelauncher-legacy-'));
+process.env.PLATFORM_DATA_DIR = dataDir;
+process.env.SEED_DEMO_ACCOUNTS = 'false';
+process.env.NODE_ENV = 'production'; // évite le middleware Vite, inutile pour ce test HTTP.
+
+const { createApp } = await import('../server');
+const { app } = await createApp();
+const server = http.createServer(app);
+await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+const address = server.address();
+if (!address || typeof address === 'string') throw new Error('Serveur de test non démarré.');
+const base = `http://127.0.0.1:${address.port}`;
+
+test('les routes admin legacy exigent une authentification', async () => {
+  for (const route of [
+    '/api/admin/dashboard',
+    '/api/admin/reports',
+    '/api/admin/settings',
+    '/api/admin/storage',
+    '/api/admin/pending-publications',
+    '/api/admin/publications/pending',
+    '/api/admin/audit-logs',
+    '/api/admin/system-health',
+  ]) {
+    const res = await fetch(`${base}${route}`);
+    assert.equal(res.status, 401, `${route} doit répondre 401 sans jeton.`);
+  }
+
+  const roles = await fetch(`${base}/api/roles`);
+  assert.equal(roles.status, 401, 'GET /api/roles doit exiger une authentification.');
+});
+
+test.after(async () => {
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+  fs.rmSync(dataDir, { recursive: true, force: true });
+});

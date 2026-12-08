@@ -121,10 +121,11 @@ export function AdminPage() {
   const isSuperAdmin = hasAnyRole(['SuperAdmin']);
   const isAdmin = hasAnyRole(['Administrator', 'SuperAdmin']);
   const isModerator = hasAnyRole(['Moderator', 'Administrator', 'SuperAdmin']);
-
+  const isPublicationManager = hasAnyRole(['Publication Manager']);
+  const canAccessConsole = isModerator || isPublicationManager;
 
   const [activeSection, setActiveSection] = useState<AdminSectionKey>(
-    isAdmin ? 'dashboard' : 'moderation',
+    isAdmin ? 'dashboard' : isPublicationManager ? 'publication-review' : 'moderation',
   );
   const [loading, setLoading] = useState(true);
   const [globalSearchQuery, setGlobalSearchQuery] = useState('');
@@ -358,6 +359,9 @@ export function AdminPage() {
       },
     ];
 
+    if (!isAdmin && isPublicationManager) {
+      return all.filter((s) => s.key === 'publication-review');
+    }
     if (!isAdmin && isModerator) {
       return all.filter((s) => s.key === 'moderation' || s.key === 'reports');
     }
@@ -373,6 +377,7 @@ export function AdminPage() {
     integrations.length,
     isAdmin,
     isModerator,
+    isPublicationManager,
   ]);
 
   // Global cross-entity search results inside Super Admin Control Center
@@ -431,7 +436,7 @@ export function AdminPage() {
     };
   }, [globalSearchQuery, users, roles, games, auditLogs]);
 
-  if (!isModerator) {
+  if (!canAccessConsole) {
     return (
       <div className="glass-tier-3 mx-auto max-w-2xl rounded-2xl border border-rose-500/30 p-8 text-center">
         <Lock className="mx-auto h-10 w-10 text-rose-400" />
@@ -439,9 +444,8 @@ export function AdminPage() {
           Accès restreint — Gouvernance & Administration
         </h1>
         <p className="mt-2 text-sm text-ink-secondary">
-          Cette console est réservée aux rôles Moderator, Administrator et SuperAdmin. Utilisez le
-          sélecteur de session rapide en bas de la barre latérale pour basculer sur le compte
-          SuperAdmin [DÉMO].
+          Cette console est réservée aux rôles Moderator, Administrator, Publication Manager et
+          SuperAdmin.
         </p>
       </div>
     );

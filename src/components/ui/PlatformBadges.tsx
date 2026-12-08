@@ -54,7 +54,7 @@ const STATUS_STYLES: Record<PublicationStatus, { label: string; classes: string 
   },
   Rejected: { label: 'Refusé', classes: 'border-white/15 bg-black/40 text-zinc-400' },
   Approved: { label: 'Approuvé', classes: 'border-white/28 bg-white/[0.12] text-zinc-100' },
-  Published: { label: 'Publié', classes: 'border-white/30 bg-white/[0.14] text-white' },
+  Published: { label: 'Publié', classes: 'border-white/35 bg-white/30 text-ink-primary' },
   Suspended: { label: 'Suspendu', classes: 'border-white/15 bg-black/45 text-zinc-400' },
   Archived: { label: 'Archivé', classes: 'border-white/10 bg-black/35 text-zinc-500' },
 };

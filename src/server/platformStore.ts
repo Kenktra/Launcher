@@ -191,8 +191,29 @@ export interface ProjectVersion {
   submittedAt: string | null;
   reviewedAt: string | null;
   reviewNote: string | null;
+  /** Empreinte du dossier examiné, figée à l'approbation (anti-modification). */
+  reviewSnapshotHash: string | null;
   createdBy: string;
   createdAt: string;
+}
+
+export interface PublishedProjectSnapshot {
+  title: string;
+  shortDescription: string;
+  description: string;
+  logoUrl: string | null;
+  coverImageUrl: string | null;
+  screenshots: string[];
+  trailerUrl: string | null;
+  genre: string;
+  categorySlug: string;
+  technologies: string[];
+  platforms: StudioProject['platforms'];
+  minRequirements: string;
+  webLaunchUrl: string | null;
+  installInstructions: string;
+  dependencies: string;
+  usefulLinks: Array<{ label: string; url: string }>;
 }
 
 export interface StudioProject {
@@ -220,6 +241,8 @@ export interface StudioProject {
   currentVersionId: string;
   publishedVersionId: string | null;
   pendingVersionId: string | null;
+  /** Copie publique figée à la publication : les modifications de brouillon ne fuient pas. */
+  publishedSnapshot: PublishedProjectSnapshot | null;
   reviewHistory: ReviewEvent[];
   scheduledFor?: string | null;
   createdBy: string;
@@ -582,6 +605,7 @@ export class PlatformStore {
     this.data = this.load();
     this.seedIfNeeded();
     this.ensureReservedSuperAdmin();
+    this.backfillPublishedSnapshots();
     this.persist();
   }
 
@@ -627,6 +651,32 @@ export class PlatformStore {
       },
       seededDemoAccounts: false,
     };
+  }
+
+  /** Migre les jeux déjà publiés avant l'introduction du snapshot public figé. */
+  private backfillPublishedSnapshots(): void {
+    for (const project of this.data.projects) {
+      if (!project.publishedVersionId || project.publishedSnapshot) continue;
+      if (project.currentVersionId !== project.publishedVersionId) continue;
+      project.publishedSnapshot = {
+        title: project.title,
+        shortDescription: project.shortDescription,
+        description: project.description,
+        logoUrl: project.logoUrl,
+        coverImageUrl: project.coverImageUrl,
+        screenshots: [...project.screenshots],
+        trailerUrl: project.trailerUrl,
+        genre: project.genre,
+        categorySlug: project.categorySlug,
+        technologies: [...project.technologies],
+        platforms: [...project.platforms],
+        minRequirements: project.minRequirements,
+        webLaunchUrl: project.webLaunchUrl,
+        installInstructions: project.installInstructions,
+        dependencies: project.dependencies,
+        usefulLinks: [...project.usefulLinks],
+      };
+    }
   }
 
   private seedIfNeeded(): void {

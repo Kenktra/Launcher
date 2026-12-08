@@ -1,58 +1,93 @@
-# Guide d'Installation et de Déploiement — GameLauncher (`INSTALLATION.md`)
+# Installation & exploitation — GameLauncher
 
-## 1. Prérequis Techniques
-- **Node.js** 20+ LTS (vérifié avec `v26.13.1`) et `npm` (`11.20.0`)
-- **.NET SDK** 10.0 (`10.0.401`) + `dotnet-ef`
-- **Rust & Cargo** (`stable-x86_64-pc-windows-msvc` sur Windows + Visual Studio C++ Build Tools + WebView2)
-- **PostgreSQL** 17 (local dans `.local-services/pgsql` ou via Docker Compose)
-- **Stockage Objet S3** : **MinIO** (local dans `.local-services/minio` ou via Docker Compose) ou tout bucket compatible AWS S3
+Ce document décrit **le serveur réellement exécuté par ce dépôt** : `server.ts` (Node.js + Express +
+middleware Vite), qui héberge l'API et l'application React. Le projet C# `backend/` et le conteneur
+Tauri `apps/desktop/` sont des prototypes historiques : ils ne sont pas nécessaires et ne sont pas
+utilisés par l'application.
 
-## 2. Démarrage Rapide en Développement Local (Windows PowerShell)
+## Prérequis
 
-### Étape 1 — Démarrer PostgreSQL 17 et MinIO S3 locaux
-```powershell
-powershell -ExecutionPolicy Bypass -File .\infrastructure\deployment\start-local-services.ps1
-```
-*(Ou via Docker si Docker Desktop est actif : `docker compose -f infrastructure/docker/docker-compose.yml up -d postgres minio`)*
+- Node.js 20 ou supérieur.
+- Bun (recommandé) ou npm avec le `package-lock.json` fourni.
+- Aucun serveur PostgreSQL/MinIO n'est requis : la persistance est un fichier JSON atomique local.
 
-### Étape 2 — Compiler et démarrer l'API Backend ASP.NET Core (`http://localhost:5080`)
-Au démarrage en environnement `Development`, l'API applique automatiquement les migrations EF Core sur `gamelauncher_db`, initialise le bucket S3 `gamelauncher-assets` et prépare les rôles, permissions et jeux de démonstration jouables :
-```powershell
-dotnet run --project .\backend\GameLauncher.Api\GameLauncher.Api.csproj
+## Démarrage local
+
+```bash
+bun install --frozen-lockfile
+bunx tsx server.ts
 ```
 
-### Étape 3 — Démarrer l'Application Web (`http://localhost:5173`)
-```powershell
-cd .\apps\web
-npm.cmd install
-npm.cmd run dev
+L'application écoute sur `http://localhost:3000` (ou `PORT`). En développement, Vite est monté en
+middleware : les modifications frontend sont rechargées à chaud. En production (`NODE_ENV=production`),
+le serveur sert le dossier `dist/` généré par `bunx vite build`.
+
+### Variables d'environnement utiles
+
+| Variable | Rôle |
+|---|---|
+| `PORT` | Port HTTP (défaut `3000`) |
+| `PLATFORM_DATA_DIR` | Répertoire de persistance (défaut `backend/data`) |
+| `SUPER_ADMIN_BOOTSTRAP_TOKEN` | Jeton d'initialisation du Super Admin (sinon généré au démarrage) |
+| `SEED_DEMO_ACCOUNTS` | `false` pour désactiver les comptes de démonstration |
+| `NODE_ENV` | `production` désactive les seeds de démonstration |
+
+Aucun secret ne doit être commité. Le jeton de bootstrap généré est écrit dans
+`backend/data/superadmin-bootstrap-token.txt` avec des permissions restreintes et affiché une seule
+fois dans les logs de démarrage.
+
+## Initialisation du Super Admin
+
+1. Démarrer le serveur et récupérer le jeton de bootstrap (variable `SUPER_ADMIN_BOOTSTRAP_TOKEN`
+   ou fichier `backend/data/superadmin-bootstrap-token.txt`).
+2. Ouvrir `/superadmin-bootstrap`.
+3. Saisir le jeton, puis le mot de passe définitif de `Kenktra_7003` (12 caractères minimum avec
+   majuscule, minuscule, chiffre et symbole).
+4. Le jeton est consommé et l'initialisation ne peut plus être rejouée. Aucun mot de passe par défaut
+   n'existe dans le code.
+
+Le compte `Kenktra_7003` est l'unique Super Admin : il ne peut être ni supprimé, ni désactivé, ni
+rétrogradé, et aucun second Super Admin ne peut être créé.
+
+## Comptes de démonstration
+
+Ils ne sont créés que hors production et si `SEED_DEMO_ACCOUNTS` n'est pas `false` :
+
+| Compte | Mot de passe | Rôle |
+|---|---|---|
+| `admin` | `Admin!Game2026#` | Administrator |
+| `moderator` | `Mod!Game2026#` | Moderator |
+| `publication` | `Pub!Game2026#` | Publication Manager |
+| `studio_nova` | `Dev!Game2026#` | Developer |
+| `player_one` | `Player!Game2026#` | Member |
+
+Ces identifiants sont publics et réservés au développement local. Ils ne doivent jamais être activés
+sur une instance exposée.
+
+## Vérifications
+
+```bash
+npx tsc --noEmit
+bunx vite build
+bunx tsx --test tests/platform-api.test.ts tests/legacy-admin-guards.test.ts
 ```
 
-### Étape 4 — Démarrer ou Compiler l'Application Desktop Tauri 2
-```powershell
-cd .\apps\desktop
-npm.cmd install
-npm.cmd run tauri dev
-```
-Pour générer l'installateur natif du système d'exploitation courant :
-```powershell
-npm.cmd run tauri build
-```
-- **Windows** : génère `.exe` (NSIS) / `.msi` (WiX) dans `apps/desktop/src-tauri/target/release/bundle/`.
-- **Linux** *(sur hôte/CI Linux)* : génère `.AppImage`, `.deb`, `.rpm`.
-- **macOS** *(sur hôte/CI macOS)* : génère `.dmg` et `.app`.
+Les tests créent leurs propres données temporaires (`PLATFORM_DATA_DIR`), désactivent les seeds et
+utilisent un jeton de bootstrap de test. Ils ne touchent pas la base locale de développement.
 
-## 3. Exécution des Suites de Tests
-```powershell
-# 1. Tests unitaires & d'intégration Backend + Runtimes (xUnit)
-dotnet test .\GameLauncher.sln
+## Persistance & sauvegarde
 
-# 2. Tests composants, stores & formulaires Frontend (Vitest)
-cd .\apps\web ; npm.cmd run test -- --run
+Toutes les données de plateforme (utilisateurs, studios, projets, versions, audit, notifications)
+sont dans `${PLATFORM_DATA_DIR}/platform-store.json`, écrit atomiquement. Les fichiers de builds sont
+dans `${PLATFORM_DATA_DIR}/uploads/<projectId>/`. Pour sauvegarder, arrêter le serveur puis copier
+ces deux emplacements ; pour restaurer, les remettre en place avant le redémarrage. Ces chemins sont
+ignorés par Git.
 
-# 3. Tests unitaires Rust du moteur Desktop (Cargo)
-cd .\apps\desktop\src-tauri ; cargo test
+## Limites connues
 
-# 4. Tests End-to-End (Playwright)
-cd .\apps\web ; npx.cmd playwright test
-```
+- Pas d'antivirus : les fichiers soumis sont contrôlés (taille, extension, magic bytes, SHA-256) mais
+  aucun moteur antivirus n'est disponible dans cet environnement. L'interface l'indique comme
+  « non disponible » et ne prétend jamais qu'un fichier est sûr.
+- Aucun exécutable soumis n'est lancé par le serveur ni par le tableau de bord.
+- Le catalogue de démonstration et les comptes de démonstration ne doivent pas être exposés en
+  production (`NODE_ENV=production`, `SEED_DEMO_ACCOUNTS=false`).

@@ -40,6 +40,7 @@ const ROLE_HIERARCHY: Record<UserRoleName, number> = {
   Visitor: 0,
   Member: 1,
   Developer: 2,
+  'Publication Manager': 2.5,
   Moderator: 3,
   Administrator: 4,
   SuperAdmin: 5,

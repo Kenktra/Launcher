@@ -727,6 +727,29 @@ export async function createApp() {
     return user;
   }
 
+  /** Garde des anciennes routes de console : tout rôle opérationnel, jamais un visiteur. */
+  function requireAdminConsole(req: Request, res: Response): StoredUser | null {
+    const user = getAuthenticatedUser(req);
+    if (!user) {
+      fail(res, 401, 'Authentification requise.');
+      return null;
+    }
+    const roles = user.roles;
+    const allowed =
+      roles.includes('SuperAdmin') ||
+      roles.includes('Administrator') ||
+      roles.includes('Moderator') ||
+      roles.includes('Publication Manager') ||
+      user.permissions.some((perm) =>
+        ['admin.users', 'admin.catalog', 'moderation.review', 'publication.review', 'publication.publish'].includes(perm),
+      );
+    if (!allowed) {
+      fail(res, 403, 'Accès réservé à la console d’administration.');
+      return null;
+    }
+    return user;
+  }
+
   function serializeRoleWithUsers(role: (typeof ROLES)[number]) {
     const associatedUsers = USERS.filter((u) =>
       u.roles.some((r) => r.toLowerCase() === role.name.toLowerCase()),
@@ -1511,7 +1534,8 @@ export async function createApp() {
   );
 
   // --- 4.10 /api/admin (RBAC-Protected Super Admin Control Center) ---
-  app.get('/api/admin/dashboard', (_req, res) => {
+  app.get('/api/admin/dashboard', (req, res) => {
+    if (!requireAdminConsole(req, res)) return;
     const activeCount = USERS.filter((u) => u.isActive).length;
     const suspendedCount = USERS.filter((u) => !u.isActive).length;
     const totalLaunches = GAMES.reduce((acc, g) => acc + g.launchesCount, 0);
@@ -1744,12 +1768,21 @@ export async function createApp() {
     return ok(res, safe);
   });
 
-  app.get('/api/admin/pending-publications', (_req, res) => ok(res, PENDING_PUBLICATIONS));
-  app.get('/api/admin/publications/pending', (_req, res) => ok(res, PENDING_PUBLICATIONS));
+  app.get('/api/admin/pending-publications', (req, res) => {
+    if (!requireAdminConsole(req, res)) return;
+    return ok(res, PENDING_PUBLICATIONS);
+  });
+  app.get('/api/admin/publications/pending', (req, res) => {
+    if (!requireAdminConsole(req, res)) return;
+    return ok(res, PENDING_PUBLICATIONS);
+  });
 
   app.post('/api/admin/publications/:versionId/approve', (req, res) => {
     const actor = requirePermission(req, res, 'publication.review');
     if (!actor) return;
+    if (!actor.roles.includes('SuperAdmin')) {
+      return fail(res, 403, 'Seul le Super Admin peut approuver une publication.');
+    }
     const idx = PENDING_PUBLICATIONS.findIndex((p) => p.versionId === req.params.versionId);
     const pub = idx >= 0 ? PENDING_PUBLICATIONS[idx] : null;
     if (idx >= 0) PENDING_PUBLICATIONS.splice(idx, 1);
@@ -1768,6 +1801,9 @@ export async function createApp() {
   app.post('/api/admin/publications/:versionId/reject', (req, res) => {
     const actor = requirePermission(req, res, 'publication.review');
     if (!actor) return;
+    if (!actor.roles.includes('SuperAdmin')) {
+      return fail(res, 403, 'Seul le Super Admin peut refuser une publication.');
+    }
     const idx = PENDING_PUBLICATIONS.findIndex((p) => p.versionId === req.params.versionId);
     const pub = idx >= 0 ? PENDING_PUBLICATIONS[idx] : null;
     if (idx >= 0) PENDING_PUBLICATIONS.splice(idx, 1);
@@ -1837,7 +1873,10 @@ export async function createApp() {
     return ok(res, buildGameDetail(created));
   });
 
-  app.get('/api/admin/reports', (_req, res) => ok(res, REPORTS));
+  app.get('/api/admin/reports', (req, res) => {
+    if (!requireAdminConsole(req, res)) return;
+    return ok(res, REPORTS);
+  });
   app.put('/api/admin/reports/:id/resolve', (req, res) => {
     const actor = requirePermission(req, res, 'moderation.review');
     if (!actor) return;
@@ -1859,8 +1898,9 @@ export async function createApp() {
     return ok(res, rep || REPORTS[0]);
   });
 
-  app.get('/api/admin/storage', (_req, res) =>
-    ok(res, {
+  app.get('/api/admin/storage', (req, res) => {
+    if (!requireAdminConsole(req, res)) return;
+    return ok(res, {
       bucketName: 'gamelauncher-assets',
       endpoint: 'http://127.0.0.1:9000',
       provider: 'MinIO S3 Compatible',
@@ -1881,11 +1921,17 @@ export async function createApp() {
         lastModified: g.publishedAt,
         contentType: 'application/zip',
       })),
-    }),
-  );
+    });
+  });
 
-  app.get('/api/admin/audit-logs', (_req, res) => ok(res, AUDIT_LOGS));
-  app.get('/api/admin/settings', (_req, res) => ok(res, PLATFORM_SETTINGS));
+  app.get('/api/admin/audit-logs', (req, res) => {
+    if (!requireAdminConsole(req, res)) return;
+    return ok(res, AUDIT_LOGS);
+  });
+  app.get('/api/admin/settings', (req, res) => {
+    if (!requireAdminConsole(req, res)) return;
+    return ok(res, PLATFORM_SETTINGS);
+  });
   app.put('/api/admin/settings', (req, res) => {
     const actor = requirePermission(req, res, 'admin.catalog');
     if (!actor) return;

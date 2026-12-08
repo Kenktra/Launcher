@@ -77,6 +77,25 @@ async function tryRefreshAccessToken(): Promise<string | null> {
   return activeRefreshPromise;
 }
 
+/** Télécharge un fichier protégé avec le jeton de session (pas de lien public). */
+export async function apiDownload(path: string): Promise<Blob> {
+  const headers = new Headers();
+  const token = authHandlers.getAccessToken();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  const response = await fetch(buildApiUrl(path), { headers });
+  if (!response.ok) {
+    let message = `Téléchargement refusé (${response.status}).`;
+    try {
+      const payload = (await response.json()) as { message?: string };
+      if (payload?.message) message = payload.message;
+    } catch {
+      /* réponse non JSON */
+    }
+    throw new ApiClientError(message, response.status);
+  }
+  return response.blob();
+}
+
 export interface RequestOptions extends Omit<RequestInit, 'body'> {
   body?: unknown;
   skipAuth?: boolean;

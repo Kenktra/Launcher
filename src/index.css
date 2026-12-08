@@ -630,3 +630,52 @@ dialog::backdrop {
     backdrop-filter: blur(16px) saturate(145%);
   }
 }
+
+
+/* Bannière éditoriale : voile sombre par défaut, voile argenté clair sur Silver Mist
+   pour conserver la lisibilité du texte sur la photo, comme la référence Liquid Glass. */
+[data-theme="silver-mist"] .hero-overlay {
+  background: linear-gradient(
+    102deg,
+    rgba(248, 250, 252, 0.94) 0%,
+    rgba(237, 241, 246, 0.82) 46%,
+    rgba(248, 250, 252, 0.28) 100%
+  );
+}
+[data-theme="silver-mist"] .hero-image {
+  opacity: 0.5;
+  filter: saturate(0.25) contrast(0.92);
+}
+
+/* Sur Silver Mist (thème clair), les badges de statut passent en teintes profondes
+   pour rester lisibles sur les surfaces vitrées lumineuses. */
+[data-theme="silver-mist"] .text-emerald-100,
+[data-theme="silver-mist"] .text-emerald-200,
+[data-theme="silver-mist"] .text-emerald-300,
+[data-theme="silver-mist"] .text-teal-100,
+[data-theme="silver-mist"] .text-teal-200 {
+  color: #065f46;
+}
+[data-theme="silver-mist"] .text-sky-100,
+[data-theme="silver-mist"] .text-sky-200,
+[data-theme="silver-mist"] .text-cyan-200 {
+  color: #075985;
+}
+[data-theme="silver-mist"] .text-amber-100,
+[data-theme="silver-mist"] .text-amber-200,
+[data-theme="silver-mist"] .text-amber-300 {
+  color: #92400e;
+}
+[data-theme="silver-mist"] .text-orange-100,
+[data-theme="silver-mist"] .text-red-100,
+[data-theme="silver-mist"] .text-red-200,
+[data-theme="silver-mist"] .text-red-300 {
+  color: #991b1b;
+}
+[data-theme="silver-mist"] .text-rose-200,
+[data-theme="silver-mist"] .text-rose-300 {
+  color: #9f1239;
+}
+[data-theme="silver-mist"] .text-indigo-200 {
+  color: #3730a3;
+}

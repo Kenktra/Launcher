@@ -79,11 +79,11 @@ export function HomePage() {
             alt={activeHero ? activeHero.title : 'Bannière GameLauncher'}
             fallbackTitle={activeHero?.title || 'GameLauncher'}
             loading="eager"
-            className="h-full w-full object-cover object-center saturate-[0.2] contrast-[1.08] opacity-65"
+            className="hero-image h-full w-full object-cover object-center saturate-[0.2] contrast-[1.08] opacity-65"
           />
           <div
             aria-hidden="true"
-            className="absolute inset-0 bg-gradient-to-r from-[#0b0c0e]/95 via-[#0f1115]/86 to-[#0b0c0e]/45"
+            className="hero-overlay absolute inset-0 bg-gradient-to-r from-[#0b0c0e]/95 via-[#0f1115]/86 to-[#0b0c0e]/45"
           />
           {/* Reflet supérieur spéculaire Liquid Glass */}
           <div

@@ -9,7 +9,7 @@ import { setTauriDesktopOverrideForTests } from '@/services/desktopBridge';
 import { useAuthStore } from '@/stores/authStore';
 import { useDesktopStore } from '@/stores/desktopStore';
 import { useLibraryStore } from '@/stores/libraryStore';
-import { ACCENT_PRESETS, useThemeStore } from '@/stores/themeStore';
+import { ACCENT_PRESETS, LIQUID_GLASS_THEMES, useThemeStore } from '@/stores/themeStore';
 import { ApiClientError } from '@/api/httpClient';
 import * as endpoints from '@/api/endpoints';
 
@@ -80,11 +80,14 @@ describe('GameLauncher Frontend — Stores, RBAC, Formulaires & Cartes', () => {
     });
   });
 
-  it('applique par défaut la direction artistique violet néon (#6D4AFF) personnalisable', () => {
-    expect(ACCENT_PRESETS['nebula-violet'].primary).toBe('#6D4AFF');
+  it('applique par défaut Silver Mist clair et conserve les accents personnalisables', () => {
+    expect(useThemeStore.getState().themeId).toBe('silver-mist');
+    expect(LIQUID_GLASS_THEMES['silver-mist'].textPrimary).toBe('#171A21');
+    expect(Object.keys(ACCENT_PRESETS).length).toBeGreaterThan(0);
     const theme = useThemeStore.getState();
-    theme.setAccentPreset('nebula-violet');
-    expect(useThemeStore.getState().accentPreset).toBe('nebula-violet');
+    theme.setAccentPreset('system-emerald');
+    expect(useThemeStore.getState().accentPreset).toBe('system-emerald');
+    expect(useThemeStore.getState().themeId).toBe('emerald');
   });
 
   it('gère la connexion, la hiérarchie des rôles et la déconnexion dans authStore', async () => {
@@ -276,7 +279,7 @@ describe('GameLauncher Frontend — Stores, RBAC, Formulaires & Cartes', () => {
       </MemoryRouter>,
     );
 
-    const identifierInput = screen.getByLabelText(/Adresse e-mail ou nom d'utilisateur/i);
+    const identifierInput = screen.getByLabelText(/Nom d.utilisateur/i);
     const passwordInput = screen.getByLabelText(/^Mot de passe/i);
     fireEvent.change(identifierInput, { target: { value: 'inconnu' } });
     fireEvent.change(passwordInput, { target: { value: 'MauvaisMotDePasse1!' } });
@@ -300,7 +303,7 @@ describe('GameLauncher Frontend — Stores, RBAC, Formulaires & Cartes', () => {
       </MemoryRouter>,
     );
 
-    fireEvent.change(screen.getByLabelText(/Nom d'utilisateur/i), {
+    fireEvent.change(screen.getByLabelText(/Nom d.utilisateur/i), {
       target: { value: 'nouveau_joueur' },
     });
     fireEvent.change(screen.getByLabelText(/Adresse e-mail/i), {

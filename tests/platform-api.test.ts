@@ -74,6 +74,7 @@ test('Plateforme — sécurité, rôles, studios et publication', async (t: Test
   let projectId = '';
   let adminUserId = '';
   let adminToken = '';
+  let pmToken = '';
   let outsiderId = '';
   let outsiderToken = '';
 
@@ -219,9 +220,41 @@ test('Plateforme — sécurité, rôles, studios et publication', async (t: Test
     });
     assert.equal(secondAdmin.status, 403);
     assert.equal(secondAdmin.body.code, 'PRIVILEGED_ROLE');
+
+    const pm = await api('/api/admin/users', {
+      token: superToken,
+      body: {
+        userName: 'pub_manager',
+        email: 'pm@example.test',
+        role: 'Publication Manager',
+        displayName: 'Gestionnaire Publication',
+      },
+    });
+    assert.equal(pm.status, 200);
+    const pmLogin = await api('/api/auth/login', {
+      body: {
+        identifier: 'pub_manager',
+        password: pm.data.generatedTemporaryPassword as string,
+      },
+    });
+    assert.equal(pmLogin.status, 200);
+    pmToken = pmLogin.data.accessToken;
   });
 
   await t.test('création et gestion des rôles personnalisés', async () => {
+    const anonymousRoles = await api('/api/roles');
+    assert.equal(anonymousRoles.status, 401);
+
+    const rolesList = await api<Array<{ associatedUsers: Array<Record<string, unknown>> }>>('/api/roles', {
+      token: adminToken,
+    });
+    assert.equal(rolesList.status, 200);
+    for (const roleItem of rolesList.data) {
+      for (const associated of roleItem.associatedUsers) {
+        assert.equal('email' in associated, false, 'GET /api/roles ne doit jamais exposer les e-mails.');
+      }
+    }
+
     const role = await api('/api/roles', {
       token: superToken,
       body: { name: 'Testeur QA', description: 'Vérifie les dossiers de test.' },
@@ -404,6 +437,14 @@ test('Plateforme — sécurité, rôles, studios et publication', async (t: Test
     assert.equal(approve.status, 200);
     assert.equal(approve.data.status, 'Approved');
 
+    const editApproved = await api(`/api/studio/projects/${projectId}`, {
+      method: 'PUT',
+      token: leadToken,
+      body: { title: 'Signal Perdu (modifié après approbation)' },
+    });
+    assert.equal(editApproved.status, 409);
+    assert.equal(editApproved.body.code, 'LOCKED_PROJECT');
+
     const publish = await api(`/api/admin/publications/${projectId}/publish`, {
       token: superToken,
       body: {},
@@ -429,6 +470,15 @@ test('Plateforme — sécurité, rôles, studios et publication', async (t: Test
     const publishedVersionIdBefore = version.data.publishedVersionId;
     assert.ok(publishedVersionIdBefore);
 
+    const UPDATED_DESCRIPTION =
+      'Description 1.1.0 : une nouvelle salle, des journaux inédits et un final étendu.';
+    const stagedEdit = await api(`/api/studio/projects/${projectId}`, {
+      method: 'PUT',
+      token: leadToken,
+      body: { description: UPDATED_DESCRIPTION },
+    });
+    assert.equal(stagedEdit.status, 200);
+
     const submit = await api(`/api/studio/projects/${projectId}/submit`, {
       token: leadToken,
       body: { note: 'Mise à jour 1.1.0.' },
@@ -438,12 +488,26 @@ test('Plateforme — sécurité, rôles, studios et publication', async (t: Test
     const duringReview = await api('/api/public/games/signal-perdu');
     assert.equal(duringReview.status, 200);
     assert.equal(duringReview.data.currentVersion, '1.0.0');
+    assert.notEqual(duringReview.data.description, UPDATED_DESCRIPTION);
+
+    const pmQueue = await api('/api/admin/publication-queue', { token: pmToken });
+    assert.equal(pmQueue.status, 200, 'Le Gestionnaire de publication peut consulter la file.');
+    const pmDecision = await api(`/api/admin/publications/${projectId}/approve`, {
+      token: pmToken,
+      body: {},
+    });
+    assert.equal(pmDecision.status, 403, 'Seul le Super Admin peut décider.');
 
     const approve = await api(`/api/admin/publications/${projectId}/approve`, {
       token: superToken,
       body: {},
     });
     assert.equal(approve.status, 200);
+
+    const duringApproval = await api('/api/public/games/signal-perdu');
+    assert.equal(duringApproval.data.currentVersion, '1.0.0');
+    assert.equal(duringApproval.data.versions.length, 1, 'Une version approuvée ne doit pas être publique avant publication.');
+    assert.equal(duringApproval.data.versions[0].id, publishedVersionIdBefore);
 
     const publish = await api(`/api/admin/publications/${projectId}/publish`, {
       token: superToken,
@@ -453,6 +517,7 @@ test('Plateforme — sécurité, rôles, studios et publication', async (t: Test
 
     const after = await api('/api/public/games/signal-perdu');
     assert.equal(after.data.currentVersion, '1.1.0');
+    assert.equal(after.data.description, UPDATED_DESCRIPTION);
   });
 
   await t.test('cloisonnement des accès API et journal d’audit', async () => {

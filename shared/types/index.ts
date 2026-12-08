@@ -5,6 +5,7 @@ export type UserRoleName =
   | 'Member'
   | 'Developer'
   | 'Moderator'
+  | 'Publication Manager'
   | 'Administrator'
   | 'SuperAdmin';
 

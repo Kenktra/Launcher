@@ -313,7 +313,7 @@ export function AppShell() {
                               <span
                                 className={`rounded-md px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${
                                   isActive
-                                    ? 'bg-white/20 text-white'
+                                    ? 'bg-white/30 text-ink-primary'
                                     : 'bg-accent text-accent-contrast'
                                 }`}
                               >
@@ -402,7 +402,7 @@ export function AppShell() {
       {/* Desktop Sidebar — Liquid Glass Gris translucide */}
       <aside
         aria-label="Barre latérale"
-        className={`relative z-20 hidden lg:flex shrink-0 flex-col border-r border-white/12 bg-[#121418]/72 backdrop-blur-2xl shadow-[4px_0_32px_rgba(0,0,0,0.45)] transition-[width] duration-200 ${
+        className={`relative z-20 hidden lg:flex shrink-0 flex-col border-r border-white/20 bg-base backdrop-blur-2xl shadow-[4px_0_32px_var(--theme-ambient-shadow)] transition-[width] duration-200 ${
           sidebarCollapsed ? 'w-[72px]' : 'w-64'
         }`}
       >
@@ -416,7 +416,7 @@ export function AppShell() {
             className="fixed inset-0 bg-black/75 backdrop-blur-sm"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative z-10 flex w-64 flex-col border-r border-white/16 bg-[#14161b]/88 backdrop-blur-2xl shadow-2xl">
+          <aside className="relative z-10 flex w-64 flex-col border-r border-white/20 bg-base backdrop-blur-2xl shadow-[0_16px_48px_var(--theme-ambient-shadow)]">
             <div className="flex justify-end p-2">
               <button
                 type="button"
@@ -434,7 +434,7 @@ export function AppShell() {
 
       {/* Main Column */}
       <div className="relative z-10 flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-white/12 bg-[#13151a]/68 px-4 sm:px-6 backdrop-blur-2xl shadow-[0_8px_28px_rgba(0,0,0,0.38)]">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-white/20 bg-base px-4 sm:px-6 backdrop-blur-2xl shadow-[0_8px_28px_var(--theme-ambient-shadow)]">
           <div className="flex flex-1 items-center gap-3">
             <button
               type="button"

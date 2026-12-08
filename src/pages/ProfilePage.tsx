@@ -130,7 +130,7 @@ function PlaytimeBars({ series }: { series: Array<{ label: string; playTimeMinut
             </span>
             <div className="flex h-24 w-full items-end overflow-hidden rounded-md bg-white/[0.04]">
               <div
-                className="w-full rounded-md bg-gradient-to-t from-[var(--accent-primary)]/35 to-[var(--accent-primary)] transition-all"
+                className="w-full rounded-md bg-gradient-to-t from-[var(--chart-tertiary)]/35 to-[var(--chart-primary)] transition-all"
                 style={{ height: `${height}%` }}
               />
             </div>

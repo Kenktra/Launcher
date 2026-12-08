@@ -19,6 +19,7 @@ import { platformApi } from '@/api/platformApi';
 import { CoverImage } from '@/components/ui/CoverImage';
 import { formatBytes, formatDateTime } from '@/config/env';
 import { useToastStore } from '@/stores/toastStore';
+import { useAuthStore } from '@/stores/authStore';
 import { STATUS_LABEL } from '@/pages/StudioDashboardPage';
 
 type QueueTab = 'pending' | 'approved' | 'live';
@@ -38,6 +39,7 @@ function StatusChip({ status }: { status: PublicationStatusName }) {
 }
 
 export function AdminPublicationReviewSection() {
+  const isSuperAdmin = useAuthStore((s) => s.hasAnyRole(['SuperAdmin']));
   const pushToast = useToastStore((s) => s.pushToast);
   const [projects, setProjects] = useState<StudioProjectDto[]>([]);
   const [loading, setLoading] = useState(true);
@@ -302,12 +304,31 @@ export function AdminPublicationReviewSection() {
                         <div className="flex flex-wrap items-center gap-2">
                           <FileArchive className="h-3.5 w-3.5 shrink-0 text-ink-secondary" />
                           <p className="min-w-0 flex-1 truncate text-[11px] font-medium">{file.name}</p>
-                          <a
-                            href={`/api/builds/project-file/${file.id}/download`}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void platformApi
+                                .downloadProjectFile(file.id)
+                                .then((blob) => {
+                                  const url = URL.createObjectURL(blob);
+                                  const link = document.createElement('a');
+                                  link.href = url;
+                                  link.download = file.name;
+                                  link.click();
+                                  URL.revokeObjectURL(url);
+                                })
+                                .catch((error: unknown) => {
+                                  pushToast({
+                                    tone: 'error',
+                                    title: 'Téléchargement impossible',
+                                    description: error instanceof Error ? error.message : 'Erreur inconnue.',
+                                  });
+                                });
+                            }}
                             className="inline-flex h-7 items-center gap-1 rounded-md border border-white/14 px-2 text-[10px] hover:bg-white/[0.06]"
                           >
                             <Download className="h-3 w-3" /> Télécharger
-                          </a>
+                          </button>
                         </div>
                         <p className="mt-1 break-all font-mono text-[9px] text-ink-muted">
                           {formatBytes(file.sizeBytes)} · {file.platform}/{file.architecture} · {file.runtime}
@@ -371,7 +392,12 @@ export function AdminPublicationReviewSection() {
                   className="w-full rounded-lg border border-white/14 bg-black/20 px-2.5 py-2 text-[11px]"
                 />
                 <div className="flex flex-wrap gap-2">
-                  {selected.status === 'PendingReview' ? (
+                  {!isSuperAdmin ? (
+                    <p className="rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-[11px] text-ink-secondary">
+                      Consultation seule : seul le Super Admin peut approuver, refuser ou publier un jeu.
+                    </p>
+                  ) : null}
+                  {isSuperAdmin && selected.status === 'PendingReview' ? (
                     <>
                       <button
                         type="button"
@@ -399,7 +425,7 @@ export function AdminPublicationReviewSection() {
                       </button>
                     </>
                   ) : null}
-                  {selected.status === 'Approved' || selected.status === 'Scheduled' ? (
+                  {isSuperAdmin && (selected.status === 'Approved' || selected.status === 'Scheduled') ? (
                     <button
                       type="button"
                       disabled={busy !== null}
@@ -409,7 +435,7 @@ export function AdminPublicationReviewSection() {
                       {busy === 'publish' ? <Loader2 className="h-3 w-3 animate-spin" /> : <CheckCircle2 className="h-3 w-3" />} Publier dans DISCOVER
                     </button>
                   ) : null}
-                  {selected.status === 'Published' ? (
+                  {isSuperAdmin && selected.status === 'Published' ? (
                     <button
                       type="button"
                       disabled={busy !== null}

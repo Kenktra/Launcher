@@ -1,5 +1,5 @@
 import type { AuthResponseDto, GameDetailDto, GameSummaryDto } from '@shared/contracts';
-import { http } from '@/api/httpClient';
+import { apiDownload, http } from '@/api/httpClient';
 
 export interface LandingPayload {
   platform: { name: string; tagline: string; version: string };
@@ -271,6 +271,8 @@ export const platformApi = {
 
   publicationQueue: () => http.get<PublicationQueueItemDto[]>('/api/admin/publication-queue'),
   adminProjects: () => http.get<StudioProjectDto[]>('/api/admin/projects'),
+  downloadProjectFile: (fileId: string) =>
+    apiDownload(`/api/builds/project-file/${encodeURIComponent(fileId)}/download`),
   approvePublication: (projectId: string, reason?: string) =>
     http.post<StudioProjectDto>(
       `/api/admin/publications/${encodeURIComponent(projectId)}/approve`,

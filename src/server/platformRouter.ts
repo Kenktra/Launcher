@@ -142,8 +142,8 @@ interface ChecklistItem {
   hint: string;
 }
 
-function isWebOnly(project: StudioProject): boolean {
-  return project.platforms.length === 1 && project.platforms[0] === 'web';
+function isWebOnly(project: StudioProject, platforms: StudioProject['platforms'] = project.platforms): boolean {
+  return platforms.length === 1 && platforms[0] === 'web';
 }
 
 function projectChecklist(project: StudioProject): ChecklistItem[] {
@@ -228,27 +228,69 @@ function projectChecklist(project: StudioProject): ChecklistItem[] {
   ];
 }
 
+function publicPresentation(project: StudioProject) {
+  const snapshot = project.publishedSnapshot;
+  return snapshot ?? project;
+}
+
+/** Empreinte du dossier examiné : métadonnées publiques + fichiers de la version. */
+function reviewSnapshotHash(project: StudioProject, version: ProjectVersion): string {
+  const pub = project;
+  return sha256(
+    JSON.stringify({
+      title: pub.title,
+      shortDescription: pub.shortDescription,
+      description: pub.description,
+      logoUrl: pub.logoUrl,
+      coverImageUrl: pub.coverImageUrl,
+      screenshots: pub.screenshots,
+      trailerUrl: pub.trailerUrl,
+      genre: pub.genre,
+      categorySlug: pub.categorySlug,
+      technologies: pub.technologies,
+      platforms: pub.platforms,
+      minRequirements: pub.minRequirements,
+      webLaunchUrl: pub.webLaunchUrl,
+      installInstructions: pub.installInstructions,
+      dependencies: pub.dependencies,
+      usefulLinks: pub.usefulLinks,
+      versionNumber: version.versionNumber,
+      changelog: version.changelog,
+      files: version.files.map((f) => ({
+        id: f.id,
+        name: f.name,
+        sizeBytes: f.sizeBytes,
+        sha256: f.sha256,
+        platform: f.platform,
+        runtime: f.runtime,
+        entryPoint: f.entryPoint,
+      })),
+    }),
+  );
+}
+
 function toGameSummary(project: StudioProject, studio: StudioRecord | undefined) {
   const version = project.versions.find((v) => v.id === project.publishedVersionId);
   const files = version?.files ?? [];
+  const pub = publicPresentation(project);
   return {
     id: project.id,
     slug: project.slug,
-    title: project.title,
-    shortDescription: project.shortDescription,
-    coverImageUrl: project.coverImageUrl || '/assets/covers/hero-banner.png',
-    bannerImageUrl: project.coverImageUrl || '/assets/covers/hero-banner.png',
+    title: pub.title,
+    shortDescription: pub.shortDescription,
+    coverImageUrl: pub.coverImageUrl || '/assets/covers/hero-banner.png',
+    bannerImageUrl: pub.coverImageUrl || '/assets/covers/hero-banner.png',
     developerName: studio?.name ?? 'Studio indépendant',
     developerSlug: studio?.slug ?? 'studio',
-    primaryCategory: project.categorySlug,
-    categories: [project.categorySlug, project.genre].filter(Boolean),
-    programmingLanguage: project.technologies[0] ?? 'Multi-plateforme',
-    engineOrFramework: project.technologies.join(', ') || 'Multi-plateforme',
+    primaryCategory: pub.categorySlug,
+    categories: [pub.categorySlug, pub.genre].filter(Boolean),
+    programmingLanguage: pub.technologies[0] ?? 'Multi-plateforme',
+    engineOrFramework: pub.technologies.join(', ') || 'Multi-plateforme',
     currentVersion: version?.versionNumber ?? project.versions[0]?.versionNumber ?? '1.0.0',
     totalSizeBytes: files.reduce((acc, f) => acc + f.sizeBytes, 0),
-    publishedAt: project.updatedAt,
+    publishedAt: version?.reviewedAt ?? project.updatedAt,
     status: 'Published',
-    supportedPlatforms: project.platforms,
+    supportedPlatforms: pub.platforms,
     supportedRuntimes: Array.from(new Set(files.map((f) => f.runtime))).filter(Boolean),
     averageRating: 0,
     reviewsCount: 0,
@@ -262,7 +304,7 @@ function toGameSummary(project: StudioProject, studio: StudioRecord | undefined)
 function toGameDetail(project: StudioProject, studio: StudioRecord | undefined) {
   const summary = toGameSummary(project, studio);
   const versions = project.versions
-    .filter((v) => v.status === 'Published' || v.id === project.publishedVersionId || v.status === 'Approved')
+    .filter((v) => v.id === project.publishedVersionId)
     .map((v) => ({
       id: v.id,
       gameId: project.id,
@@ -293,21 +335,22 @@ function toGameDetail(project: StudioProject, studio: StudioRecord | undefined) 
   const firstWebFile = publishedVersion?.files.find((f) => f.kind === 'web-bundle');
   const canPlayInWeb = Boolean(project.webLaunchUrl || (isWebOnly(project) && firstWebFile));
 
+  const pub = publicPresentation(project);
   return {
     ...summary,
-    description: project.description,
-    galleryImages: project.screenshots,
+    description: pub.description,
+    galleryImages: pub.screenshots,
     versions,
     latestManifest: null,
-    minRequirements: project.minRequirements,
-    installInstructions: project.installInstructions,
-    dependencies: project.dependencies,
-    usefulLinks: project.usefulLinks,
-    trailerUrl: project.trailerUrl,
+    minRequirements: pub.minRequirements,
+    installInstructions: pub.installInstructions,
+    dependencies: pub.dependencies,
+    usefulLinks: pub.usefulLinks,
+    trailerUrl: pub.trailerUrl,
     launchConfig: {
       canPlayInWeb,
-      webLaunchUrl: project.webLaunchUrl,
-      requiresDesktopForNative: !isWebOnly(project),
+      webLaunchUrl: pub.webLaunchUrl,
+      requiresDesktopForNative: !isWebOnly(project, pub.platforms),
       availableTargets: (publishedVersion?.files ?? []).map((f) => ({
         buildId: f.id,
         platform: f.platform,
@@ -1042,6 +1085,9 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
     const extraPermissions = arr<string>(req.body?.permissions).filter((p) =>
       store.permissions.some((perm) => perm.key === p),
     );
+    if (extraPermissions.length > 0 && !auth.user.roles.includes(SUPER_ADMIN_ROLE)) {
+      return fail(res, 403, 'Seul le Super Admin peut attribuer des permissions individuelles.', 'PRIVILEGED_PERMISSIONS');
+    }
     target.permissions = Array.from(new Set([...role.permissions, ...extraPermissions]));
     store.revokeAllSessions(target.id);
     store.save();
@@ -1082,11 +1128,13 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
 
   /* -------------------------------- RBAC -------------------------------- */
 
-  app.get('/api/roles', (_req, res) => {
+  app.get('/api/roles', (req, res) => {
+    const auth = requirePermission(req, res, 'admin.users');
+    if (!auth) return undefined;
     const roles = store.roles.map((role) => {
       const associatedUsers = store.users
         .filter((u) => u.roles.some((r) => r.toLowerCase() === role.name.toLowerCase()))
-        .map((u) => ({ id: u.id, userName: u.userName, displayName: u.displayName, email: u.email, isActive: u.isActive }));
+        .map((u) => ({ id: u.id, userName: u.userName, displayName: u.displayName, isActive: u.isActive }));
       return {
         ...role,
         usersCount: associatedUsers.length,
@@ -1570,6 +1618,7 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
       submittedAt: null,
       reviewedAt: null,
       reviewNote: null,
+      reviewSnapshotHash: null,
       createdBy: userName,
       createdAt: new Date().toISOString(),
     };
@@ -1627,6 +1676,7 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
       currentVersionId: version.id,
       publishedVersionId: null,
       pendingVersionId: null,
+      publishedSnapshot: null,
       reviewHistory: [],
       createdBy: auth.user.userName,
       createdAt: now,
@@ -1675,13 +1725,14 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
     if (!canEdit && !auth.user.roles.includes(SUPER_ADMIN_ROLE)) {
       return fail(res, 403, 'Votre rôle interne ne permet pas de modifier ce projet.');
     }
-    const hasOpenDraft =
-      project.currentVersionId !== project.publishedVersionId && !project.pendingVersionId;
-    const locked =
-      ['PendingReview', 'Suspended'].includes(project.status) ||
-      (project.status === 'Published' && !hasOpenDraft);
-    if (locked && !auth.user.roles.includes(SUPER_ADMIN_ROLE)) {
-      return fail(res, 409, 'Ce projet est en cours de vérification ou publié : créez une nouvelle version.', 'LOCKED_PROJECT');
+    const openDraft = project.versions.find((v) => v.id === project.currentVersionId);
+    if (!openDraft || openDraft.status !== 'Draft') {
+      return fail(
+        res,
+        409,
+        'Cette version est verrouillée (soumise, approuvée ou publiée). Créez une nouvelle version pour la modifier.',
+        'LOCKED_PROJECT',
+      );
     }
     const body = req.body || {};
     const assignString = (key: keyof StudioProject, max: number) => {
@@ -1903,16 +1954,11 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
     if (!canUpload && !auth.user.roles.includes(SUPER_ADMIN_ROLE)) {
       return fail(res, 403, 'Votre rôle interne ne permet pas de téléverser des fichiers.');
     }
-    const openDraftForUpload =
-      project.currentVersionId !== project.publishedVersionId && !project.pendingVersionId;
-    if (
-      ['PendingReview', 'Suspended'].includes(project.status) ||
-      (project.status === 'Published' && !openDraftForUpload)
-    ) {
-      return fail(res, 409, 'Projet verrouillé : créez une nouvelle version pour téléverser des fichiers.', 'LOCKED_PROJECT');
-    }
     const version = project.versions.find((v) => v.id === project.currentVersionId);
     if (!version) return fail(res, 409, 'Aucune version ouverte.');
+    if (version.status !== 'Draft') {
+      return fail(res, 409, 'Version verrouillée : créez une nouvelle version pour téléverser des fichiers.', 'LOCKED_PROJECT');
+    }
     if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
       return fail(res, 400, 'Aucun fichier reçu (Content-Type: application/octet-stream requis).', 'EMPTY_UPLOAD');
     }
@@ -1997,6 +2043,9 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
     if (!projectAccess(auth.user, project, true)) return fail(res, 403, 'Permission insuffisante.');
     const version = project.versions.find((v) => v.id === project.currentVersionId);
     if (!version) return fail(res, 409, 'Aucune version ouverte.');
+    if (version.status !== 'Draft') {
+      return fail(res, 409, 'Version verrouillée : impossible de supprimer un fichier examiné.', 'LOCKED_PROJECT');
+    }
     const file = version.files.find((f) => f.id === req.params.fileId);
     if (!file) return fail(res, 404, 'Fichier introuvable.');
     version.files = version.files.filter((f) => f.id !== file.id);
@@ -2013,14 +2062,24 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
 
   app.get('/api/builds/project-file/:fileId/download', (req, res) => {
     const storeMatch = store.projects
-      .flatMap((p) => p.versions.flatMap((v) => v.files.map((f) => ({ p, f }))))
+      .flatMap((p) => p.versions.flatMap((v) => v.files.map((f) => ({ p, v, f }))))
       .find((entry) => entry.f.id === req.params.fileId);
     if (!storeMatch || !storeMatch.f.storedName) return fail(res, 404, 'Fichier introuvable.');
-    const { p: project, f: file } = storeMatch;
+    const { p: project, v: version, f: file } = storeMatch;
     const auth = resolveAuth(req);
-    const isPublic = isPubliclyVisible(project);
-    const canReview = Boolean(auth && projectAccess(auth.user, project));
-    if (!isPublic && !canReview) return fail(res, 403, 'Ce fichier n’est pas public.');
+    const isPublishedBuild =
+      isPubliclyVisible(project) &&
+      project.publishedVersionId === version.id &&
+      version.status === 'Published';
+    const canReview = Boolean(
+      auth &&
+        (auth.user.roles.includes(SUPER_ADMIN_ROLE) ||
+          auth.user.permissions.includes('publication.review') ||
+          projectAccess(auth.user, project)),
+    );
+    if (!isPublishedBuild && !canReview) {
+      return fail(res, 403, 'Ce fichier n’est pas public ou n’appartient pas à la version publiée.');
+    }
     const storedName = file.storedName as string;
     const filePath = path.join(store.uploadsDir, project.id, path.basename(storedName));
     if (!fs.existsSync(filePath)) return fail(res, 404, 'Fichier absent du stockage.');
@@ -2109,9 +2168,10 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
         message: `Transition de publication refusée : ${fromStatus} → ${targetStatus}.`,
       } as const;
     }
-    version.status = targetStatus;
+    version.status = action === 'approve' ? 'Approved' : 'Draft';
     version.reviewedAt = now;
     version.reviewNote = reason || null;
+    version.reviewSnapshotHash = action === 'approve' ? reviewSnapshotHash(project, version) : null;
     project.status = targetStatus;
     project.pendingVersionId = null;
     project.updatedAt = now;
@@ -2154,7 +2214,7 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
   }
 
   app.post('/api/admin/publications/:projectId/approve', (req, res) => {
-    const auth = requirePermission(req, res, 'publication.review');
+    const auth = requireSuperAdmin(req, res);
     if (!auth) return undefined;
     const result = reviewDecision(
       req.params.projectId,
@@ -2168,7 +2228,7 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
   });
 
   app.post('/api/admin/publications/:projectId/reject', (req, res) => {
-    const auth = requirePermission(req, res, 'publication.review');
+    const auth = requireSuperAdmin(req, res);
     if (!auth) return undefined;
     const reason = str(req.body?.reason, 2000).trim();
     if (reason.length < 5) return fail(res, 400, 'Un motif de refus est requis.');
@@ -2178,7 +2238,7 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
   });
 
   app.post('/api/admin/publications/:projectId/request-changes', (req, res) => {
-    const auth = requirePermission(req, res, 'publication.review');
+    const auth = requireSuperAdmin(req, res);
     if (!auth) return undefined;
     const reason = str(req.body?.reason, 2000).trim();
     if (reason.length < 5) return fail(res, 400, 'Précisez les modifications attendues.');
@@ -2188,7 +2248,7 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
   });
 
   app.post('/api/admin/publications/:projectId/publish', (req, res) => {
-    const auth = requirePermission(req, res, 'publication.publish');
+    const auth = requireSuperAdmin(req, res);
     if (!auth) return undefined;
     const project = store.projects.find((p) => p.id === req.params.projectId);
     if (!project) return fail(res, 404, 'Projet introuvable.');
@@ -2197,10 +2257,39 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
     }
     const version = project.versions.find((v) => v.status === 'Approved');
     if (!version) return fail(res, 409, 'Aucune version approuvée à publier.');
+    if (!version.reviewSnapshotHash || version.reviewSnapshotHash !== reviewSnapshotHash(project, version)) {
+      return fail(res, 409, 'Le dossier a changé depuis son approbation : une nouvelle vérification est requise.', 'REVIEW_STALE');
+    }
+    const checklist = projectChecklist(project);
+    const missing = checklist.filter((item) => !item.ok);
+    if (missing.length > 0) {
+      return fail(res, 409, `Dossier incomplet : ${missing.map((item) => item.label).join(', ')}.`, 'INCOMPLETE_PROJECT');
+    }
+    if (version.files.length === 0 && !project.webLaunchUrl) {
+      return fail(res, 409, 'Aucun fichier ni URL de lancement dans la version approuvée.', 'MISSING_BUILD');
+    }
     const now = new Date().toISOString();
     const previousPublished = project.publishedVersionId;
     version.status = 'Published';
     project.publishedVersionId = version.id;
+    project.publishedSnapshot = {
+      title: project.title,
+      shortDescription: project.shortDescription,
+      description: project.description,
+      logoUrl: project.logoUrl,
+      coverImageUrl: project.coverImageUrl,
+      screenshots: [...project.screenshots],
+      trailerUrl: project.trailerUrl,
+      genre: project.genre,
+      categorySlug: project.categorySlug,
+      technologies: [...project.technologies],
+      platforms: [...project.platforms],
+      minRequirements: project.minRequirements,
+      webLaunchUrl: project.webLaunchUrl,
+      installInstructions: project.installInstructions,
+      dependencies: project.dependencies,
+      usefulLinks: [...project.usefulLinks],
+    };
     project.status = 'Published';
     project.currentVersionId = version.id;
     project.scheduledFor = null;
@@ -2243,7 +2332,7 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
   });
 
   app.post('/api/admin/publications/:projectId/suspend', (req, res) => {
-    const auth = requirePermission(req, res, 'publication.publish');
+    const auth = requireSuperAdmin(req, res);
     if (!auth) return undefined;
     const project = store.projects.find((p) => p.id === req.params.projectId);
     if (!project) return fail(res, 404, 'Projet introuvable.');
@@ -2274,7 +2363,7 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
   });
 
   app.post('/api/admin/publications/:projectId/archive', (req, res) => {
-    const auth = requirePermission(req, res, 'publication.publish');
+    const auth = requireSuperAdmin(req, res);
     if (!auth) return undefined;
     const project = store.projects.find((p) => p.id === req.params.projectId);
     if (!project) return fail(res, 404, 'Projet introuvable.');
@@ -2645,6 +2734,7 @@ function seedDemoStudios(store: PlatformStore): void {
         submittedAt: now,
         reviewedAt: now,
         reviewNote: 'Vérification de démonstration approuvée.',
+        reviewSnapshotHash: null,
         createdBy: demoUser.userName,
         createdAt: now,
       },
@@ -2652,6 +2742,7 @@ function seedDemoStudios(store: PlatformStore): void {
     currentVersionId: versionId,
     publishedVersionId: versionId,
     pendingVersionId: null,
+    publishedSnapshot: null,
     reviewHistory: [
       {
         id: 'rev-nova-1',
@@ -2699,6 +2790,7 @@ function seedDemoStudios(store: PlatformStore): void {
       submittedAt: null,
       reviewedAt: null,
       reviewNote: null,
+      reviewSnapshotHash: null,
       createdBy: player.userName,
       createdAt: now,
     };
@@ -2727,6 +2819,7 @@ function seedDemoStudios(store: PlatformStore): void {
       currentVersionId: draftVersion.id,
       publishedVersionId: null,
       pendingVersionId: null,
+      publishedSnapshot: null,
       reviewHistory: [],
       createdBy: player.userName,
       createdAt: now,

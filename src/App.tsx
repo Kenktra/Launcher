@@ -122,7 +122,7 @@ export function AppRoutes() {
         <Route
           path="admin"
           element={
-            <ProtectedRoute allowedRoles={['Moderator', 'Administrator', 'SuperAdmin']}>
+            <ProtectedRoute allowedRoles={['Moderator', 'Administrator', 'SuperAdmin', 'Publication Manager']}>
               <AdminPage />
             </ProtectedRoute>
           }

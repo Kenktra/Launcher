@@ -75,6 +75,7 @@ export function LandingPage() {
   }, []);
 
   const featured = landing?.featuredGames?.slice(0, 3) ?? [];
+  const isMobileDevice = device.label === 'Mobile';
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-canvas text-ink-primary">
@@ -460,8 +461,9 @@ export function LandingPage() {
                     Entrez dans le launcher
                   </h2>
                   <p className="max-w-lg text-sm leading-relaxed text-ink-secondary">
-                    Le launcher s’ouvre dans votre navigateur. Le client de bureau Tauri est généré depuis
-                    le dépôt pour Windows, Linux et macOS.
+                    Le launcher s’ouvre directement dans votre navigateur : aucune installation n’est
+                    requise. Un client de bureau est prévu, mais aucun installateur signé n’est distribué
+                    dans ce dépôt à ce jour.
                   </p>
                   <div className="flex flex-wrap items-center gap-3 pt-1">
                     <Link
@@ -469,14 +471,14 @@ export function LandingPage() {
                       className="inline-flex items-center gap-2 rounded-full bg-white px-5 py-3 text-sm font-semibold text-black transition-transform hover:-translate-y-0.5"
                     >
                       <Play className="h-4 w-4" strokeWidth={2.2} />
-                      Ouvrir le launcher
+                      {isMobileDevice ? 'Ouvrir dans le navigateur' : 'Ouvrir le launcher'}
                     </Link>
                     <a
                       href="/docs/INSTALLATION.md"
                       className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/[0.06] px-5 py-3 text-sm font-medium text-ink-primary transition-colors hover:bg-white/[0.12]"
                     >
                       <Download className="h-4 w-4 text-ink-secondary" strokeWidth={1.9} />
-                      Voir l’installation
+                      Guide d’installation &amp; d’exploitation
                     </a>
                   </div>
                 </div>
