@@ -1072,7 +1072,8 @@ export class PlatformStore {
     if (user) {
       for (const role of user.roles) {
         const roleTheme = findPublished(appearance.roleThemes[role]);
-        if (roleTheme) return roleTheme;
+        // Un thème privé/groupe ne doit jamais fuiter via une affectation de rôle.
+        if (roleTheme && this.isThemeAvailable(roleTheme, user)) return roleTheme;
       }
       if (appearance.allowUserThemeSelection) {
         const preference = this.data.preferences[user.id]?.themeId;

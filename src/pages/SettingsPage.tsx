@@ -36,6 +36,10 @@ export function SettingsPage() {
   const themeLocked = useThemeStore((s) => s.themeLocked);
   const themeLockReason = useThemeStore((s) => s.themeLockReason);
   const preferences = useThemeStore((s) => s.preferences);
+  const effectiveModules = useThemeStore((s) => s.effectiveModules);
+  const customizationEnabled =
+    effectiveModules.length === 0 ||
+    effectiveModules.some((module) => module.id === 'customization' && module.enabled);
   const [savingPreference, setSavingPreference] = useState(false);
   const setGlassMaterial = useThemeStore((s) => s.setGlassMaterial);
   const resetGlassMaterial = useThemeStore((s) => s.resetGlassMaterial);
@@ -193,6 +197,7 @@ export function SettingsPage() {
       </div>
 
       {/* Section 1: 8-Theme Premium Liquid Glass Selector */}
+      {customizationEnabled && (
       <section className="glass-tier-3 space-y-6 rounded-2xl border border-border-subtle p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -293,6 +298,7 @@ export function SettingsPage() {
           })}
         </div>
       </section>
+      )}
 
       <section className="glass-tier-3 space-y-4 rounded-2xl border border-border-subtle p-6">
         <div className="flex items-center gap-2.5">
@@ -363,7 +369,7 @@ export function SettingsPage() {
       </section>
 
       {/* Section 2: Physical Liquid Glass Optical Inspector (Inspired by Apple WWDC25 Reference 1) */}
-      {activeTheme.style !== 'neutral' && (
+      {customizationEnabled && activeTheme.style !== 'neutral' && (
       <section className="glass-tier-3 space-y-5 rounded-2xl border border-border-subtle p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">

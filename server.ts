@@ -1053,53 +1053,11 @@ export async function createApp() {
 
   app.post('/api/games', (req, res) => {
     if (!requirePermission(req, res, 'admin.catalog')) return;
-    const actor = getAuthenticatedUser(req);
-    if (!actor) return fail(res, 401, 'Authentification requise.');
-    const body = req.body || {};
-    const slug =
-      body.slug ||
-      String(body.title || 'nouveau-jeu')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-');
-    const created = {
-      id: `game-${Date.now()}`,
-      slug,
-      title: body.title || 'Nouveau Jeu',
-      shortDescription: body.shortDescription || '',
-      description: body.description || body.shortDescription || '',
-      coverImageUrl: body.coverImageUrl || '/assets/covers/nebula-vanguard.png',
-      bannerImageUrl: body.bannerImageUrl || '/assets/covers/hero-banner.png',
-      galleryImages: body.galleryImages || ['/assets/covers/hero-banner.png'],
-      developerName: 'Studio Nova [DÉMO]',
-      developerSlug: 'studio-nova',
-      primaryCategory: body.primaryCategory || 'action-arcade',
-      categories: body.categories || [body.primaryCategory || 'action-arcade'],
-      programmingLanguage: body.programmingLanguage || 'TypeScript',
-      engineOrFramework: body.engineOrFramework || 'HTML5 Canvas',
-      currentVersion: '1.0.0',
-      totalSizeBytes: 24576,
-      publishedAt: new Date().toISOString(),
-      status: 'Draft',
-      supportedPlatforms: body.supportedPlatforms || ['web', 'windows'],
-      supportedRuntimes: body.supportedRuntimes || ['html5', 'web'],
-      averageRating: 5.0,
-      reviewsCount: 0,
-      downloadsCount: 1,
-      launchesCount: 1,
-      isDemoContent: false,
-      isFavorite: false,
-    };
-    GAMES.unshift(created);
-    recordAuditLog({
-      actorUserName: actor.userName,
-      action: 'catalog.game.created',
-      entityType: 'Game',
-      entityId: created.slug,
-      summary: `Création de la fiche jeu « ${created.title} ».`,
-      previousState: null,
-      newState: { id: created.id, title: created.title, version: created.currentVersion },
-    });
-    return ok(res, buildGameDetail(created));
+    return fail(
+      res,
+      410,
+      'La création d’un jeu passe désormais par le Studio et son workflow de publication.',
+    );
   });
 
   app.put('/api/games/:id', (req, res) => {

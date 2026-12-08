@@ -125,6 +125,12 @@ export function registerControlCenterRoutes(deps: ControlCenterRouterDeps) {
     const user = getAuthenticatedUser(req);
     if (!user) return fail(res, 401, 'Authentification requise.');
     const body = bodyObject(req.body);
+    if (
+      body.themeId !== undefined &&
+      !store.isModuleEnabled('customization', user)
+    ) {
+      return fail(res, 403, 'Le module de personnalisation est désactivé.');
+    }
     const result = store.updateUserPreferences(user, {
       ...(body.themeId !== undefined ? { themeId: safeThemeId(body.themeId) } : {}),
       ...(body.compactNavigation !== undefined
