@@ -21,11 +21,10 @@ import {
 } from 'lucide-react';
 import type {
   AuditLogDto,
-  IntegrationPluginDto,
   ReportDto,
   SystemHealthOverviewDto,
 } from '@shared/contracts';
-import { adminApi, integrationsApi } from '@/api/endpoints';
+import { adminApi } from '@/api/endpoints';
 import { formatBytes, formatDateTime } from '@/config/env';
 
 /* ============================================================================
@@ -654,132 +653,6 @@ export function AdminAuditSection({ auditLogs }: { auditLogs: AuditLogDto[] }) {
 
 /* ============================================================================
    5. INTEGRATIONS SECTION
-   ============================================================================ */
-export function AdminIntegrationsSection({
-  integrations,
-  onRefresh,
-  pushToast,
-}: {
-  integrations: IntegrationPluginDto[];
-  onRefresh: () => Promise<void>;
-  pushToast: (t: {
-    type: 'success' | 'error' | 'info' | 'warning';
-    title: string;
-    message?: string;
-  }) => void;
-}) {
-  const handleToggle = async (plugin: IntegrationPluginDto) => {
-    try {
-      await integrationsApi.toggle(plugin.providerKey, !plugin.isEnabled);
-      pushToast({
-        type: 'info',
-        title: !plugin.isEnabled ? 'Plugin activé' : 'Plugin désactivé',
-        message: `${plugin.displayName} a été mis à jour.`,
-      });
-      await onRefresh();
-    } catch (err) {
-      pushToast({
-        type: 'error',
-        title: 'Erreur plugin',
-        message: err instanceof Error ? err.message : 'Erreur serveur',
-      });
-    }
-  };
-
-  const handleSync = async (plugin: IntegrationPluginDto) => {
-    try {
-      const res = await integrationsApi.sync(plugin.providerKey);
-      pushToast({
-        type: 'success',
-        title: 'Synchronisation terminée',
-        message: res?.message || res?.summary || `${plugin.displayName} synchronisé.`,
-      });
-      await onRefresh();
-    } catch (err) {
-      pushToast({
-        type: 'error',
-        title: 'Échec de synchronisation',
-        message: err instanceof Error ? err.message : 'Erreur serveur',
-      });
-    }
-  };
-
-  return (
-    <div className="space-y-4">
-      <div className="glass-tier-3 rounded-2xl border border-border-subtle p-5">
-        <h2 className="text-base font-semibold text-ink-primary">
-          Architecture Extensible d’Intégrations ({integrations.length})
-        </h2>
-        <p className="text-xs text-ink-secondary">
-          Connecteurs modulaires (`IExternalIntegrationPlugin`) pour Google Drive IA Skills,
-          stockage serveur local et télémétrie temps réel.
-        </p>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {integrations.map((p) => (
-          <div
-            key={p.providerKey}
-            className="glass-tier-3 flex flex-col justify-between rounded-2xl border border-border-subtle p-5"
-          >
-            <div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <PlugZap className="h-4 w-4 text-accent" />
-                  <h3 className="text-sm font-bold text-ink-primary">{p.displayName}</h3>
-                </div>
-                <span className="rounded-md bg-elevated px-2 py-0.5 font-mono text-[10px] text-ink-muted">
-                  {p.category}
-                </span>
-              </div>
-              <p className="mt-2 text-xs text-ink-secondary">{p.description}</p>
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {(p.capabilities ?? []).map((cap) => (
-                  <span
-                    key={cap}
-                    className="rounded border border-border-subtle bg-base px-2 py-0.5 font-mono text-[10px] text-ink-muted"
-                  >
-                    {cap}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            <div className="mt-4 flex items-center justify-between border-t border-border-subtle pt-3 text-xs">
-              <span className="font-mono text-[11px] text-ink-muted">
-                Sync : {p.lastSyncedAt ? formatDateTime(p.lastSyncedAt) : 'Jamais'}
-              </span>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => void handleSync(p)}
-                  className="inline-flex items-center gap-1 rounded-xl border border-border-subtle bg-elevated px-2.5 py-1 text-xs text-ink-secondary hover:text-ink-primary"
-                >
-                  <RefreshCw className="h-3 w-3" />
-                  Sync
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleToggle(p)}
-                  className={`rounded-xl px-3 py-1 text-xs font-semibold ${
-                    p.isEnabled
-                      ? 'bg-emerald-500/15 text-emerald-300'
-                      : 'bg-elevated text-ink-muted'
-                  }`}
-                >
-                  {p.isEnabled ? 'Activé' : 'Désactivé'}
-                </button>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/* ============================================================================
-   6. PLATFORM SETTINGS SECTION
    ============================================================================ */
 export function AdminSettingsSection({
   settingsMap,

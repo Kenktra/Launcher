@@ -16,7 +16,7 @@ flowchart TD
     Platform --> Store["platformStore.ts — source de vérité"]
     Store --> JSON[("data/platform-store.json (écriture atomique)")]
     Store --> Uploads[("data/uploads/&lt;projectId&gt;/ (builds)")]
-    Launcher --> Releases[("public/releases/ (binaires signés, hors Git)")]
+    Launcher --> Releases[("public/releases/ (binaires publiés, hors Git)")]
     PublicRoutes --> Catalogue["/api/public/games — catalogue publié uniquement"]
     Launcher --> LauncherPage["/launcher — choix web / mobile / installateur"]
 ```
@@ -39,7 +39,7 @@ flowchart TD
 | `src/__tests__` | Tests UI Vitest : navigation, recherche, publication, accès launcher, stores |
 | `tests` | Tests HTTP `node:test` : API, gardes legacy, inventaire des installateurs |
 | `apps/desktop` | Client Tauri 2 optionnel ; il charge le même frontend |
-| `public/releases` | Installateurs signés déposés lors d'une livraison (non versionnés) |
+| `public/releases` | Installateurs publiés déposés lors d'une livraison (non versionnés) |
 
 ## Parcours d'accès au launcher
 

@@ -75,9 +75,10 @@ describe('Détection d’appareil', () => {
     expect(windows.isDesktop).toBe(true);
     expect(windows.browser).toBe('Chrome');
 
-    const iphone = detectDevice(IPHONE_UA);
+    const iphone = detectDevice(IPHONE_UA, { maxTouchPoints: 5 });
     expect(iphone.os).toBe('ios');
     expect(iphone.isMobile).toBe(true);
+    expect(iphone.label).toBe('iPhone');
     expect(iphone.desktopPlatform).toBeNull();
 
     const ipadDesktopMode = detectDevice(MAC_UA, { maxTouchPoints: 5 });

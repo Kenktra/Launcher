@@ -264,50 +264,6 @@ const REVIEWS = GAMES.map((g, idx) => ({
   ],
 }));
 
-const NOTIFICATIONS = [
-  {
-    id: 'notif-1',
-    type: 'System',
-    title: 'Bienvenue sur GameLauncher — Liquid Glass Edition',
-    message: 'Les 4 jeux de démonstration jouables sont prêts dans le catalogue Web et Desktop.',
-    actionUrl: '/discover',
-    isRead: false,
-    createdAt: new Date(Date.now() - 3600_000).toISOString(),
-  },
-  {
-    id: 'notif-2',
-    type: 'Moderation',
-    title: 'Soumission en attente : Nebula Vanguard v1.3.0-rc1',
-    message: 'Studio Nova [DÉMO] a soumis la version 1.3.0-rc1 à la revue de modération.',
-    actionUrl: '/admin',
-    isRead: false,
-    createdAt: new Date(Date.now() - 2700_000).toISOString(),
-  },
-];
-
-const AUDIT_LOGS = [
-  {
-    id: 'audit-1',
-    actorUserName: 'system',
-    action: 'seed.initialized',
-    entityType: 'Platform',
-    entityId: 'gamelauncher',
-    summary: 'Initialisation complète des rôles, permissions, comptes [DÉMO] et des 4 jeux de démonstration du store local.',
-    ipAddress: '127.0.0.1',
-    createdAt: new Date(Date.now() - 7200_000).toISOString(),
-  },
-  {
-    id: 'audit-2',
-    actorUserName: 'studio_nova',
-    action: 'version.submitted',
-    entityType: 'GameVersion',
-    entityId: 'ver-nebula-rc1',
-    summary: 'Soumission de Nebula Vanguard v1.3.0-rc1 en file de modération.',
-    ipAddress: '127.0.0.1',
-    createdAt: new Date(Date.now() - 2700_000).toISOString(),
-  },
-];
-
 const REPORTS = [
   {
     id: 'rep-1',
@@ -319,42 +275,6 @@ const REPORTS = [
     status: 'Open',
     resolutionNotes: null,
     createdAt: new Date(Date.now() - 5400_000).toISOString(),
-  },
-];
-
-const INTEGRATIONS = [
-  {
-    id: 'int-drive',
-    providerKey: 'google-drive-ia',
-    displayName: 'Google Drive — Dossier IA Skills',
-    description: 'Synchronisation et lecture directe des Skills IA et ressources techniques depuis votre Google Drive.',
-    category: 'Engine',
-    isEnabled: true,
-    isConfigured: true,
-    lastSyncedAt: new Date().toISOString(),
-    capabilities: ['drive.readonly', 'ia-folder-discovery', 'skill-inspection'],
-  },
-  {
-    id: 'int-s3',
-    providerKey: 'minio-s3-storage',
-    displayName: 'Stockage local des fichiers',
-    description: 'Distribution locale des archives avec reprise de téléchargement et contrôle SHA-256.',
-    category: 'Storefront',
-    isEnabled: true,
-    isConfigured: true,
-    lastSyncedAt: new Date().toISOString(),
-    capabilities: ['http-range', 'sha256-verification', 'presigned-streams'],
-  },
-  {
-    id: 'int-signalr',
-    providerKey: 'signalr-realtime-hub',
-    displayName: 'Hub Temps Réel SignalR',
-    description: 'Diffusion instantanée des notifications de modération et des statuts de builds.',
-    category: 'Social',
-    isEnabled: true,
-    isConfigured: true,
-    lastSyncedAt: new Date().toISOString(),
-    capabilities: ['live-notifications', 'moderation-events'],
   },
 ];
 
@@ -370,10 +290,7 @@ const DEFAULT_PLATFORM_SETTINGS: Record<string, string> = {
 };
 
 function platformSettingsFile() {
-  return path.join(
-    process.env.PLATFORM_DATA_DIR ?? path.join(process.cwd(), 'backend', 'data'),
-    'platform-settings.json',
-  );
+  return path.join(platformStore.dataDir, 'platform-settings.json');
 }
 
 function loadPlatformSettings(): Record<string, string> {
@@ -583,8 +500,6 @@ export async function createApp() {
   registerPlatformRoutes({
     app,
     store: platformStore,
-    legacyAuditLogs: AUDIT_LOGS as unknown as Array<Record<string, unknown>>,
-    legacyNotifications: NOTIFICATIONS as unknown as Array<Record<string, unknown>>,
   });
 
   app.post('/api/uploads/image', (_req, res) => fail(res, 501, 'Téléversement d’images non activé dans cet environnement.'));
@@ -742,42 +657,17 @@ export async function createApp() {
     newState?: unknown;
     severity?: 'info' | 'warning' | 'critical';
   }) {
-    const entry = {
-      id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    return platformStore.audit({
       actorUserName: params.actorUserName || 'superadmin',
       action: params.action,
       entityType: params.entityType,
       entityId: params.entityId,
       summary: params.summary,
+      previousState: params.previousState,
+      newState: params.newState,
+      severity: params.severity,
       ipAddress: '127.0.0.1',
-      createdAt: new Date().toISOString(),
-      previousState:
-        params.previousState !== undefined ? JSON.stringify(params.previousState) : null,
-      newState: params.newState !== undefined ? JSON.stringify(params.newState) : null,
-      severity: params.severity || 'info',
-    };
-    AUDIT_LOGS.unshift(entry);
-    return entry;
-  }
-
-  // Enrich initial seed audit logs with state snapshots
-  if (!(AUDIT_LOGS[0] as { newState?: string })?.newState) {
-    (AUDIT_LOGS[0] as Record<string, unknown>).previousState = JSON.stringify({ initialized: false });
-    (AUDIT_LOGS[0] as Record<string, unknown>).newState = JSON.stringify({
-      initialized: true,
-      roles: 6,
-      permissions: 9,
-      demoGames: 4,
     });
-    (AUDIT_LOGS[0] as Record<string, unknown>).severity = 'info';
-  }
-  if (AUDIT_LOGS[1] && !(AUDIT_LOGS[1] as { newState?: string })?.newState) {
-    (AUDIT_LOGS[1] as Record<string, unknown>).previousState = JSON.stringify({ status: 'Draft' });
-    (AUDIT_LOGS[1] as Record<string, unknown>).newState = JSON.stringify({
-      status: 'PendingReview',
-      version: '1.3.0-rc1',
-    });
-    (AUDIT_LOGS[1] as Record<string, unknown>).severity = 'warning';
   }
 
   function hasPermissionOrAdmin(user: StoredUser | null, requiredPerm: string): boolean {
@@ -1372,67 +1262,6 @@ export async function createApp() {
   app.post('/api/installations/sync', (req, res) => ok(res, req.body));
   app.delete('/api/installations/:gameId', (_req, res) => ok(res, true));
 
-  app.get('/api/notifications', (_req, res) => ok(res, NOTIFICATIONS));
-  app.post('/api/notifications/:id/read', (req, res) => {
-    const n = NOTIFICATIONS.find((item) => item.id === req.params.id);
-    if (n) n.isRead = true;
-    return ok(res, true);
-  });
-  app.put('/api/notifications/:id/read', (req, res) => {
-    const n = NOTIFICATIONS.find((item) => item.id === req.params.id);
-    if (n) n.isRead = true;
-    return ok(res, true);
-  });
-  app.post('/api/notifications/read-all', (_req, res) => {
-    NOTIFICATIONS.forEach((n) => {
-      n.isRead = true;
-    });
-    return ok(res, true);
-  });
-  app.put('/api/notifications/read-all', (_req, res) => {
-    NOTIFICATIONS.forEach((n) => {
-      n.isRead = true;
-    });
-    return ok(res, true);
-  });
-
-  app.get('/api/integrations', (_req, res) => ok(res, INTEGRATIONS));
-  app.put('/api/integrations/:providerKey', (req, res) => {
-    const found = INTEGRATIONS.find((i) => i.providerKey === req.params.providerKey);
-    if (found) Object.assign(found, req.body);
-    return ok(res, found || INTEGRATIONS[0]);
-  });
-  app.put('/api/integrations/:providerKey/toggle', (req, res) => {
-    const actor = getAuthenticatedUser(req);
-    if (!actor) return fail(res, 401, 'Authentification requise.');
-    const found = INTEGRATIONS.find((i) => i.providerKey === req.params.providerKey);
-    if (found) {
-      const prev = found.isEnabled;
-      found.isEnabled =
-        req.body?.isEnabled !== undefined ? Boolean(req.body.isEnabled) : !found.isEnabled;
-      recordAuditLog({
-        actorUserName: actor.userName,
-        action: 'integration.toggled',
-        entityType: 'Integration',
-        entityId: found.providerKey,
-        summary: `Plugin « ${found.displayName} » ${found.isEnabled ? 'activé' : 'désactivé'}.`,
-        previousState: { isEnabled: prev },
-        newState: { isEnabled: found.isEnabled },
-      });
-    }
-    return ok(res, found || INTEGRATIONS[0]);
-  });
-  app.post('/api/integrations/:providerKey/sync', (req, res) => {
-    const found = INTEGRATIONS.find((i) => i.providerKey === req.params.providerKey);
-    if (found) found.lastSyncedAt = new Date().toISOString();
-    return ok(res, {
-      syncedItems: 4,
-      message: `Synchronisation de ${found?.displayName || 'plugin'} effectuée avec succès.`,
-      lastSyncedAt: found?.lastSyncedAt || new Date().toISOString(),
-      plugin: found || INTEGRATIONS[0],
-    });
-  });
-
   app.all('/api/installations/check-updates', (_req, res) => ok(res, []));
   app.post('/hubs/launcher/negotiate', (_req, res) =>
     res.json({
@@ -1564,32 +1393,46 @@ export async function createApp() {
     if (!actor) return;
     const target = USERS.find((u) => u.id === req.params.id || u.userName === req.params.id);
     if (!target) return fail(res, 404, 'Utilisateur introuvable.');
-    const userAudit = AUDIT_LOGS.filter(
+    const userAudit = platformStore.auditLogs
+      .filter(
+        (log) =>
+          log.actorUserName.toLowerCase() === target.userName.toLowerCase() ||
+          log.entityId.toLowerCase() === target.userName.toLowerCase() ||
+          log.entityId === target.id,
+      )
+      .slice(0, 12);
+    const now = Date.now();
+    const activeSessions = [...platformStore.sessions.values()]
+      .filter(
+        (session) =>
+          session.userId === target.id &&
+          !session.revoked &&
+          new Date(session.expiresAt).getTime() > now,
+      )
+      .map((session) => ({
+        id: session.id,
+        deviceName: session.deviceName,
+        platform: session.platform,
+        ipAddress: session.ipAddress,
+        createdAt: session.createdAt,
+        lastSeenAt: session.lastSeenAt,
+        expiresAt: session.expiresAt,
+        isCurrent: false,
+        isRevoked: false,
+      }));
+    const connections = platformStore.auditLogs.filter(
       (log) =>
-        log.actorUserName.toLowerCase() === target.userName.toLowerCase() ||
-        log.entityId.toLowerCase() === target.userName.toLowerCase() ||
-        log.entityId === target.id,
-    ).slice(0, 12);
+        log.actorUserName.toLowerCase() === target.userName.toLowerCase() &&
+        log.action.startsWith('auth.'),
+    ).length;
 
     return ok(res, {
       userId: target.id,
       userName: target.userName,
       displayName: target.displayName,
-      lastLoginAt: new Date(Date.now() - 1200_000).toISOString(),
-      totalConnectionsCount: target.roles.includes('SuperAdmin') ? 64 : 19,
-      activeSessions: [
-        {
-          id: `sess-${target.id}-web`,
-          deviceName: 'Client Web Liquid Glass (Chrome / Edge)',
-          platform: 'Web (HTML5 / Vite)',
-          ipAddress: '127.0.0.1',
-          createdAt: new Date(Date.now() - 5400_000).toISOString(),
-          lastSeenAt: new Date().toISOString(),
-          expiresAt: new Date(Date.now() + 86400_000).toISOString(),
-          isCurrent: target.id === actor.id,
-          isRevoked: false,
-        },
-      ],
+      lastLoginAt: target.lastLoginAt ?? target.createdAt,
+      totalConnectionsCount: connections || activeSessions.length,
+      activeSessions,
       recentAuditEvents: userAudit,
     });
   });

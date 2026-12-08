@@ -18,7 +18,6 @@ import {
   ClipboardCheck,
   Store,
   Lock,
-  PlugZap,
   Plus,
   RefreshCw,
   Search,
@@ -37,7 +36,6 @@ import type {
   CategoryDto,
   GameDetailDto,
   GameSummaryDto,
-  IntegrationPluginDto,
   ReportDto,
 } from '@shared/contracts';
 import {
@@ -45,7 +43,6 @@ import {
   categoriesApi,
   developersApi,
   gamesApi,
-  integrationsApi,
   rbacApi,
   type AdminStorageStatsDto,
   type PermissionDefinitionDto,
@@ -65,7 +62,6 @@ import {
 } from '@/components/admin/AdminCatalogAndFilesSections';
 import {
   AdminAuditSection,
-  AdminIntegrationsSection,
   AdminReportsSection,
   AdminSettingsSection,
   AdminSystemHealthSection,
@@ -87,7 +83,6 @@ export type AdminSectionKey =
   | 'reports'
   | 'system-health'
   | 'audit'
-  | 'integrations'
   | 'settings';
 
 interface SectionDef {
@@ -139,7 +134,6 @@ export function AdminPage() {
   const [reports, setReports] = useState<ReportDto[]>([]);
   const [storage, setStorage] = useState<AdminStorageStatsDto | null>(null);
   const [auditLogs, setAuditLogs] = useState<AuditLogDto[]>([]);
-  const [integrations, setIntegrations] = useState<IntegrationPluginDto[]>([]);
   const [settingsMap, setSettingsMap] = useState<Record<string, string>>({
     platformName: 'GameLauncher',
     maintenanceMode: 'false',
@@ -166,7 +160,6 @@ export function AdminPage() {
         repRes,
         storageRes,
         auditRes,
-        intRes,
         setRes,
         platformRes,
       ] = await Promise.all([
@@ -187,7 +180,6 @@ export function AdminPage() {
         adminApi.listReports().catch(() => []),
         isAdmin ? adminApi.getStorage().catch(() => null) : Promise.resolve(null),
         isAdmin ? adminApi.listAuditLogs().catch(() => []) : Promise.resolve([]),
-        integrationsApi.list().catch(() => []),
         isAdmin ? adminApi.getSettings().catch(() => null) : Promise.resolve(null),
         isAdmin
           ? platformApi
@@ -218,7 +210,6 @@ export function AdminPage() {
       setReports(Array.isArray(repRes) ? repRes : []);
       if (storageRes) setStorage(storageRes);
       setAuditLogs(Array.isArray(auditRes) ? auditRes : []);
-      setIntegrations(Array.isArray(intRes) ? intRes : []);
 
       if (platformRes) setPlatformSummary(platformRes);
 
@@ -335,13 +326,6 @@ export function AdminPage() {
         badge: auditLogs.length,
       },
       {
-        key: 'integrations',
-        label: 'Plugins & Intégrations',
-        group: 'Système',
-        icon: PlugZap,
-        badge: integrations.length,
-      },
-      {
         key: 'settings',
         label: 'Configuration Globale',
         group: 'Système',
@@ -363,7 +347,6 @@ export function AdminPage() {
     categories.length,
     openReportsCount,
     auditLogs.length,
-    integrations.length,
     isAdmin,
     isModerator,
     isPublicationManager,
@@ -826,14 +809,6 @@ export function AdminPage() {
           )}
 
           {activeSection === 'audit' && <AdminAuditSection auditLogs={auditLogs} />}
-
-          {activeSection === 'integrations' && (
-            <AdminIntegrationsSection
-              integrations={integrations}
-              onRefresh={loadAllAdminData}
-              pushToast={pushToast}
-            />
-          )}
 
           {activeSection === 'settings' && (
             <AdminSettingsSection

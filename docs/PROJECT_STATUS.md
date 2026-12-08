@@ -44,9 +44,9 @@ soumission, checklist bloquante, autosave) et les recherches par saisie et param
 
 - Aucun antivirus n'est installé : les fichiers sont contrôlés structurellement (taille, extension,
   magic bytes, SHA-256) et l'absence d'analyse antivirus est affichée honnêtement.
-- Aucun installateur desktop signé n'est distribué dans le dépôt : le launcher web reste disponible
+- Aucun installateur desktop publié n'est distribué dans le dépôt : le launcher web reste disponible
   et `/launcher` explique comment compiler le client.
 - Le client Tauri n'est pas compilé dans cet environnement Linux ; les paquets natifs doivent être
-  produits et signés sur les systèmes cibles.
+  produits et vérifiés sur les systèmes cibles.
 - Le catalogue de démonstration n'est exposé qu'en développement
   (`NODE_ENV !== 'production'` et `SEED_DEMO_ACCOUNTS !== 'false'`).

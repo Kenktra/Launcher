@@ -1,7 +1,27 @@
 import { create } from 'zustand';
 import type { NotificationDto } from '@shared/contracts';
-import { notificationsApi } from '@/api/endpoints';
+import { platformApi, type PlatformNotificationDto } from '@/api/platformApi';
 import type { SignalRConnectionStatus } from '@/services/signalrClient';
+
+function toNotificationDto(notification: PlatformNotificationDto): NotificationDto {
+  const type: NotificationDto['type'] =
+    notification.tone === 'warning'
+      ? 'Moderation'
+      : notification.tone === 'error'
+        ? 'Security'
+        : notification.tone === 'success'
+          ? 'Release'
+          : 'System';
+  return {
+    id: notification.id,
+    type,
+    title: notification.title,
+    message: notification.message,
+    actionUrl: notification.link,
+    isRead: notification.read,
+    createdAt: notification.createdAt,
+  };
+}
 
 interface NotificationState {
   notifications: NotificationDto[];
@@ -32,8 +52,8 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
   fetchNotifications: async () => {
     set({ isLoading: true });
     try {
-      const list = await notificationsApi.list();
-      const safe = Array.isArray(list) ? list : [];
+      const list = await platformApi.notifications();
+      const safe = (Array.isArray(list) ? list : []).map(toNotificationDto);
       set({
         notifications: safe,
         unreadCount: countUnread(safe),
@@ -62,7 +82,7 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
     const next = prev.map((n) => (n.id === id ? { ...n, isRead: true } : n));
     set({ notifications: next, unreadCount: countUnread(next) });
     try {
-      await notificationsApi.markRead(id);
+      await platformApi.markNotificationRead(id);
     } catch {
       set({ notifications: prev, unreadCount: countUnread(prev) });
     }
@@ -73,7 +93,11 @@ export const useNotificationStore = create<NotificationState>((set, get) => ({
     const next = prev.map((n) => ({ ...n, isRead: true }));
     set({ notifications: next, unreadCount: 0 });
     try {
-      await notificationsApi.markAllRead();
+      await Promise.all(
+        prev.filter((notification) => !notification.isRead).map((notification) =>
+          platformApi.markNotificationRead(notification.id),
+        ),
+      );
     } catch {
       set({ notifications: prev, unreadCount: countUnread(prev) });
     }

@@ -275,6 +275,8 @@ export const platformApi = {
     ),
 
   notifications: () => http.get<PlatformNotificationDto[]>('/api/me/notifications'),
+  markNotificationRead: (id: string) =>
+    http.post<boolean>(`/api/me/notifications/${encodeURIComponent(id)}/read`),
 
   publicationQueue: () => http.get<PublicationQueueItemDto[]>('/api/admin/publication-queue'),
   adminProjects: () => http.get<StudioProjectDto[]>('/api/admin/projects'),

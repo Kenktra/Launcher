@@ -275,18 +275,6 @@ export interface DesktopDownloadTaskDto {
 }
 
 // --- Integrations & Admin ---
-export interface IntegrationPluginDto {
-  id: string;
-  providerKey: string;
-  displayName: string;
-  description: string;
-  category: 'Storefront' | 'Social' | 'Analytics' | 'Engine';
-  isEnabled: boolean;
-  isConfigured: boolean;
-  lastSyncedAt?: string | null;
-  capabilities: string[];
-}
-
 export interface AuditLogDto {
   id: string;
   actorUserName: string;

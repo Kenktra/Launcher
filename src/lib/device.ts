@@ -55,20 +55,7 @@ export function detectDevice(
   const maxTouchPoints = options.maxTouchPoints ?? 0;
   const browser = detectBrowser(ua);
 
-  const isIPadOS = /Macintosh|Mac OS X/i.test(ua) && maxTouchPoints > 1;
-  if (isIPadOS || /iPad/i.test(ua)) {
-    return {
-      os: 'ios',
-      kind: 'tablet',
-      label: isIPadOS ? 'iPadOS' : 'iPad',
-      browser,
-      isMobile: false,
-      isTablet: true,
-      isDesktop: false,
-      desktopPlatform: null,
-    };
-  }
-
+  // Un iPhone contient aussi « like Mac OS X » : le tester avant l’iPadOS.
   if (/iPhone|iPod/i.test(ua)) {
     return {
       os: 'ios',
@@ -77,6 +64,20 @@ export function detectDevice(
       browser,
       isMobile: true,
       isTablet: false,
+      isDesktop: false,
+      desktopPlatform: null,
+    };
+  }
+
+  const isIPadOS = /Macintosh/i.test(ua) && maxTouchPoints > 1;
+  if (isIPadOS || /iPad/i.test(ua)) {
+    return {
+      os: 'ios',
+      kind: 'tablet',
+      label: isIPadOS ? 'iPadOS' : 'iPad',
+      browser,
+      isMobile: false,
+      isTablet: true,
       isDesktop: false,
       desktopPlatform: null,
     };

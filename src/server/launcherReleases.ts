@@ -75,7 +75,14 @@ function sha256FileSync(filePath: string): string {
 }
 
 function compareVersionsDesc(a: string, b: string): number {
-  return b.localeCompare(a, 'en', { numeric: true, sensitivity: 'base' });
+  const [aCore, aPre = ''] = a.split(/[-+]/, 2);
+  const [bCore, bPre = ''] = b.split(/[-+]/, 2);
+  const coreDelta = bCore.localeCompare(aCore, 'en', { numeric: true, sensitivity: 'base' });
+  if (coreDelta !== 0) return coreDelta;
+  // À version de base égale, une version stable précède ses release candidates.
+  if (aPre && !bPre) return 1;
+  if (!aPre && bPre) return -1;
+  return bPre.localeCompare(aPre, 'en', { numeric: true, sensitivity: 'base' });
 }
 
 function platformFromName(value: string): LauncherPlatform {

@@ -40,9 +40,6 @@ import type { GameDetailDto, GameSummaryDto } from '../../shared/contracts';
 export interface PlatformRouterOptions {
   app: Express;
   store?: PlatformStore;
-  /** Journal d'audit legacy (server.ts) fusionné dans /api/admin/audit-logs. */
-  legacyAuditLogs?: Array<Record<string, unknown>>;
-  legacyNotifications?: Array<Record<string, unknown>>;
 }
 
 type Authed = { user: StoredUser; sessionId: string };
@@ -421,7 +418,7 @@ function projectManageView(project: StudioProject, studio: StudioRecord | undefi
 /* -------------------------------------------------------------------------- */
 
 export function registerPlatformRoutes(options: PlatformRouterOptions) {
-  const { app, legacyAuditLogs = [], legacyNotifications = [] } = options;
+  const { app } = options;
   const store = options.store ?? platformStore;
 
   /* ----------------------------- Helpers -------------------------------- */
@@ -2815,15 +2812,6 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
       reportsOpenCount: store.reports.filter((r) => r.status === 'Open' || r.status === 'Reviewing').length,
       superAdmin: store.superAdminState,
       recentAudit: store.auditLogs.slice(0, 10),
-    });
-  });
-
-  app.get('/api/admin/notifications', (req, res) => {
-    const auth = requireAuth(req, res);
-    if (!auth) return undefined;
-    return ok(res, {
-      items: store.notifications.filter((n) => n.userId === auth.user.id).slice(0, 100),
-      legacy: legacyNotifications.length,
     });
   });
 

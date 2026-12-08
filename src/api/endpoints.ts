@@ -11,9 +11,7 @@ import type {
   GameReviewDto,
   GameSummaryDto,
   GameVersionDto,
-  IntegrationPluginDto,
   LoginRequestDto,
-  NotificationDto,
   PagedResult,
   PublicProfileDto,
   RegisterRequestDto,
@@ -411,30 +409,6 @@ export const installationsApi = {
     ),
 };
 
-export const notificationsApi = {
-  list: () => http.get<NotificationDto[]>('/api/notifications'),
-  markRead: (id: string) => http.put<boolean>(`/api/notifications/${encodeURIComponent(id)}/read`),
-  markAllRead: () => http.put<boolean>('/api/notifications/read-all'),
-};
-
-export const integrationsApi = {
-  list: () => http.get<IntegrationPluginDto[]>('/api/integrations'),
-  toggle: (providerKey: string, isEnabled?: boolean) =>
-    http.put<IntegrationPluginDto>(
-      `/api/integrations/${encodeURIComponent(providerKey)}/toggle`,
-      isEnabled !== undefined ? { isEnabled } : {},
-    ),
-  sync: (providerKey: string) =>
-    http.post<{
-      syncedItems?: number;
-      message?: string;
-      summary?: string;
-      lastSyncedAt?: string;
-      plugin?: IntegrationPluginDto;
-    }>(`/api/integrations/${encodeURIComponent(providerKey)}/sync`),
-};
-
-// 4.10 /api/admin
 export const adminApi = {
   getDashboard: () => http.get<AdminDashboardStatsDto>('/api/admin/dashboard'),
   listUsers: () => http.get<AuthUserDto[]>('/api/admin/users'),

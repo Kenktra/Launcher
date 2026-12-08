@@ -67,4 +67,4 @@ Il ne décrit pas un modèle théorique ou un prototype supprimé.
 - Pas d'antivirus, pas de MFA, pas d'envoi d'e-mail réel (les jetons de récupération sont fournis par
   le flux de développement).
 - Les sessions actives sont en mémoire ; un redémarrage les invalide.
-- Aucun installateur signé n'est livré : le parcours web reste la voie disponible.
+- Aucun installateur publié n'est livré : le parcours web reste la voie disponible.

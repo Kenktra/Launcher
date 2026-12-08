@@ -44,7 +44,6 @@ const ADMIN_SECTION_LABELS: Array<{ key: string; label: string }> = [
   { key: 'users', label: 'Utilisateurs & Sessions' },
   { key: 'rbac', label: 'Rôles & Permissions RBAC' },
   { key: 'games', label: 'Jeux & Catalogue' },
-  { key: 'moderation', label: 'File de Modération' },
   { key: 'system-health', label: 'Système, Santé & Backups' },
   { key: 'audit', label: 'Logs d’Audit & Diffs' },
   { key: 'settings', label: 'Configuration Globale' },

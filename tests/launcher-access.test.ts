@@ -80,7 +80,8 @@ test('l’inventaire launcher ne liste que les fichiers valides et fournit leur 
 test('latestVersion prend la version maximale, quel que soit l’ordre des plateformes', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'gamelauncher-versions-'));
   fs.writeFileSync(path.join(dir, 'GameLauncher-1.0.0-windows-x64.exe'), 'old-windows');
-  fs.writeFileSync(path.join(dir, 'GameLauncher-2.0.0-linux-x64.AppImage'), 'new-linux');
+  fs.writeFileSync(path.join(dir, 'GameLauncher-2.0.0-rc1-linux-x64.AppImage'), 'rc-linux');
+  fs.writeFileSync(path.join(dir, 'GameLauncher-2.0.0-linux-x64.AppImage'), 'stable-linux');
 
   try {
     const index = buildLauncherAccessIndex(dir);

@@ -4,7 +4,7 @@
 
 1. Ouvrir **`/welcome`** pour la présentation publique, ou directement **`/launcher`**.
 2. La page `/launcher` détecte l'appareil :
-   - **Ordinateur** : « Ouvrir le launcher web » immédiatement ; si un installateur signé existe pour
+   - **Ordinateur** : « Ouvrir le launcher web » immédiatement ; si un installateur publié existe pour
      Windows, macOS ou Linux, le téléchargement devient l'action principale.
    - **Mobile / tablette** : ouverture de la version web et instructions pour ajouter un raccourci à
      l'écran d'accueil.
