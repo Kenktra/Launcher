@@ -878,3 +878,229 @@ export interface LauncherAccessDto {
 
 
 
+
+// --- Centre de contrôle : modules, thèmes et préférences ---------------------
+
+export type ModuleScope = 'public' | 'private' | 'selected-users' | 'roles' | 'beta';
+export type ModuleCategory = 'Catalogue' | 'Progression' | 'Social' | 'Création' | 'Système' | 'Personnalisation';
+
+export interface ModuleHistoryEntryDto {
+  at: string;
+  actorUserName: string;
+  action: string;
+  summary: string;
+}
+
+export interface ControlModuleDto {
+  id: string;
+  name: string;
+  description: string;
+  version: string;
+  category: ModuleCategory;
+  route: string | null;
+  icon: string;
+  implemented: boolean;
+  enabled: boolean;
+  scope: ModuleScope;
+  hidden: boolean;
+  roles: string[];
+  userIds: string[];
+  permissions: string[];
+  dependencies: string[];
+  config: Record<string, string | number | boolean>;
+  history: ModuleHistoryEntryDto[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EffectiveModuleDto {
+  id: string;
+  name: string;
+  version: string;
+  route: string | null;
+  enabled: boolean;
+  visible: boolean;
+  reason: 'enabled' | 'disabled' | 'not-implemented' | 'scope' | 'permission' | 'dependency' | 'hidden';
+}
+
+export interface ThemeTokensDto {
+  canvas: string;
+  base: string;
+  surface: string;
+  elevated: string;
+  hover: string;
+  textPrimary: string;
+  textSecondary: string;
+  textMuted: string;
+  accentPrimary: string;
+  accentHover: string;
+  accentSoft: string;
+  accentSecondary: string;
+  accentContrast: string;
+  borderSubtle: string;
+  borderStrong: string;
+  rimTop: string;
+  rimSide: string;
+  rimBottom: string;
+  specularGlow: string;
+  causticHighlight: string;
+  ambientShadow: string;
+  elevatedShadow: string;
+  waveDeepStart: string;
+  waveDeepMid: string;
+  waveDeepEnd: string;
+  waveMidStart: string;
+  waveMidCenter: string;
+  waveMidEnd: string;
+  waveCrestPrimary: string;
+  waveCrestSecondary: string;
+  orbPrimary: string;
+  orbSecondary: string;
+  orbTertiary: string;
+  chartPrimary: string;
+  chartSecondary: string;
+  chartTertiary: string;
+  fontSans: string;
+  fontMono: string;
+  radiusCard: number;
+  radiusControl: number;
+  spacingUnit: number;
+  shadowSoft: string;
+  shadowStrong: string;
+  transitionMs: number;
+}
+
+export type ThemeStyle = 'neutral' | 'glass';
+export type ThemeStatus = 'draft' | 'published' | 'archived';
+export type ThemeAvailability = 'private' | 'admins' | 'group' | 'public';
+
+export interface AppearanceThemeDto {
+  id: string;
+  name: string;
+  description: string;
+  style: ThemeStyle;
+  status: ThemeStatus;
+  availability: ThemeAvailability;
+  roles: string[];
+  userIds: string[];
+  recommended: boolean;
+  version: number;
+  tokens: ThemeTokensDto;
+  createdBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AppearanceSettingsDto {
+  defaultThemeId: string;
+  mandatoryThemeId: string | null;
+  roleThemes: Record<string, string>;
+  allowUserThemeSelection: boolean;
+  allowUserLayoutCustomization: boolean;
+  updatedAt: string;
+  updatedBy: string;
+}
+
+export interface UserPreferencesDto {
+  themeId: string | null;
+  compactNavigation: boolean;
+  reducedMotion: boolean;
+  updatedAt: string;
+}
+
+export interface AppearancePayloadDto {
+  activeTheme: AppearanceThemeDto;
+  availableThemes: AppearanceThemeDto[];
+  modules: EffectiveModuleDto[];
+  preferences: UserPreferencesDto | null;
+  themeLocked: boolean;
+  themeLockReason: string | null;
+  appearance: AppearanceSettingsDto;
+  site: {
+    platformName: string;
+    announcementBanner: string;
+    maintenanceMode: boolean;
+    allowPublicRegistration: boolean;
+  };
+}
+
+export interface UpdateModulePayloadDto {
+  enabled?: boolean;
+  scope?: ModuleScope;
+  hidden?: boolean;
+  roles?: string[];
+  userIds?: string[];
+  permissions?: string[];
+  config?: Record<string, string | number | boolean>;
+}
+
+export interface CreateModulePayloadDto {
+  id: string;
+  name: string;
+  description: string;
+  version?: string;
+  category?: ModuleCategory;
+  route?: string | null;
+  dependencies?: string[];
+  permissions?: string[];
+}
+
+export interface CreateThemePayloadDto {
+  name: string;
+  description?: string;
+  style: ThemeStyle;
+  availability?: ThemeAvailability;
+  roles?: string[];
+  userIds?: string[];
+  recommended?: boolean;
+  tokens: ThemeTokensDto;
+}
+
+export interface UpdateThemePayloadDto extends Partial<CreateThemePayloadDto> {
+  status?: ThemeStatus;
+}
+
+export interface AdminUserLibraryItemDto {
+  gameId: string;
+  slug: string;
+  title: string;
+  coverImageUrl: string | null;
+  inLibrary: boolean;
+  installed: boolean;
+  installedVersion: string | null;
+  playtimeMinutes: number;
+  lastPlayedAt: string | null;
+  isFavorite: boolean;
+  collectionIds: string[];
+  manuallyAdded?: boolean;
+  addedAt?: string | null;
+  addedBy?: string | null;
+}
+
+export interface AdminUserInspectorDto {
+  user: AuthUserDto;
+  lastLoginAt: string | null;
+  activeSessions: UserSessionDto[];
+  recentAuditEvents: AuditLogDto[];
+  studios: Array<{ id: string; name: string; role: string; status: string }>;
+  projects: Array<{ id: string; title: string; slug: string; status: string; updatedAt: string }>;
+  reports: Array<{ id: string; targetType: string; targetId: string; status: string; reason: string; createdAt: string }>;
+  library: AdminUserLibraryItemDto[];
+  collections: Array<{ id: string; name: string; gameIds: string[] }>;
+  stats: {
+    totalPlaytimeMinutes: number;
+    gamesInLibrary: number;
+    installedGames: number;
+    favorites: number;
+    collections: number;
+    level: number;
+    xp: number;
+    badges: number;
+  };
+  effectiveAccess: {
+    roles: string[];
+    permissions: string[];
+    themeId: string;
+    modules: EffectiveModuleDto[];
+  };
+}

@@ -17,6 +17,23 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import type {
+  AppearanceSettingsDto,
+  AppearanceThemeDto,
+  ControlModuleDto,
+  CreateModulePayloadDto,
+  EffectiveModuleDto,
+  ModuleScope,
+  UpdateModulePayloadDto,
+  UserPreferencesDto,
+} from '../../shared/contracts/index';
+import {
+  BUILTIN_THEMES,
+  DEFAULT_APPEARANCE,
+  DEFAULT_PREFERENCES,
+  createDefaultModules,
+  sanitizeThemeTokens,
+} from './controlPlaneDefaults';
 
 /* -------------------------------------------------------------------------- */
 /* Types                                                                       */
@@ -297,6 +314,17 @@ interface PlatformDataFile {
   notifications: PlatformNotification[];
   auditLogs: AuditEntry[];
   reports: StudioReport[];
+  modules: ControlModuleDto[];
+  themes: AppearanceThemeDto[];
+  appearance: AppearanceSettingsDto;
+  preferences: Record<string, UserPreferencesDto>;
+  libraryOverrides: Record<
+    string,
+    {
+      added: Array<{ gameId: string; version: string | null; addedAt: string; addedBy: string }>;
+      hidden: string[];
+    }
+  >;
   superAdmin: {
     userName: string;
     initialized: boolean;
@@ -604,9 +632,47 @@ export class PlatformStore {
     this.data = this.load();
     this.seedIfNeeded();
     this.ensureReservedSuperAdmin();
+    this.ensureControlPlane();
     this.normalizeSystemRolePermissions();
     this.backfillPublishedSnapshots();
     this.persist();
+  }
+
+  /** Initialise ou répare le plan de contrôle (modules, thèmes, préférences). */
+  private ensureControlPlane(): void {
+    if (!Array.isArray(this.data.modules) || this.data.modules.length === 0) {
+      this.data.modules = createDefaultModules();
+    } else {
+      for (const seeded of createDefaultModules()) {
+        if (!this.data.modules.some((module) => module.id === seeded.id)) {
+          this.data.modules.push(seeded);
+        }
+      }
+    }
+
+    if (!Array.isArray(this.data.themes)) this.data.themes = [];
+    for (const builtin of BUILTIN_THEMES) {
+      if (!this.data.themes.some((theme) => theme.id === builtin.id)) {
+        this.data.themes.push(structuredClone(builtin));
+      }
+    }
+    this.data.themes = this.data.themes.map((theme) => ({
+      ...theme,
+      tokens: sanitizeThemeTokens(theme.tokens),
+    }));
+
+    if (!this.data.appearance || typeof this.data.appearance !== 'object') {
+      this.data.appearance = structuredClone(DEFAULT_APPEARANCE);
+    }
+    const defaultTheme = this.data.themes.find(
+      (theme) => theme.id === this.data.appearance.defaultThemeId && theme.status !== 'archived',
+    );
+    if (!defaultTheme) {
+      this.data.appearance.defaultThemeId = 'neutral-gray';
+    }
+    if (!this.data.preferences || typeof this.data.preferences !== 'object') {
+      this.data.preferences = {};
+    }
   }
 
   /* ----------------------------- Persistence ----------------------------- */
@@ -627,6 +693,20 @@ export class PlatformStore {
           notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
           auditLogs: Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [],
           reports: Array.isArray(parsed.reports) ? parsed.reports : [],
+          modules: Array.isArray(parsed.modules) ? parsed.modules : createDefaultModules(),
+          themes: Array.isArray(parsed.themes) ? parsed.themes : structuredClone(BUILTIN_THEMES),
+          appearance:
+            parsed.appearance && typeof parsed.appearance === 'object'
+              ? { ...structuredClone(DEFAULT_APPEARANCE), ...parsed.appearance }
+              : structuredClone(DEFAULT_APPEARANCE),
+          preferences:
+            parsed.preferences && typeof parsed.preferences === 'object'
+              ? parsed.preferences
+              : {},
+          libraryOverrides:
+            parsed.libraryOverrides && typeof parsed.libraryOverrides === 'object'
+              ? parsed.libraryOverrides
+              : {},
         };
       }
     } catch {
@@ -642,6 +722,11 @@ export class PlatformStore {
       notifications: [],
       auditLogs: [],
       reports: [],
+      modules: createDefaultModules(),
+      themes: structuredClone(BUILTIN_THEMES),
+      appearance: structuredClone(DEFAULT_APPEARANCE),
+      preferences: {},
+      libraryOverrides: {},
       superAdmin: {
         userName: RESERVED_SUPER_ADMIN_USERNAME,
         initialized: false,
@@ -903,6 +988,560 @@ export class PlatformStore {
     return this.data.reports;
   }
 
+  get modules(): ControlModuleDto[] {
+    return this.data.modules;
+  }
+
+  get themes(): AppearanceThemeDto[] {
+    return this.data.themes;
+  }
+
+  get appearance(): AppearanceSettingsDto {
+    return this.data.appearance;
+  }
+
+  getThemeById(id: string): AppearanceThemeDto | undefined {
+    return this.data.themes.find((theme) => theme.id === id);
+  }
+
+  getModuleById(id: string): ControlModuleDto | undefined {
+    return this.data.modules.find((module) => module.id === id);
+  }
+
+  getUserPreferences(userId: string): UserPreferencesDto {
+    const stored = this.data.preferences[userId];
+    return stored
+      ? { ...structuredClone(DEFAULT_PREFERENCES), ...stored }
+      : { ...structuredClone(DEFAULT_PREFERENCES) };
+  }
+
+  /** Vérifie qu’un thème est sélectionnable par cet utilisateur (hors brouillons admin). */
+  isThemeAvailable(theme: AppearanceThemeDto, user: StoredUser | null): boolean {
+    if (theme.status !== 'published') return false;
+    if (!user) return theme.availability === 'public';
+    if (user.roles.includes(SUPER_ADMIN_ROLE)) return true;
+    switch (theme.availability) {
+      case 'public':
+        return true;
+      case 'admins':
+        return user.roles.includes('Administrator');
+      case 'group':
+        return (
+          theme.userIds.includes(user.id) ||
+          theme.roles.some((role) => user.roles.includes(role))
+        );
+      case 'private':
+      default:
+        return false;
+    }
+  }
+
+  /** Thèmes visibles dans le sélecteur de l’utilisateur (ou du visiteur). */
+  listAvailableThemes(user: StoredUser | null): AppearanceThemeDto[] {
+    return this.data.themes.filter(
+      (theme) => theme.status === 'published' && this.isThemeAvailable(theme, user),
+    );
+  }
+
+  /**
+   * Résolution de l’apparence :
+   * thème imposé > thème de rôle > préférence personnelle > thème global.
+   * Les paramètres de sécurité et le thème imposé restent prioritaires.
+   */
+  resolveThemeForUser(user: StoredUser | null): AppearanceThemeDto {
+    const appearance = this.data.appearance;
+    const findPublished = (id: string | null | undefined) => {
+      if (!id) return null;
+      const theme = this.getThemeById(id);
+      return theme && theme.status === 'published' ? theme : null;
+    };
+
+    const mandatory = findPublished(appearance.mandatoryThemeId);
+    if (mandatory) return mandatory;
+
+    if (user) {
+      for (const role of user.roles) {
+        const roleTheme = findPublished(appearance.roleThemes[role]);
+        if (roleTheme) return roleTheme;
+      }
+      if (appearance.allowUserThemeSelection) {
+        const preference = this.data.preferences[user.id]?.themeId;
+        const preferred = findPublished(preference);
+        if (preferred && this.isThemeAvailable(preferred, user)) return preferred;
+      }
+    }
+
+    const fallback = findPublished(appearance.defaultThemeId);
+    if (fallback && this.isThemeAvailable(fallback, user)) return fallback;
+    return (
+      this.data.themes.find((theme) => theme.id === 'neutral-gray') ??
+      structuredClone(BUILTIN_THEMES[0])
+    );
+  }
+
+  /** Met à jour les préférences personnelles sans jamais contourner un thème imposé. */
+  updateUserPreferences(
+    user: StoredUser,
+    payload: Partial<UserPreferencesDto>,
+  ): { ok: true; preferences: UserPreferencesDto } | { ok: false; code: string; error: string } {
+    const appearance = this.data.appearance;
+    const current = this.getUserPreferences(user.id);
+    const roleLocked = user.roles.some((role) => Boolean(appearance.roleThemes[role]));
+    if (payload.themeId !== undefined) {
+      if (!appearance.allowUserThemeSelection) {
+        return {
+          ok: false,
+          code: 'THEME_SELECTION_DISABLED',
+          error: 'La sélection de thème est désactivée par le Super Admin.',
+        };
+      }
+      if (appearance.mandatoryThemeId || roleLocked) {
+        return {
+          ok: false,
+          code: 'THEME_LOCKED',
+          error: 'Un thème obligatoire est imposé à votre compte.',
+        };
+      }
+      if (payload.themeId !== null) {
+        const theme = this.getThemeById(payload.themeId);
+        if (!theme || !this.isThemeAvailable(theme, user)) {
+          return { ok: false, code: 'THEME_NOT_AVAILABLE', error: 'Ce thème n’est pas disponible.' };
+        }
+      }
+    }
+    const next: UserPreferencesDto = {
+      ...current,
+      ...(payload.themeId !== undefined ? { themeId: payload.themeId } : {}),
+      ...(payload.compactNavigation !== undefined
+        ? { compactNavigation: Boolean(payload.compactNavigation) }
+        : {}),
+      ...(payload.reducedMotion !== undefined
+        ? { reducedMotion: Boolean(payload.reducedMotion) }
+        : {}),
+      updatedAt: new Date().toISOString(),
+    };
+    this.data.preferences[user.id] = next;
+    this.save();
+    return { ok: true, preferences: next };
+  }
+
+  /** Calcule l’état effectif d’un module pour un utilisateur (ou un visiteur). */
+  getEffectiveModule(moduleId: string, user: StoredUser | null): EffectiveModuleDto | null {
+    const seen = new Set<string>();
+    const evaluate = (id: string): EffectiveModuleDto | null => {
+      const module = this.getModuleById(id);
+      if (!module) return null;
+      const base: EffectiveModuleDto = {
+        id: module.id,
+        name: module.name,
+        version: module.version,
+        route: module.route,
+        enabled: false,
+        visible: false,
+        reason: 'disabled',
+      };
+      if (!module.implemented) return { ...base, reason: 'not-implemented' };
+      if (!module.enabled) return { ...base, reason: 'disabled' };
+      if (seen.has(id)) return { ...base, reason: 'dependency' };
+      seen.add(id);
+      for (const dependency of module.dependencies) {
+        const parent = evaluate(dependency);
+        if (!parent?.enabled) return { ...base, reason: 'dependency' };
+      }
+      if (!user) {
+        if (module.scope !== 'public') return { ...base, reason: 'scope' };
+        if (module.permissions.length > 0) return { ...base, reason: 'permission' };
+        return { ...base, enabled: true, visible: !module.hidden, reason: module.hidden ? 'hidden' : 'enabled' };
+      }
+      const isSuper = user.roles.includes(SUPER_ADMIN_ROLE);
+      if (!isSuper) {
+        const permissionOk = module.permissions.every((permission) =>
+          user.permissions.includes(permission),
+        );
+        if (!permissionOk) return { ...base, reason: 'permission' };
+        const scopeOk =
+          module.scope === 'public' ||
+          (module.scope === 'private' && false) ||
+          ((module.scope === 'selected-users' || module.scope === 'beta') &&
+            (module.userIds.includes(user.id) ||
+              module.roles.some((role) => user.roles.includes(role)))) ||
+          (module.scope === 'roles' && module.roles.some((role) => user.roles.includes(role)));
+        if (!scopeOk) return { ...base, reason: 'scope' };
+      }
+      const visible = !module.hidden || isSuper;
+      return {
+        ...base,
+        enabled: true,
+        visible,
+        reason: visible ? 'enabled' : 'hidden',
+      };
+    };
+    return evaluate(moduleId);
+  }
+
+  getEffectiveModules(user: StoredUser | null): EffectiveModuleDto[] {
+    return this.data.modules
+      .map((module) => this.getEffectiveModule(module.id, user))
+      .filter((module): module is EffectiveModuleDto => Boolean(module));
+  }
+
+  /** Vérification backend : un module désactivé ou hors portée est refusé. */
+  isModuleEnabled(moduleId: string, user: StoredUser | null): boolean {
+    return Boolean(this.getEffectiveModule(moduleId, user)?.enabled);
+  }
+
+  updateModule(
+    id: string,
+    payload: UpdateModulePayloadDto,
+    actorUserName: string,
+  ): { ok: true; module: ControlModuleDto } | { ok: false; error: string } {
+    const module = this.getModuleById(id);
+    if (!module) return { ok: false, error: 'Module introuvable.' };
+    if (payload.enabled === true && !module.implemented) {
+      return { ok: false, error: 'Ce module doit d’abord être implémenté et validé.' };
+    }
+    const previous = { ...module, history: [...module.history] };
+    if (payload.enabled !== undefined) module.enabled = Boolean(payload.enabled);
+    if (payload.scope !== undefined) module.scope = payload.scope as ModuleScope;
+    if (payload.hidden !== undefined) module.hidden = Boolean(payload.hidden);
+    if (payload.roles !== undefined) module.roles = payload.roles.slice(0, 80);
+    if (payload.userIds !== undefined) module.userIds = payload.userIds.slice(0, 500);
+    if (payload.permissions !== undefined) module.permissions = payload.permissions.slice(0, 80);
+    if (payload.config !== undefined) {
+      module.config = Object.fromEntries(
+        Object.entries(payload.config)
+          .filter(([key]) => /^[a-zA-Z0-9_.-]{1,60}$/.test(key))
+          .slice(0, 60),
+      );
+    }
+    module.updatedAt = new Date().toISOString();
+    module.history.unshift({
+      at: module.updatedAt,
+      actorUserName,
+      action: payload.enabled === false ? 'module.disabled' : 'module.updated',
+      summary: `Configuration du module « ${module.name} » mise à jour.`,
+    });
+    module.history = module.history.slice(0, 50);
+    this.audit({
+      actorUserName,
+      action: payload.enabled === false ? 'module.disabled' : 'module.updated',
+      entityType: 'Module',
+      entityId: module.id,
+      summary: `Module « ${module.name} » : portée ${module.scope}, ${module.enabled ? 'actif' : 'inactif'}.`,
+      previousState: previous,
+      newState: module,
+    });
+    this.save();
+    return { ok: true, module };
+  }
+
+  createModule(
+    payload: CreateModulePayloadDto,
+    actorUserName: string,
+  ): { ok: true; module: ControlModuleDto } | { ok: false; error: string } {
+    const id = String(payload.id || '').trim().toLowerCase();
+    if (!/^[a-z0-9][a-z0-9-]{1,48}$/.test(id)) {
+      return { ok: false, error: 'Identifiant de module invalide (minuscules, chiffres et tirets).' };
+    }
+    if (this.getModuleById(id)) return { ok: false, error: 'Ce module existe déjà.' };
+    const timestamp = new Date().toISOString();
+    const module: ControlModuleDto = {
+      id,
+      name: String(payload.name || id).slice(0, 100),
+      description: String(payload.description || '').slice(0, 500),
+      version: String(payload.version || '0.1.0').slice(0, 24),
+      category: payload.category ?? 'Système',
+      route: payload.route ? String(payload.route).slice(0, 120) : null,
+      icon: 'Boxes',
+      implemented: false,
+      enabled: false,
+      scope: 'private',
+      hidden: true,
+      roles: [],
+      userIds: [],
+      permissions: Array.isArray(payload.permissions) ? payload.permissions.slice(0, 40) : [],
+      dependencies: Array.isArray(payload.dependencies) ? payload.dependencies.slice(0, 40) : [],
+      config: {},
+      history: [
+        {
+          at: timestamp,
+          actorUserName,
+          action: 'module.registered',
+          summary: 'Définition enregistrée. Implémentation et validation requises avant activation.',
+        },
+      ],
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    };
+    this.data.modules.push(module);
+    this.audit({
+      actorUserName,
+      action: 'module.registered',
+      entityType: 'Module',
+      entityId: module.id,
+      summary: `Nouveau module « ${module.name} » enregistré (non implémenté, désactivé).`,
+      newState: module,
+    });
+    this.save();
+    return { ok: true, module };
+  }
+
+  createTheme(
+    payload: {
+      name: string;
+      description?: string;
+      style: AppearanceThemeDto['style'];
+      availability?: AppearanceThemeDto['availability'];
+      roles?: string[];
+      userIds?: string[];
+      recommended?: boolean;
+      tokens: AppearanceThemeDto['tokens'];
+    },
+    actorUserName: string,
+  ): { ok: true; theme: AppearanceThemeDto } | { ok: false; error: string } {
+    const name = String(payload.name || '').trim().slice(0, 80);
+    if (name.length < 2) return { ok: false, error: 'Le nom du thème est requis.' };
+    const baseId = slugify(name) || 'theme';
+    let id = baseId;
+    let index = 2;
+    while (this.getThemeById(id) || BUILTIN_THEMES.some((theme) => theme.id === id)) {
+      id = `${baseId}-${index++}`;
+    }
+    const timestamp = new Date().toISOString();
+    const theme: AppearanceThemeDto = {
+      id,
+      name,
+      description: String(payload.description || '').slice(0, 500),
+      style: payload.style === 'glass' ? 'glass' : 'neutral',
+      status: 'draft',
+      availability: payload.availability ?? 'private',
+      roles: Array.isArray(payload.roles) ? payload.roles.slice(0, 40) : [],
+      userIds: Array.isArray(payload.userIds) ? payload.userIds.slice(0, 200) : [],
+      recommended: Boolean(payload.recommended),
+      version: 1,
+      tokens: sanitizeThemeTokens(payload.tokens),
+      createdBy: actorUserName,
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    };
+    this.data.themes.push(theme);
+    this.audit({
+      actorUserName,
+      action: 'theme.created',
+      entityType: 'Theme',
+      entityId: theme.id,
+      summary: `Création du thème « ${theme.name} » (${theme.style}).`,
+      newState: theme,
+    });
+    this.save();
+    return { ok: true, theme };
+  }
+
+  updateTheme(
+    id: string,
+    payload: {
+      name?: string;
+      description?: string;
+      style?: AppearanceThemeDto['style'];
+      status?: AppearanceThemeDto['status'];
+      availability?: AppearanceThemeDto['availability'];
+      roles?: string[];
+      userIds?: string[];
+      recommended?: boolean;
+      tokens?: Partial<AppearanceThemeDto['tokens']>;
+    },
+    actorUserName: string,
+  ): { ok: true; theme: AppearanceThemeDto } | { ok: false; error: string } {
+    const theme = this.getThemeById(id);
+    if (!theme) return { ok: false, error: 'Thème introuvable.' };
+    const previous = JSON.parse(JSON.stringify(theme)) as AppearanceThemeDto;
+    if (theme.createdBy === 'system' && theme.id === 'neutral-gray' && payload.status === 'archived') {
+      return { ok: false, error: 'Le thème neutre par défaut ne peut pas être archivé.' };
+    }
+    if (theme.id === 'liquid-glass' && payload.status === 'archived') {
+      return { ok: false, error: 'Le thème Liquid Glass est conservé comme thème système.' };
+    }
+    if (payload.name !== undefined) theme.name = String(payload.name).trim().slice(0, 80) || theme.name;
+    if (payload.description !== undefined) theme.description = String(payload.description).slice(0, 500);
+    if (payload.style !== undefined) theme.style = payload.style === 'glass' ? 'glass' : 'neutral';
+    if (payload.availability !== undefined) theme.availability = payload.availability;
+    if (payload.roles !== undefined) theme.roles = payload.roles.slice(0, 40);
+    if (payload.userIds !== undefined) theme.userIds = payload.userIds.slice(0, 200);
+    if (payload.recommended !== undefined) theme.recommended = Boolean(payload.recommended);
+    if (payload.tokens !== undefined) theme.tokens = sanitizeThemeTokens(payload.tokens, theme.tokens);
+    if (payload.status !== undefined) theme.status = payload.status;
+    theme.version += 1;
+    theme.updatedAt = new Date().toISOString();
+    this.audit({
+      actorUserName,
+      action: 'theme.updated',
+      entityType: 'Theme',
+      entityId: theme.id,
+      summary: `Mise à jour du thème « ${theme.name} » (v${theme.version}).`,
+      previousState: previous,
+      newState: theme,
+    });
+    this.save();
+    return { ok: true, theme };
+  }
+
+  duplicateTheme(
+    id: string,
+    actorUserName: string,
+  ): { ok: true; theme: AppearanceThemeDto } | { ok: false; error: string } {
+    const source = this.getThemeById(id);
+    if (!source) return { ok: false, error: 'Thème introuvable.' };
+    return this.createTheme(
+      {
+        name: `${source.name} — copie`,
+        description: source.description,
+        style: source.style,
+        availability: 'private',
+        recommended: false,
+        tokens: source.tokens,
+      },
+      actorUserName,
+    );
+  }
+
+  setDefaultTheme(
+    id: string,
+    actorUserName: string,
+  ): { ok: true; theme: AppearanceThemeDto } | { ok: false; error: string } {
+    const theme = this.getThemeById(id);
+    if (!theme) return { ok: false, error: 'Thème introuvable.' };
+    if (theme.status !== 'published') {
+      return { ok: false, error: 'Publiez le thème avant de le définir par défaut.' };
+    }
+    const previous = { ...this.data.appearance };
+    this.data.appearance.defaultThemeId = theme.id;
+    this.data.appearance.updatedAt = new Date().toISOString();
+    this.data.appearance.updatedBy = actorUserName;
+    this.audit({
+      actorUserName,
+      action: 'appearance.default-theme.updated',
+      entityType: 'Appearance',
+      entityId: 'global',
+      summary: `Thème global par défaut : « ${theme.name} ».`,
+      previousState: previous,
+      newState: this.data.appearance,
+    });
+    this.save();
+    return { ok: true, theme };
+  }
+
+  updateAppearance(
+    payload: Partial<AppearanceSettingsDto>,
+    actorUserName: string,
+  ): { ok: true; appearance: AppearanceSettingsDto } | { ok: false; error: string } {
+    const previous = { ...this.data.appearance };
+    const next = { ...this.data.appearance };
+    const validTheme = (id: string | null | undefined) => {
+      if (id === null || id === undefined) return true;
+      return Boolean(this.getThemeById(id));
+    };
+    if (payload.defaultThemeId !== undefined) {
+      if (!validTheme(payload.defaultThemeId)) return { ok: false, error: 'Thème par défaut introuvable.' };
+      const defaultTheme = payload.defaultThemeId
+        ? this.getThemeById(payload.defaultThemeId)
+        : null;
+      if (defaultTheme && defaultTheme.status !== 'published') {
+        return { ok: false, error: 'Le thème par défaut doit être publié.' };
+      }
+      next.defaultThemeId = payload.defaultThemeId;
+    }
+    if (payload.mandatoryThemeId !== undefined) {
+      if (!validTheme(payload.mandatoryThemeId)) return { ok: false, error: 'Thème obligatoire introuvable.' };
+      if (payload.mandatoryThemeId) {
+        const theme = this.getThemeById(payload.mandatoryThemeId);
+        if (!theme || theme.status !== 'published') {
+          return { ok: false, error: 'Le thème obligatoire doit être publié.' };
+        }
+      }
+      next.mandatoryThemeId = payload.mandatoryThemeId;
+    }
+    if (payload.roleThemes !== undefined) {
+      const entries = Object.entries(payload.roleThemes).filter(([, themeId]) => {
+        const theme = this.getThemeById(themeId);
+        return Boolean(theme && theme.status === 'published');
+      });
+      next.roleThemes = Object.fromEntries(entries);
+    }
+    if (payload.allowUserThemeSelection !== undefined) {
+      next.allowUserThemeSelection = Boolean(payload.allowUserThemeSelection);
+    }
+    if (payload.allowUserLayoutCustomization !== undefined) {
+      next.allowUserLayoutCustomization = Boolean(payload.allowUserLayoutCustomization);
+    }
+    next.updatedAt = new Date().toISOString();
+    next.updatedBy = actorUserName;
+    this.data.appearance = next;
+    this.audit({
+      actorUserName,
+      action: 'appearance.updated',
+      entityType: 'Appearance',
+      entityId: 'global',
+      summary: 'Paramètres globaux d’apparence mis à jour.',
+      previousState: previous,
+      newState: next,
+    });
+    this.save();
+    return { ok: true, appearance: next };
+  }
+
+  /** Restaure uniquement l’apparence globale ; les thèmes personnalisés restent intacts. */
+  resetAppearance(
+    actorUserName: string,
+  ): { ok: true; appearance: AppearanceSettingsDto } | { ok: false; error: string } {
+    const previous = { ...this.data.appearance };
+    const next: AppearanceSettingsDto = {
+      ...structuredClone(DEFAULT_APPEARANCE),
+      updatedAt: new Date().toISOString(),
+      updatedBy: actorUserName,
+    };
+    this.data.appearance = next;
+    this.audit({
+      actorUserName,
+      action: 'appearance.reset',
+      entityType: 'Appearance',
+      entityId: 'global',
+      summary: 'Restauration de l’apparence globale par défaut (neutre gris).',
+      previousState: previous,
+      newState: next,
+      severity: 'warning',
+    });
+    this.save();
+    return { ok: true, appearance: next };
+  }
+
+  /** Restaure les réglages des modules sans supprimer les données des joueurs. */
+  resetModules(actorUserName: string): { ok: true; modules: ControlModuleDto[] } {
+    const previous = structuredClone(this.data.modules);
+    this.data.modules = createDefaultModules().map((module) => ({
+      ...module,
+      history: [
+        {
+          at: new Date().toISOString(),
+          actorUserName,
+          action: 'module.reset',
+          summary: 'Réinitialisation de la configuration du module.',
+        },
+      ],
+    }));
+    this.audit({
+      actorUserName,
+      action: 'module.reset-all',
+      entityType: 'Module',
+      entityId: 'all',
+      summary: 'Restauration de la configuration par défaut de tous les modules.',
+      previousState: previous,
+      newState: this.data.modules,
+      severity: 'warning',
+    });
+    this.save();
+    return { ok: true, modules: this.data.modules };
+  }
+
   get superAdminState() {
     return {
       userName: this.data.superAdmin.userName,
@@ -1091,6 +1730,33 @@ export class PlatformStore {
         isCurrent: s.id === currentSessionId,
         isRevoked: s.revoked,
       }));
+  }
+
+  /* ------------------------- Bibliothèques admin ------------------------- */
+
+  getLibraryOverride(userId: string): {
+    added: Array<{ gameId: string; version: string | null; addedAt: string; addedBy: string }>;
+    hidden: string[];
+  } {
+    const current = this.data.libraryOverrides[userId];
+    return {
+      added: Array.isArray(current?.added) ? current.added : [],
+      hidden: Array.isArray(current?.hidden) ? current.hidden : [],
+    };
+  }
+
+  setLibraryOverride(
+    userId: string,
+    override: {
+      added: Array<{ gameId: string; version: string | null; addedAt: string; addedBy: string }>;
+      hidden: string[];
+    },
+  ): void {
+    this.data.libraryOverrides[userId] = {
+      added: override.added.slice(0, 500),
+      hidden: Array.from(new Set(override.hidden)).slice(0, 500),
+    };
+    this.save();
   }
 
   /* ------------------------------ Password ------------------------------ */

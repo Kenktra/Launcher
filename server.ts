@@ -6,6 +6,7 @@ import crypto from 'crypto';
 import os from 'os';
 import { createServer as createViteServer } from 'vite';
 import { registerGamingEcosystemRoutes } from './src/server/ecosystemRouter';
+import { registerControlCenterRoutes } from './src/server/controlCenterRouter';
 import {
   USERS,
   ROLES,
@@ -501,6 +502,41 @@ export async function createApp() {
     app,
     store: platformStore,
   });
+
+  registerControlCenterRoutes({
+    app,
+    store: platformStore,
+    getPlatformSettings: () => PLATFORM_SETTINGS,
+    getAuthenticatedUser,
+    requirePermission,
+    ok,
+    fail,
+  });
+
+  const moduleGuard = (moduleId: string) => (req: Request, res: Response, next: NextFunction) => {
+    const user = getAuthenticatedUser(req);
+    if (!platformStore.isModuleEnabled(moduleId, user)) {
+      return fail(res, 403, `Le module « ${moduleId} » est désactivé ou non autorisé pour ce compte.`);
+    }
+    return next();
+  };
+
+  // Le backend fait autorité : masquer un module dans l’UI ne suffit jamais.
+  app.use('/api/ecosystem', (req, res, next) => {
+    const moduleId = req.path.startsWith('/collections')
+      ? 'collections'
+      : req.path.startsWith('/downloads')
+        ? 'downloads'
+        : req.path.startsWith('/friends')
+          ? 'friends'
+          : 'statistics';
+    return moduleGuard(moduleId)(req, res, next);
+  });
+  app.use('/api/me/notifications', moduleGuard('notifications'));
+  app.use(/^\/api\/studio(?:\/|$)/, moduleGuard('publishing'));
+  app.use('/api/studios', moduleGuard('studios'));
+  app.use('/api/favorites', moduleGuard('favorites'));
+  app.use('/api/users/profile', moduleGuard('profile'));
 
   app.post('/api/uploads/image', (_req, res) => fail(res, 501, 'Téléversement d’images non activé dans cet environnement.'));
 
