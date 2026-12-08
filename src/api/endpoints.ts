@@ -147,22 +147,6 @@ export interface AdminUpdateUserPayload {
   allowedGameIds?: string[];
 }
 
-export interface AdminQuickCreateGamePayload {
-  title: string;
-  shortDescription: string;
-  description?: string;
-  primaryCategory?: string;
-  categorySlug?: string;
-  programmingLanguage?: string;
-  engineOrFramework?: string;
-  coverImageUrl?: string;
-  supportedPlatforms?: TargetPlatform[];
-  supportedRuntimes?: RuntimeKind[];
-  versionNumber?: string;
-  webLaunchUrl?: string;
-  publishImmediately?: boolean;
-}
-
 export interface AdminStorageStatsDto {
   provider?: string;
   providerMode?: string;
@@ -431,8 +415,6 @@ export const adminApi = {
     }),
   resetUserAccess: (id: string) =>
     http.post<{ temporaryPassword: string }>(`/api/admin/users/${encodeURIComponent(id)}/reset-access`),
-  quickCreateGame: (payload: AdminQuickCreateGamePayload) =>
-    http.post<GameDetailDto>('/api/admin/games/quick-create', payload),
   listReports: () => http.get<ReportDto[]>('/api/admin/reports'),
   resolveReport: (
     id: string,

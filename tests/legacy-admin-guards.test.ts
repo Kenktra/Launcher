@@ -39,6 +39,11 @@ test('les routes admin legacy exigent une authentification', async () => {
 
   const roles = await fetch(`${base}/api/roles`);
   assert.equal(roles.status, 401, 'GET /api/roles doit exiger une authentification.');
+
+  for (const retired of ['/api/notifications', '/api/integrations']) {
+    const res = await fetch(`${base}${retired}`);
+    assert.equal(res.status, 404, `${retired} a été retiré.`);
+  }
 });
 
 test('le catalogue et les faux profils legacy ne sont pas publics en production', async () => {
@@ -56,7 +61,7 @@ test('le catalogue et les faux profils legacy ne sont pas publics en production'
   const profile = await fetch(`${base}/api/developers/studio-nova`);
   assert.equal(profile.status, 404);
   const quickCreate = await fetch(`${base}/api/admin/games/quick-create`, { method: 'POST' });
-  assert.equal(quickCreate.status, 401);
+  assert.equal(quickCreate.status, 404, 'La création rapide a été retirée.');
 
   const legacyLaunch = await fetch(`${base}/api/games/game-void-drift-3d/launch`, { method: 'POST' });
   assert.equal(legacyLaunch.status, 404, 'Un jeu legacy ne doit pas être lançable en production.');

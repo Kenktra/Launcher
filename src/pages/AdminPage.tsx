@@ -9,7 +9,6 @@ import {
   Database,
   FileCode2,
   Flag,
-  FolderKanban,
   Gamepad2,
   HardDrive,
   History,
@@ -33,15 +32,11 @@ import type {
   AdminDashboardStatsDto,
   AuditLogDto,
   AuthUserDto,
-  CategoryDto,
-  GameDetailDto,
   GameSummaryDto,
   ReportDto,
 } from '@shared/contracts';
 import {
   adminApi,
-  categoriesApi,
-  developersApi,
   gamesApi,
   rbacApi,
   type AdminStorageStatsDto,
@@ -55,11 +50,7 @@ import {
   AdminRbacSection,
   AdminUsersSection,
 } from '@/components/admin/AdminUsersAndRbacSections';
-import {
-  AdminCategoriesSection,
-  AdminFilesSection,
-  AdminGamesSection,
-} from '@/components/admin/AdminCatalogAndFilesSections';
+import { AdminStorageSection } from '@/components/admin/AdminCatalogAndFilesSections';
 import {
   AdminAuditSection,
   AdminReportsSection,
@@ -78,7 +69,6 @@ export type AdminSectionKey =
   | 'rbac'
   | 'ecosystem'
   | 'games'
-  | 'categories'
   | 'files'
   | 'reports'
   | 'system-health'
@@ -128,8 +118,6 @@ export function AdminPage() {
   const [roles, setRoles] = useState<RoleDefinitionDto[]>([]);
   const [permissions, setPermissions] = useState<PermissionDefinitionDto[]>([]);
   const [games, setGames] = useState<GameSummaryDto[]>([]);
-  const [developerGames, setDeveloperGames] = useState<GameDetailDto[]>([]);
-  const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [platformSummary, setPlatformSummary] = useState<{ pendingPublications: number; studios: number; publishedGames: number } | null>(null);
   const [reports, setReports] = useState<ReportDto[]>([]);
   const [storage, setStorage] = useState<AdminStorageStatsDto | null>(null);
@@ -155,8 +143,6 @@ export function AdminPage() {
         rolesRes,
         permsRes,
         gamesRes,
-        devGamesRes,
-        catRes,
         repRes,
         storageRes,
         auditRes,
@@ -175,8 +161,6 @@ export function AdminPage() {
           pageSize: 50,
           totalPages: 1,
         })),
-        developersApi.getMyGames().catch(() => []),
-        categoriesApi.list().catch(() => []),
         adminApi.listReports().catch(() => []),
         isAdmin ? adminApi.getStorage().catch(() => null) : Promise.resolve(null),
         isAdmin ? adminApi.listAuditLogs().catch(() => []) : Promise.resolve([]),
@@ -205,8 +189,6 @@ export function AdminPage() {
       setPermissions(normalizedPerms);
 
       setGames(gamesRes?.items ?? []);
-      setDeveloperGames(Array.isArray(devGamesRes) ? devGamesRes : []);
-      setCategories(Array.isArray(catRes) ? catRes : []);
       setReports(Array.isArray(repRes) ? repRes : []);
       if (storageRes) setStorage(storageRes);
       setAuditLogs(Array.isArray(auditRes) ? auditRes : []);
@@ -286,22 +268,8 @@ export function AdminPage() {
         icon: Sparkles,
       },
       {
-        key: 'games',
-        label: 'Jeux & Publication Rapide',
-        group: 'Catalogue & stockage',
-        icon: Gamepad2,
-        badge: games.length,
-      },
-      {
-        key: 'categories',
-        label: 'Catégories',
-        group: 'Catalogue & stockage',
-        icon: FolderKanban,
-        badge: categories.length,
-      },
-      {
         key: 'files',
-        label: 'Fichiers & Stockage serveur',
+        label: 'Stockage local',
         group: 'Catalogue & stockage',
         icon: HardDrive,
       },
@@ -343,8 +311,6 @@ export function AdminPage() {
   }, [
     users.length,
     roles.length,
-    games.length,
-    categories.length,
     openReportsCount,
     auditLogs.length,
     isAdmin,
@@ -771,25 +737,7 @@ export function AdminPage() {
             />
           )}
 
-          {activeSection === 'games' && (
-            <AdminGamesSection
-              categories={categories}
-              onCatalogChanged={() => {
-                void loadAllAdminData();
-              }}
-            />
-          )}
-
-          {activeSection === 'categories' && (
-            <AdminCategoriesSection
-              categories={categories}
-              onRefreshCategories={loadAllAdminData}
-            />
-          )}
-
-          {activeSection === 'files' && (
-            <AdminFilesSection catalogGames={games} />
-          )}
+          {activeSection === 'files' && <AdminStorageSection />}
 
           {activeSection === 'reports' && (
             <AdminReportsSection
@@ -955,7 +903,7 @@ function AdminDashboardOverview({
         </div>
 
         <div
-          onClick={() => onNavigateSection('games')}
+          onClick={() => onNavigateSection('files')}
           className="liquid-glass-card cursor-pointer rounded-2xl p-4"
         >
           <div className="flex items-center justify-between">

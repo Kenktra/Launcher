@@ -40,7 +40,7 @@ const EMPTY_ACCESS: LauncherAccessDto = {
   desktopClient: {
     sourceAvailable: true,
     sourcePath: 'apps/desktop',
-    buildGuide: '/docs/INSTALLATION.md#client-de-bureau',
+    buildGuide: '/docs/INSTALLATION.md',
   },
   generatedAt: '2026-12-08T10:00:00.000Z',
 };

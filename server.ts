@@ -1524,16 +1524,6 @@ export async function createApp() {
     return ok(res, safe);
   });
 
-  app.post('/api/admin/games/quick-create', (req, res) => {
-    const actor = requirePermission(req, res, 'admin.catalog');
-    if (!actor) return;
-    return fail(
-      res,
-      410,
-      'La création rapide est retirée : utilisez le studio et le parcours de publication en 7 étapes.',
-    );
-  });
-
   app.get('/api/admin/settings', (req, res) => {
     if (!requireAdminConsole(req, res)) return;
     return ok(res, PLATFORM_SETTINGS);
@@ -1574,6 +1564,9 @@ export async function createApp() {
     ok,
     fail,
   });
+
+  // Une route API inconnue ne doit jamais retomber sur l’index SPA.
+  app.use('/api', (_req, res) => fail(res, 404, 'Route API introuvable.'));
 
   // Vite middleware for development, static dist for production
   if (process.env.NODE_ENV !== 'production') {

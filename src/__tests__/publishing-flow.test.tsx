@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import type { StudioProjectDto } from '@/api/platformApi';
 import { platformApi } from '@/api/platformApi';
+import { AdminPublicationReviewSection } from '@/components/admin/AdminPublicationReviewSection';
 import { PublishingWizardPage } from '@/pages/PublishingWizardPage';
 import { useAuthStore } from '@/stores/authStore';
 
@@ -172,6 +173,42 @@ describe('Parcours de publication en 7 étapes', () => {
     expect(screen.getByRole('button', { name: /Soumettre à la vérification/i })).toBeDisabled();
     expect(screen.getByText(/1 élément\(s\) manquant\(s\)/i)).toBeInTheDocument();
     expect(platformApi.submitProject).not.toHaveBeenCalled();
+  });
+
+  it('permet au Super Admin d’approuver un dossier dans la file de revue', async () => {
+    const user = userEvent.setup();
+    useAuthStore.setState({
+      accessToken: 'jwt-admin',
+      user: {
+        id: 'user-admin',
+        userName: 'admin',
+        email: 'admin@gamelauncher.local',
+        emailConfirmed: true,
+        displayName: 'Admin',
+        avatarUrl: null,
+        bio: '',
+        isActive: true,
+        roles: ['SuperAdmin'],
+        permissions: ['admin.catalog', 'publication.review'],
+        createdAt: '2026-12-01T10:00:00.000Z',
+      },
+    });
+    vi.spyOn(platformApi, 'adminProjects').mockResolvedValue([
+      makeProject({ status: 'PendingReview', pendingVersionId: 'ver-1' }),
+    ]);
+    const approve = vi
+      .spyOn(platformApi, 'approvePublication')
+      .mockResolvedValue(makeProject({ status: 'Approved' }));
+
+    render(
+      <MemoryRouter>
+        <AdminPublicationReviewSection />
+      </MemoryRouter>,
+    );
+
+    await user.click(await screen.findByRole('button', { name: /Approuver/i }));
+
+    await waitFor(() => expect(approve).toHaveBeenCalledWith('proj-1', undefined));
   });
 
   it('enregistre automatiquement le brouillon après une modification', async () => {
