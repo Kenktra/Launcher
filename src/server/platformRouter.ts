@@ -415,6 +415,108 @@ function projectManageView(project: StudioProject, studio: StudioRecord | undefi
 }
 
 /* -------------------------------------------------------------------------- */
+/* Métriques réelles de l'écosystème                                          */
+/* -------------------------------------------------------------------------- */
+
+interface EcosystemMetrics {
+  downloads: number;
+  launches: number;
+  playtimeMinutes: number;
+  libraryEntries: number;
+  favoriteEntries: number;
+  activitySeries: Array<{
+    label: string;
+    launches: number;
+    downloads: number;
+    activeUsers: number;
+  }>;
+}
+
+/**
+ * Agrège les fichiers réellement écrits par les joueurs (sessions, téléchargements).
+ * Aucun chiffre de démonstration n'est injecté ici.
+ */
+function collectEcosystemMetrics(store: PlatformStore): EcosystemMetrics {
+  const days = 14;
+  const buckets = new Map<string, { launches: number; downloads: number; users: Set<string> }>();
+  const labels: string[] = [];
+  for (let offset = days - 1; offset >= 0; offset -= 1) {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() - offset);
+    const key = date.toISOString().slice(0, 10);
+    labels.push(key);
+    buckets.set(key, { launches: 0, downloads: 0, users: new Set() });
+  }
+
+  let downloads = 0;
+  let launches = 0;
+  let playtimeSeconds = 0;
+  const library = new Set<string>();
+  const directory = path.join(store.dataDir, 'ecosystem');
+  let files: string[] = [];
+  try {
+    files = fs.readdirSync(directory).filter((file) => file.endsWith('.json'));
+  } catch {
+    files = [];
+  }
+
+  for (const file of files) {
+    try {
+      const raw = JSON.parse(fs.readFileSync(path.join(directory, file), 'utf8')) as Record<
+        string,
+        unknown
+      >;
+      const userId = String(raw.userId ?? file);
+      const sessions = Array.isArray(raw.sessions) ? raw.sessions : [];
+      const downloadItems = Array.isArray(raw.downloads) ? raw.downloads : [];
+      for (const session of sessions) {
+        const value = session as Record<string, unknown>;
+        launches += 1;
+        playtimeSeconds += Number(value.effectivePlaySeconds ?? 0) || 0;
+        if (value.gameId) library.add(`${userId}|${String(value.gameId)}`);
+        const startedAt = String(value.startedAt ?? '').slice(0, 10);
+        const bucket = buckets.get(startedAt);
+        if (bucket) {
+          bucket.launches += 1;
+          bucket.users.add(userId);
+        }
+      }
+      for (const item of downloadItems) {
+        const value = item as Record<string, unknown>;
+        downloads += 1;
+        if (value.gameId) library.add(`${userId}|${String(value.gameId)}`);
+        const startedAt = String(value.startedAt ?? '').slice(0, 10);
+        const bucket = buckets.get(startedAt);
+        if (bucket) bucket.downloads += 1;
+      }
+    } catch {
+      // Un fichier corrompu est ignoré : il ne doit pas casser le tableau de bord.
+    }
+  }
+
+  return {
+    downloads,
+    launches,
+    playtimeMinutes: Math.round(playtimeSeconds / 60),
+    libraryEntries: library.size,
+    favoriteEntries: store.users.reduce(
+      (sum, user) => sum + store.getUserFavoriteIds(user.id).length,
+      0,
+    ),
+    activitySeries: labels.map((key) => {
+      const bucket = buckets.get(key)!;
+      return {
+        label: `${key.slice(8, 10)}/${key.slice(5, 7)}`,
+        launches: bucket.launches,
+        downloads: bucket.downloads,
+        activeUsers: bucket.users.size,
+      };
+    }),
+  };
+}
+
+/* -------------------------------------------------------------------------- */
 /* Router                                                                      */
 /* -------------------------------------------------------------------------- */
 
@@ -898,6 +1000,8 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
   app.get('/api/me/notifications', (req, res) => {
     const auth = requireAuth(req, res);
     if (!auth) return undefined;
+    const preferences = store.getUserPreferences(auth.user.id);
+    if (!preferences.notifications.inApp) return ok(res, []);
     const items = store.notifications
       .filter((n) => n.userId === auth.user.id && n.title !== '__password_reset__')
       .slice(0, 100);
@@ -2192,6 +2296,7 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
     const studioMemberIds = new Set(
       store.studios.flatMap((studio) => studio.members.map((member) => member.userId)),
     );
+    const metrics = collectEcosystemMetrics(store);
     return ok(res, {
       totalUsers: store.users.length,
       activeUsers: store.users.filter((user) => user.isActive).length,
@@ -2206,8 +2311,11 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
       publishedGames: store.projects.filter(isPubliclyVisible).length,
       pendingModerations: store.projects.filter((project) => project.status === 'PendingReview').length,
       openReports: store.reports.filter((report) => ['Open', 'Reviewing'].includes(report.status)).length,
-      totalDownloads: 0,
-      totalLaunches: 0,
+      totalDownloads: metrics.downloads,
+      totalLaunches: metrics.launches,
+      totalPlaytimeMinutes: metrics.playtimeMinutes,
+      libraryEntriesCount: metrics.libraryEntries,
+      favoritesCount: metrics.favoriteEntries,
       storageUsedBytes: files.reduce((sum, file) => sum + file.sizeBytes, 0),
       storageObjectsCount: files.length,
       recentAuditLogs: store.auditLogs.slice(0, 12).map((entry) => ({
@@ -2223,7 +2331,7 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
         newState: entry.newState,
         severity: entry.severity,
       })),
-      activitySeries: [],
+      activitySeries: metrics.activitySeries,
     });
   });
 

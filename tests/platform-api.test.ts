@@ -19,7 +19,9 @@ process.env.SEED_DEMO_ACCOUNTS = 'false';
 process.env.SUPER_ADMIN_BOOTSTRAP_TOKEN = 'test-bootstrap-token-0123456789';
 process.env.NODE_ENV = 'test';
 
-const { registerPlatformRoutes } = await import('../src/server/platformRouter');
+const { registerPlatformRoutes, listPublishedStudioGames } = await import(
+  '../src/server/platformRouter'
+);
 
 const app = express();
 app.use(express.json({ limit: '2mb' }));
@@ -623,7 +625,13 @@ test('Plateforme — sécurité, rôles, studios et publication', async (t: Test
     assert.ok(dashboard.data.totalUsers >= 5);
     assert.ok(dashboard.data.totalGames >= 1);
     assert.equal(dashboard.data.totalLaunches, 0, 'Aucune statistique de lancement inventée.');
-    assert.deepEqual(dashboard.data.activitySeries, []);
+    assert.equal(dashboard.data.activitySeries.length, 14);
+    assert.ok(
+      dashboard.data.activitySeries.every(
+        (point) => (point as { launches: number; downloads: number }).launches === 0,
+      ),
+      'La série doit rester vide sans session réelle.',
+    );
 
     const created = await api<{ id: string }>('/api/reports/studio', {
       token: leadToken,
@@ -649,6 +657,13 @@ test('Plateforme — sécurité, rôles, studios et publication', async (t: Test
     });
     assert.equal(resolved.status, 200);
     assert.equal(resolved.data.status, 'Resolved');
+  });
+
+  await t.test('un jeu de studio publié entre dans le catalogue réel', async () => {
+    const catalog = listPublishedStudioGames();
+    const published = catalog.find((game) => game.id === projectId);
+    assert.ok(published, 'Le jeu publié doit apparaître dans le catalogue public réel.');
+    assert.equal(published.status, 'Published');
   });
 
   await t.test('cloisonnement des accès API et journal d’audit', async () => {

@@ -1014,9 +1014,15 @@ export class PlatformStore {
 
   getUserPreferences(userId: string): UserPreferencesDto {
     const stored = this.data.preferences[userId];
-    return stored
-      ? { ...structuredClone(DEFAULT_PREFERENCES), ...stored }
-      : { ...structuredClone(DEFAULT_PREFERENCES) };
+    if (!stored) return { ...structuredClone(DEFAULT_PREFERENCES) };
+    return {
+      ...structuredClone(DEFAULT_PREFERENCES),
+      ...stored,
+      notifications: {
+        ...DEFAULT_PREFERENCES.notifications,
+        ...(stored.notifications ?? {}),
+      },
+    };
   }
 
   /** Vérifie qu’un thème est sélectionnable par cet utilisateur (hors brouillons admin). */
@@ -1125,6 +1131,13 @@ export class PlatformStore {
       ...(payload.reducedMotion !== undefined
         ? { reducedMotion: Boolean(payload.reducedMotion) }
         : {}),
+      ...(payload.notifications !== undefined
+        ? {
+            notifications: {
+              inApp: Boolean(payload.notifications?.inApp ?? true),
+            },
+          }
+        : {}),
       updatedAt: new Date().toISOString(),
     };
     this.data.preferences[user.id] = next;
@@ -1133,7 +1146,10 @@ export class PlatformStore {
   }
 
   /** Calcule l’état effectif d’un module pour un utilisateur (ou un visiteur). */
-  getEffectiveModule(moduleId: string, user: StoredUser | null): EffectiveModuleDto | null {
+  getEffectiveModule(
+    moduleId: string,
+    user: Pick<StoredUser, 'id' | 'roles' | 'permissions'> | null,
+  ): EffectiveModuleDto | null {
     const seen = new Set<string>();
     const evaluate = (id: string): EffectiveModuleDto | null => {
       const module = this.getModuleById(id);
@@ -1186,14 +1202,19 @@ export class PlatformStore {
     return evaluate(moduleId);
   }
 
-  getEffectiveModules(user: StoredUser | null): EffectiveModuleDto[] {
+  getEffectiveModules(
+    user: Pick<StoredUser, 'id' | 'roles' | 'permissions'> | null,
+  ): EffectiveModuleDto[] {
     return this.data.modules
       .map((module) => this.getEffectiveModule(module.id, user))
       .filter((module): module is EffectiveModuleDto => Boolean(module));
   }
 
   /** Vérification backend : un module désactivé ou hors portée est refusé. */
-  isModuleEnabled(moduleId: string, user: StoredUser | null): boolean {
+  isModuleEnabled(
+    moduleId: string,
+    user: Pick<StoredUser, 'id' | 'roles' | 'permissions'> | null,
+  ): boolean {
     return Boolean(this.getEffectiveModule(moduleId, user)?.enabled);
   }
 

@@ -556,6 +556,18 @@ export async function createApp() {
   app.use('/api/studios', moduleGuard('studios'));
   app.use('/api/favorites', moduleGuard('favorites'));
   app.use('/api/users/profile', moduleGuard('profile'));
+  // Le catalogue reste accessible si Discover ou Bibliothèque est actif,
+  // mais jamais quand les deux sont fermés.
+  app.use('/api/games', (req, res, next) => {
+    const user = getAuthenticatedUser(req);
+    if (
+      platformStore.isModuleEnabled('discover', user) ||
+      platformStore.isModuleEnabled('library', user)
+    ) {
+      return next();
+    }
+    return fail(res, 403, 'Les modules Discover et Bibliothèque sont désactivés.');
+  });
   app.use('/api/games/featured', moduleGuard('discover'));
   app.use('/api/games/recommended', moduleGuard('discover'));
   app.use('/api/games/recently-launched', moduleGuard('discover'));
@@ -1220,14 +1232,21 @@ export async function createApp() {
   app.get('/api/favorites', (req, res) => {
     const user = getAuthenticatedUser(req);
     if (!user) return fail(res, 401, 'Authentification requise.');
-    if (!includeLegacyCatalog) return ok(res, []);
     const ids = new Set(platformStore.getUserFavoriteIds(user.id));
-    return ok(res, GAMES.filter((game) => ids.has(game.id) && game.status === 'Published'));
+    const catalog = [
+      ...allPublishedGames(),
+      ...(includeLegacyCatalog ? GAMES : []),
+    ].filter((game) => ids.has(game.id) && game.status === 'Published');
+    const deduped = Array.from(new Map(catalog.map((game) => [game.id, game])).values());
+    return ok(res, deduped);
   });
   app.post('/api/favorites/:gameId', (req, res) => {
     const user = getAuthenticatedUser(req);
     if (!user) return fail(res, 401, 'Authentification requise.');
-    const g = GAMES.find((item) => item.id === req.params.gameId && item.status === 'Published');
+    const g = [
+      ...allPublishedGames(),
+      ...(includeLegacyCatalog ? GAMES : []),
+    ].find((item) => item.id === req.params.gameId && item.status === 'Published');
     if (!g) return fail(res, 404, 'Jeu introuvable.');
     platformStore.setUserFavorite(user.id, g.id, true);
     return ok(res, true);
@@ -1235,9 +1254,9 @@ export async function createApp() {
   app.delete('/api/favorites/:gameId', (req, res) => {
     const user = getAuthenticatedUser(req);
     if (!user) return fail(res, 401, 'Authentification requise.');
-    const g = GAMES.find((item) => item.id === req.params.gameId);
-    if (g) platformStore.setUserFavorite(user.id, g.id, false);
-    if (g) g.isFavorite = false;
+    platformStore.setUserFavorite(user.id, req.params.gameId, false);
+    const legacy = GAMES.find((item) => item.id === req.params.gameId);
+    if (legacy) legacy.isFavorite = false;
     return ok(res, true);
   });
 
@@ -1623,10 +1642,42 @@ export async function createApp() {
   });
 
   // --- 4.11 Gaming Ecosystem Routes (Stats, MY UNIVERSE, DISCOVERIES, MY COLLECTION, DOWNLOAD CENTER, FRIENDS ACTIVITY) ---
+  // Le centre de contrôle doit voir les jeux réellement publiés par les studios,
+  // pas seulement le catalogue de démonstration historique.
+  const buildEcosystemGames = () => [
+    ...(includeLegacyCatalog ? GAMES : []),
+    ...listPublishedStudioGames().map((game) => ({
+      id: game.id,
+      slug: game.slug,
+      title: game.title,
+      shortDescription: game.shortDescription,
+      description: game.shortDescription,
+      coverImageUrl: game.coverImageUrl,
+      bannerImageUrl: game.bannerImageUrl ?? '',
+      developerName: game.developerName,
+      developerSlug: game.developerSlug,
+      primaryCategory: game.primaryCategory,
+      categories: game.categories,
+      programmingLanguage: game.programmingLanguage,
+      engineOrFramework: game.engineOrFramework,
+      currentVersion: game.currentVersion,
+      totalSizeBytes: game.totalSizeBytes,
+      publishedAt: game.publishedAt ?? new Date().toISOString(),
+      status: game.status,
+      supportedPlatforms: game.supportedPlatforms,
+      supportedRuntimes: game.supportedRuntimes,
+      averageRating: game.averageRating,
+      reviewsCount: game.reviewsCount,
+      downloadsCount: game.downloadsCount,
+      launchesCount: game.launchesCount,
+      isDemoContent: false,
+      isFavorite: false,
+    })),
+  ];
   registerGamingEcosystemRoutes({
     app,
     users: USERS,
-    games: GAMES,
+    games: buildEcosystemGames,
     getAuthenticatedUser,
     requirePermission,
     recordAuditLog,

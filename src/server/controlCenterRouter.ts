@@ -131,6 +131,15 @@ export function registerControlCenterRoutes(deps: ControlCenterRouterDeps) {
         ? { compactNavigation: Boolean(body.compactNavigation) }
         : {}),
       ...(body.reducedMotion !== undefined ? { reducedMotion: Boolean(body.reducedMotion) } : {}),
+      ...(body.notifications !== undefined && typeof body.notifications === 'object'
+        ? {
+            notifications: {
+              inApp: Boolean(
+                (body.notifications as Record<string, unknown>).inApp ?? true,
+              ),
+            },
+          }
+        : {}),
     });
     if (!result.ok) {
       return fail(res, result.code === 'THEME_LOCKED' ? 409 : 400, result.error);

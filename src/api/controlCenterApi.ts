@@ -21,7 +21,11 @@ export const controlCenterApi = {
       modules: AppearancePayloadDto['modules'];
       preferences: UserPreferencesDto | null;
     }>('/api/me/capabilities'),
-  updatePreferences: (payload: Partial<Pick<UserPreferencesDto, 'themeId' | 'compactNavigation' | 'reducedMotion'>>) =>
+  updatePreferences: (
+    payload: Partial<
+      Pick<UserPreferencesDto, 'themeId' | 'compactNavigation' | 'reducedMotion' | 'notifications'>
+    >,
+  ) =>
     http.put<{
       preferences: UserPreferencesDto;
       activeTheme: AppearanceThemeDto;

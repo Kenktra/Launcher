@@ -157,6 +157,7 @@ export const DEFAULT_PREFERENCES: UserPreferencesDto = {
   themeId: null,
   compactNavigation: false,
   reducedMotion: false,
+  notifications: { inApp: true },
   updatedAt: now,
 };
 

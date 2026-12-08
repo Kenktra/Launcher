@@ -529,6 +529,31 @@ test('Centre de contrôle — modules, thèmes, préférences et inspecteur', as
     assert.ok(modules.data.modules.every((module) => !module.enabled || module.id !== 'messaging'));
   });
 
+  await t.test('le tableau de bord agrège les sessions réelles', async () => {
+    const started = await api<{ id: string }>('/api/ecosystem/sessions/start', {
+      method: 'POST',
+      token: playerToken,
+      body: { gameId: 'game-control-test', environment: 'web' },
+    });
+    assert.equal(started.status, 200);
+    const ended = await api(`/api/ecosystem/sessions/${started.data.id}/end`, {
+      method: 'POST',
+      token: playerToken,
+      body: { totalActiveSeconds: 90, totalBackgroundSeconds: 0 },
+    });
+    assert.equal(ended.status, 200);
+
+    const dashboard = await api<{
+      totalLaunches: number;
+      totalPlaytimeMinutes: number;
+      activitySeries: Array<{ launches: number }>;
+    }>('/api/admin/dashboard', { token: superToken });
+    assert.equal(dashboard.status, 200);
+    assert.ok(dashboard.data.totalLaunches >= 1);
+    assert.ok(dashboard.data.totalPlaytimeMinutes >= 1);
+    assert.ok(dashboard.data.activitySeries.reduce((sum, point) => sum + point.launches, 0) >= 1);
+  });
+
   await t.test('les permissions d’un rôle sont réellement remplacées', async () => {
     const updated = await api<{ name: string; permissions: string[] }>('/api/roles/Member', {
       method: 'PUT',

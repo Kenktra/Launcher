@@ -56,7 +56,6 @@ export interface RoleDefinitionDto {
   permissions: string[];
   isSystem?: boolean;
   isSystemRole?: boolean;
-  allowedSections?: string[];
   associatedUsers?: Array<{
     id: string;
     userName: string;
@@ -240,14 +239,12 @@ export const rbacApi = {
     name: string;
     description: string;
     permissions: string[];
-    allowedSections?: string[];
   }) => http.post<RoleDefinitionDto>('/api/roles', payload),
   updateRole: (
     roleName: string,
     payload: {
       description?: string;
       permissions?: string[];
-      allowedSections?: string[];
     },
   ) => http.put<RoleDefinitionDto>(`/api/roles/${encodeURIComponent(roleName)}`, payload),
   updateRolePermissions: (roleName: string, permissions: string[]) =>

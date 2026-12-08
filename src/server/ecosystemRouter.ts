@@ -106,7 +106,7 @@ interface PlayerInternalEcosystemData {
 export interface EcosystemRouterDeps {
   app: Express;
   users: ServerUserRecord[];
-  games: ServerGameRecord[];
+  games: ServerGameRecord[] | (() => ServerGameRecord[]);
   getAuthenticatedUser: (req: Request) => ServerUserRecord | null;
   requirePermission: (req: Request, res: Response, permissionKey: string) => ServerUserRecord | null;
   recordAuditLog: (params: {
@@ -127,7 +127,7 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
   const {
     app,
     users,
-    games,
+    games: gamesSource,
     getAuthenticatedUser,
     requirePermission,
     recordAuditLog,
@@ -213,6 +213,20 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
       return null;
     }
   }
+
+  // Le catalogue est résolu à chaque requête : un jeu publié pendant la session
+  // apparaît immédiatement dans l'inspecteur et les bibliothèques.
+  const resolveGames = (): ServerGameRecord[] =>
+    typeof gamesSource === 'function' ? gamesSource() : gamesSource;
+  let games = resolveGames();
+  app.use('/api/ecosystem', (_req, _res, next) => {
+    games = resolveGames();
+    next();
+  });
+  app.use('/api/admin/users', (_req, _res, next) => {
+    games = resolveGames();
+    next();
+  });
 
   // Toute mutation réussie de l'écosystème est persistée sur disque.
   app.use('/api/ecosystem', (req, _res, next) => {
@@ -1303,6 +1317,11 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
     const customFrom = req.query.customFrom as string | undefined;
     const customTo = req.query.customTo as string | undefined;
     const bundle = buildPlayerEcosystemBundle(user, period, customFrom, customTo);
+    // Le module Succès/Badges est autoritaire : désactivé, les données ne sortent plus.
+    if (!platformStore.isModuleEnabled('achievements', user)) {
+      bundle.badges = [];
+      bundle.easterEggs = [];
+    }
     return ok(res, bundle);
   });
 
@@ -1311,8 +1330,10 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
     const user = getAuthenticatedUser(req);
     if (!user || !user.isActive) return fail(res, 401, 'Authentification requise.');
     const data = ensurePlayerEcosystem(user);
-    const game =
-      games.find((g) => g.id === req.params.idOrSlug || g.slug === req.params.idOrSlug) || games[0];
+    const game = games.find(
+      (g) => g.id === req.params.idOrSlug || g.slug === req.params.idOrSlug,
+    );
+    if (!game) return fail(res, 404, 'Jeu introuvable dans le catalogue publié.');
     const stats = buildPerGameStatistics(user, data, game, data.sessions);
     return ok(res, stats);
   });
@@ -1323,8 +1344,8 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
     if (!user || !user.isActive) return fail(res, 401, 'Authentification requise.');
     const data = ensurePlayerEcosystem(user);
     const { gameId, environment = 'web', platform = 'web', runtime = 'html5' } = req.body || {};
-    const game =
-      games.find((g) => g.id === gameId || g.slug === gameId) || games[0];
+    const game = games.find((g) => g.id === gameId || g.slug === gameId);
+    if (!game) return fail(res, 404, 'Jeu introuvable dans le catalogue publié.');
 
     // Prevent duplicate counting: if an active session already exists for this user & game within 30 minutes, recover/reuse it
     const existingActive = data.sessions.find(
@@ -1661,7 +1682,8 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
     if (!user || !user.isActive) return fail(res, 401, 'Authentification requise.');
     const data = ensurePlayerEcosystem(user);
     const { gameId, destinationPath } = req.body || {};
-    const game = games.find((g) => g.id === gameId || g.slug === gameId) || games[0];
+    const game = games.find((g) => g.id === gameId || g.slug === gameId);
+    if (!game) return fail(res, 404, 'Jeu introuvable dans le catalogue publié.');
     const sha = crypto
       .createHash('sha256')
       .update(game.slug + game.currentVersion)
@@ -2068,6 +2090,8 @@ export function registerGamingEcosystemRoutes(deps: EcosystemRouterDeps) {
         name: collection.name,
         gameIds: collection.gameIds,
       })),
+      downloads: data.downloads,
+      badges: bundle.badges,
       stats: {
         totalPlaytimeMinutes: Math.round(
           bundle.statistics.totalEffectivePlaySeconds / 60,

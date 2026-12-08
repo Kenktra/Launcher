@@ -1005,6 +1005,10 @@ export interface UserPreferencesDto {
   themeId: string | null;
   compactNavigation: boolean;
   reducedMotion: boolean;
+  notifications: {
+    /** Affichage des notifications dans le launcher. */
+    inApp: boolean;
+  };
   updatedAt: string;
 }
 
@@ -1089,6 +1093,8 @@ export interface AdminUserInspectorDto {
   reports: Array<{ id: string; targetType: string; targetId: string; status: string; reason: string; createdAt: string }>;
   library: AdminUserLibraryItemDto[];
   collections: Array<{ id: string; name: string; gameIds: string[] }>;
+  downloads: ManagedDownloadItemDto[];
+  badges: PlayerBadgeStatusDto[];
   stats: {
     totalPlaytimeMinutes: number;
     gamesInLibrary: number;
