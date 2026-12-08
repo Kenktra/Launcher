@@ -41,6 +41,24 @@ test('les routes admin legacy exigent une authentification', async () => {
   assert.equal(roles.status, 401, 'GET /api/roles doit exiger une authentification.');
 });
 
+test('le catalogue et les faux profils legacy ne sont pas publics en production', async () => {
+  for (const route of ['/api/games', '/api/developers', '/api/developers/me/games', '/api/favorites', '/api/users/leaderboard']) {
+    const res = await fetch(`${base}${route}`);
+    assert.equal(res.status, 200, `${route} doit répondre sans erreur.`);
+    const payload = (await res.json()) as { data?: unknown };
+    const data = payload.data;
+    const empty = Array.isArray(data)
+      ? data.length === 0
+      : Boolean(data && typeof data === 'object' && 'items' in data && Array.isArray((data as { items: unknown[] }).items) && (data as { items: unknown[] }).items.length === 0);
+    assert.equal(empty, true, `${route} ne doit exposer aucun catalogue de démonstration.`);
+  }
+
+  const profile = await fetch(`${base}/api/developers/studio-nova`);
+  assert.equal(profile.status, 404);
+  const quickCreate = await fetch(`${base}/api/admin/games/quick-create`, { method: 'POST' });
+  assert.equal(quickCreate.status, 401);
+});
+
 test.after(async () => {
   await new Promise<void>((resolve) => server.close(() => resolve()));
   fs.rmSync(dataDir, { recursive: true, force: true });

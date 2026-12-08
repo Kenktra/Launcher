@@ -568,6 +568,41 @@ test('Plateforme — sécurité, rôles, studios et publication', async (t: Test
 
     const pmDraft = await api(`/api/studio/projects/${draft.data.id}`, { token: pmToken });
     assert.equal(pmDraft.status, 403);
+
+    const draftProject = await api<{
+      versions: Array<{ id: string; status: string; versionNumber: string }>;
+    }>(`/api/studio/projects/${projectId}/versions`, {
+      token: leadToken,
+      body: { versionNumber: '9.9.10', changelog: 'Brouillon non soumis.' },
+    });
+    assert.equal(draftProject.status, 200);
+    const draftVersion = draftProject.data.versions.find(
+      (version) => version.versionNumber === '9.9.10',
+    );
+    assert.ok(draftVersion);
+    assert.equal(draftVersion.status, 'Draft');
+    const reviewProjects = await api<Array<{ id: string; versions: Array<{ id: string }> }>>(
+      '/api/admin/projects',
+      { token: pmToken },
+    );
+    const reviewed = reviewProjects.data.find((project) => project.id === projectId);
+    assert.ok(reviewed);
+    assert.equal(
+      reviewed.versions.some((version) => version.id === draftVersion.id),
+      false,
+      'Un réviseur ne doit pas voir les métadonnées d’une version en brouillon.',
+    );
+
+    const pmDetail = await api<{ versions: Array<{ id: string }> }>(
+      `/api/studio/projects/${projectId}`,
+      { token: pmToken },
+    );
+    assert.equal(pmDetail.status, 200);
+    assert.equal(
+      pmDetail.data.versions.some((version) => version.id === draftVersion.id),
+      false,
+      'La fiche studio consultée par un réviseur ne doit pas exposer le brouillon.',
+    );
   });
 
   await t.test('le tableau de bord et les signalements utilisent les données réelles', async () => {

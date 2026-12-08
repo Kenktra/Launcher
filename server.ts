@@ -1250,7 +1250,12 @@ export async function createApp() {
     const found = GAMES.find((g) => g.id === req.params.id || g.slug === req.params.id);
     if (!found) return fail(res, 404, 'Jeu introuvable');
     const prev = { title: found.title, shortDescription: found.shortDescription, primaryCategory: found.primaryCategory };
-    Object.assign(found, req.body);
+    const updates = { ...(req.body || {}) } as Record<string, unknown>;
+    // Le statut de publication ne peut jamais être modifié par la surface legacy :
+    // il est réservé au workflow de revue de la plateforme.
+    delete updates.status;
+    delete updates.publishedAt;
+    Object.assign(found, updates);
     recordAuditLog({
       actorUserName: actor.userName,
       action: 'catalog.game.updated',
@@ -1341,18 +1346,30 @@ export async function createApp() {
   });
 
   // --- 4.8 /api/developers ---
-  app.get('/api/developers', (_req, res) => ok(res, DEVELOPERS));
-  app.get('/api/developers/me/games', (_req, res) =>
-    ok(
+  app.get('/api/developers', (_req, res) => {
+    if (!includeLegacyCatalog) return ok(res, []);
+    return ok(res, DEVELOPERS);
+  });
+  app.get('/api/developers/me/games', (_req, res) => {
+    if (!includeLegacyCatalog) return ok(res, []);
+    return ok(
       res,
-      GAMES.map((g) => buildGameDetail(g)),
-    ),
-  );
+      GAMES.filter((g) => g.status === 'Published').map((g) => buildGameDetail(g)),
+    );
+  });
   app.get('/api/developers/:slug', (req, res) => {
+    if (!includeLegacyCatalog) return fail(res, 404, 'Profil développeur introuvable.');
     const profile = DEVELOPERS.find((d) => d.slug === req.params.slug) || DEVELOPERS[0];
-    return ok(res, { profile, games: GAMES });
+    return ok(res, { profile, games: GAMES.filter((g) => g.status === 'Published') });
   });
   app.post('/api/developers/become-developer', (req, res) => {
+    if (!includeLegacyCatalog) {
+      return fail(
+        res,
+        410,
+        'Créez un studio depuis la page Studios : le statut développeur legacy est retiré.',
+      );
+    }
     const { studioName, bio, websiteUrl } = req.body || {};
     const created = {
       id: `dev-${Date.now()}`,
@@ -1372,7 +1389,10 @@ export async function createApp() {
   });
 
   // --- 4.9 Favorites, Reviews, Notifications, Installations, Integrations ---
-  app.get('/api/favorites', (_req, res) => ok(res, GAMES.filter((g) => g.isFavorite)));
+  app.get('/api/favorites', (_req, res) => {
+    if (!includeLegacyCatalog) return ok(res, []);
+    return ok(res, GAMES.filter((g) => g.isFavorite && g.status === 'Published'));
+  });
   app.post('/api/favorites/:gameId', (req, res) => {
     const g = GAMES.find((item) => item.id === req.params.gameId);
     if (g) g.isFavorite = true;
@@ -1831,54 +1851,11 @@ export async function createApp() {
   app.post('/api/admin/games/quick-create', (req, res) => {
     const actor = requirePermission(req, res, 'admin.catalog');
     if (!actor) return;
-    const body = req.body || {};
-    const slug = String(body.title || 'quick-game')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-');
-    const created = {
-      id: `game-${Date.now()}`,
-      slug,
-      title: body.title || 'Nouveau Jeu Admin',
-      shortDescription: body.shortDescription || 'Création rapide depuis la console Admin.',
-      description: body.description || body.shortDescription || '',
-      coverImageUrl: body.coverImageUrl || '/assets/covers/nebula-vanguard.png',
-      bannerImageUrl: '/assets/covers/hero-banner.png',
-      galleryImages: ['/assets/covers/hero-banner.png'],
-      developerName: 'Studio Nova [DÉMO]',
-      developerSlug: 'studio-nova',
-      primaryCategory: body.primaryCategory || body.categorySlug || 'action-arcade',
-      categories: [body.primaryCategory || body.categorySlug || 'action-arcade'],
-      programmingLanguage: body.programmingLanguage || 'TypeScript',
-      engineOrFramework: body.engineOrFramework || 'HTML5 Canvas',
-      currentVersion: body.versionNumber || '1.0.0',
-      totalSizeBytes: 32768,
-      publishedAt: new Date().toISOString(),
-      status: body.publishImmediately === false ? 'Draft' : 'Published',
-      supportedPlatforms: body.supportedPlatforms || ['web', 'windows'],
-      supportedRuntimes: body.supportedRuntimes || [body.runtime || 'html5'],
-      averageRating: 5.0,
-      reviewsCount: 0,
-      downloadsCount: 0,
-      launchesCount: 0,
-      isDemoContent: false,
-      isFavorite: false,
-    };
-    GAMES.unshift(created);
-    recordAuditLog({
-      actorUserName: actor.userName,
-      action: 'admin.game.quick_created',
-      entityType: 'Game',
-      entityId: created.slug,
-      summary: `Publication rapide du jeu « ${created.title} » (v${created.currentVersion}).`,
-      previousState: null,
-      newState: {
-        id: created.id,
-        title: created.title,
-        status: created.status,
-        version: created.currentVersion,
-      },
-    });
-    return ok(res, buildGameDetail(created));
+    return fail(
+      res,
+      410,
+      'La création rapide est retirée : utilisez le studio et le parcours de publication en 7 étapes.',
+    );
   });
 
   app.get('/api/admin/reports', (req, res) => {

@@ -9,12 +9,12 @@ origin, ce qui simplifie l'authentification par jeton et le téléchargement des
 ```mermaid
 flowchart TD
     Browser["Navigateur (React 19, Tailwind 4, Zustand)"] -->|HTTPS / JSON| Express["server.ts — Express"]
-    Express --> Legacy["API catalogue legacy (démo) + lecture publique"]
+    Express --> Legacy["Surface legacy (démo, développement uniquement)"]
     Express --> Platform["platformRouter.ts — auth, RBAC, studios, publication"]
     Platform --> Store["platformStore.ts — source de vérité"]
     Store --> JSON[("platform-store.json (écriture atomique)")]
     Store --> Uploads[("uploads/<projectId>/ (builds)")]
-    Platform --> Public["/api/public/games — catalogue fusionné"]
+    Platform --> Public["/api/public/games — catalogue publié uniquement"]
     Legacy --> Public
 ```
 

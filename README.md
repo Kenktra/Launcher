@@ -48,9 +48,10 @@ publique reste en ligne pendant la vérification.
 
 ### Catalogue
 
-`DISCOVER` et les routes `/api/games` fusionnent les jeux legacy et les jeux de studios publiés.
-Seuls les projets ayant une version publiée sont visibles ; les brouillons, soumissions et refus
-restent privés. Pagination, recherche, filtres catégorie/plateforme/runtime/tri.
+`DISCOVER` et `/api/games` lisent uniquement les projets de studios ayant une version publiée.
+Les brouillons, soumissions et refus restent privés ; le catalogue de démonstration legacy n'est
+exposé qu'en développement et la création rapide legacy est retirée. Pagination, recherche,
+filtres catégorie/plateforme/runtime/tri.
 
 ### Profil joueur
 

@@ -1363,6 +1363,23 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
     return studio.members.some((member) => member.userId === user.id);
   }
 
+
+  /**
+   * Vue projet adaptée à l'appelant : les réviseurs ne voient jamais les
+   * versions en cours de rédaction, même sur un projet déjà publié.
+   */
+  function projectViewFor(user: StoredUser, project: StudioProject) {
+    const view = projectManageView(project, projectStudio(project));
+    if (user.roles.includes(SUPER_ADMIN_ROLE) || isStudioMember(user, projectStudio(project))) {
+      return view;
+    }
+    view.versions = project.versions.filter((version) => version.status !== 'Draft');
+    if (!view.versions.some((version) => version.id === project.pendingVersionId)) {
+      view.pendingVersionId = null;
+    }
+    return view;
+  }
+
   app.get('/api/studios', (_req, res) => {
     return ok(
       res,
@@ -1731,7 +1748,7 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
     const accessible = store.projects.filter((p) => isStudioMember(auth.user, projectStudio(p)));
     return ok(
       res,
-      accessible.map((p) => projectManageView(p, projectStudio(p))),
+      accessible.map((p) => projectViewFor(auth.user, p)),
     );
   });
 
@@ -1741,7 +1758,7 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
     const project = store.projects.find((p) => p.id === req.params.id || p.slug === req.params.id);
     if (!project) return fail(res, 404, 'Projet introuvable.');
     if (!projectAccess(auth.user, project)) return fail(res, 403, 'Accès refusé à ce projet.');
-    return ok(res, projectManageView(project, projectStudio(project)));
+    return ok(res, projectViewFor(auth.user, project));
   });
 
   app.put('/api/studio/projects/:id', (req, res) => {
@@ -2101,9 +2118,11 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
       isPubliclyVisible(project) &&
       project.publishedVersionId === version.id &&
       version.status === 'Published';
+    const studioMember = Boolean(auth && isStudioMember(auth.user, projectStudio(project)));
     const canReview = Boolean(
       auth &&
-        (auth.user.roles.includes(SUPER_ADMIN_ROLE) || projectAccess(auth.user, project)),
+        (studioMember ||
+          (version.status !== 'Draft' && projectAccess(auth.user, project))),
     );
     if (!isPublishedBuild && !canReview) {
       return fail(res, 403, 'Ce fichier n’est pas public ou n’appartient pas à la version publiée.');
@@ -2358,13 +2377,14 @@ export function registerPlatformRoutes(options: PlatformRouterOptions) {
       'ChangesRequested',
       'Rejected',
     ];
-    const visible = auth.user.roles.includes(SUPER_ADMIN_ROLE)
+    const isSuperAdmin = auth.user.roles.includes(SUPER_ADMIN_ROLE);
+    const visible = isSuperAdmin
       ? store.projects
       : store.projects.filter((project) => reviewStatuses.includes(project.status));
     return ok(
       res,
       visible.map((p) => ({
-        ...projectManageView(p, projectStudio(p)),
+        ...projectViewFor(auth.user, p),
         publishedVersion: p.versions.find((v) => v.id === p.publishedVersionId) ?? null,
       })),
     );

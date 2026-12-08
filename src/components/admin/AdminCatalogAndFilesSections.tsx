@@ -9,7 +9,6 @@ import {
   ExternalLink,
   FileJson,
   HardDrive,
-  Plus,
   RefreshCw,
   Rocket,
   Search,
@@ -274,18 +273,17 @@ export function AdminGamesSection({
             Gestion des jeux ({totalCount})
           </h2>
           <p className="text-xs text-ink-secondary">
-            Ajout rapide d'un jeu en quelques clics, édition des métadonnées et retrait contrôlé.
+            Métadonnées et retrait contrôlé. La création et la publication passent par un studio.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setQuickOpen(true)}
+        <Link
+          to="/studio"
           className="inline-flex items-center gap-2 rounded-xl bg-accent px-4 py-2.5 text-xs font-semibold text-accent-contrast transition-colors hover:bg-accent-hover"
         >
-          <Plus className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
-          <span>Ajouter un jeu</span>
-        </button>
+          <Rocket className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
+          <span>Publier via un studio</span>
+        </Link>
       </div>
 
       <form
