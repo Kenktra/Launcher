@@ -1,0 +1,27 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Game Launcher Host Test",
+  "version": "1.2.0",
+  "identifier": "com.gamelauncher.hosttest",
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Game Launcher Host Test",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 360,
+        "minHeight": 560,
+        "resizable": true,
+        "fullscreen": false,
+        "center": true
+      }
+    ]
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi"],
+    "shortDescription": "Version test Windows 11 du host local Game Launcher.",
+    "longDescription": "Version test de Game Launcher pour Windows 11. Le host local reste sur ce PC et se contrôle depuis l'application."
+  }
+}

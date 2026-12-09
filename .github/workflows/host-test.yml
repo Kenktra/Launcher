@@ -1,0 +1,125 @@
+name: Host test installer
+
+# Build the separate Windows 11 test app. It is a prerelease and never
+# replaces the normal launcher release.
+on:
+  push:
+    branches:
+      - main
+      - 'freebuff/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: host-test-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TARGET_DIR: ${{ github.workspace }}/target
+
+jobs:
+  windows:
+    name: Windows 11 host test
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install frontend dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Check frontend
+        run: bun run lint
+
+      - name: Compute test version and config
+        id: version
+        shell: bash
+        env:
+          VERSION: 1.2.${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          node - <<'NODE'
+          const fs = require('fs');
+          const source = 'apps/desktop/src-tauri/tauri.host-test.conf.json';
+          const target = 'apps/desktop/src-tauri/tauri.host-test.build.json';
+          const config = JSON.parse(fs.readFileSync(source, 'utf8'));
+          config.version = process.env.VERSION;
+          fs.writeFileSync(target, JSON.stringify(config, null, 2));
+          NODE
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Building Game Launcher Host Test $VERSION"
+
+      - name: Build Windows bundles
+        working-directory: apps/desktop
+        shell: bash
+        env:
+          VITE_HOST_TEST: '1'
+          VITE_APP_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          set +e
+          bunx @tauri-apps/cli build --config src-tauri/tauri.host-test.build.json --features host-test > host-test-build.log 2>&1
+          status=$?
+          tail -n 120 host-test-build.log
+          if [ "$status" -ne 0 ]; then
+            msg="$(tail -n 60 host-test-build.log | tr '\n' '~' | tr -d '\r%' | cut -c1-6000)"
+            echo "::error title=Host test build failed::$msg"
+            exit "$status"
+          fi
+
+      - name: Collect and normalize installers
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="${{ steps.version.outputs.version }}"
+          SETUP="GameLauncher-HostTest-${VERSION}-windows-x64-setup.exe"
+          MSI="GameLauncher-HostTest-${VERSION}-windows-x64.msi"
+          mkdir -p bundle-output normalized
+
+          while IFS= read -r -d '' dir; do
+            cp -R "$dir/." bundle-output/
+          done < <(find target apps/desktop/src-tauri/target -type d -path '*/release/bundle' -print0 2>/dev/null || true)
+
+          find bundle-output -type f -name '*.exe' -exec cp {} "normalized/$SETUP" \;
+          find bundle-output -type f -name '*.msi' -exec cp {} "normalized/$MSI" \;
+          test -f "normalized/$SETUP"
+          test -f "normalized/$MSI"
+
+          cp "normalized/$SETUP" normalized/GameLauncher-HostTest-windows-x64-setup.exe
+          cp "normalized/$MSI" normalized/GameLauncher-HostTest-windows-x64.msi
+          (cd normalized && sha256sum * > ../SHA256SUMS-host-test.txt)
+          ls -lh normalized
+
+      - name: Publish host test prerelease
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: host-test-v${{ steps.version.outputs.version }}
+          name: Game Launcher Host Test v${{ steps.version.outputs.version }}
+          draft: false
+          prerelease: true
+          generate_release_notes: false
+          files: |
+            normalized/*
+            SHA256SUMS-host-test.txt
+          body: |
+            ## Game Launcher Host Test
+
+            Version test Windows 11 x64 : `${{ steps.version.outputs.version }}`
+
+            - Application séparée, avec son propre identifiant et ses propres données.
+            - Host local seulement sur `127.0.0.1`, avec un code à usage unique.
+            - Le host continue en arrière-plan quand la fenêtre est fermée.
+            - Aucune mise à jour automatique dans cette version test.
+            - Installeur non signé : SmartScreen peut afficher un avertissement.
+
+            Cette release est une **prerelease**. Le launcher normal et sa release
+            `latest` ne sont pas remplacés.

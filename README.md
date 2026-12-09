@@ -21,6 +21,9 @@ Dernière version publiée : **[github.com/Kenktra/Launcher/releases/latest](htt
 
 Les fichiers `SHA256SUMS.txt` sont joints à chaque release.
 
+> **Version test Windows 11** : une application séparée avec un host local est
+> publiée en prerelease. Voir [`docs/HOST_TEST.md`](docs/HOST_TEST.md).
+
 > La CI publie la release automatiquement (workflow `Release installers`).
 > Si la page est vide, lancez ce workflow depuis l’onglet **Actions** ; les
 > liens ci-dessus fonctionnent dès que la release est créée.
