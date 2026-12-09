@@ -52,27 +52,11 @@ function rgbToHsl(color: number[]): [number, number, number] {
   return [hue * 60, saturation * 100, lightness * 100];
 }
 
-export function shiftLightness(color: number[], delta: number): number[] {
+/** Garde la teinte de la jaquette, mais borde sa luminosité pour la teinte de survol. */
+export function tintColor(color: number[] | undefined): number[] {
+  if (!color || color.length < 3) return [112, 120, 130];
   const [hue, saturation, lightness] = rgbToHsl(color);
-  return hslToRgb(hue, saturation, Math.min(96, Math.max(8, lightness + delta)));
-}
-
-/** Garde la teinte de la jaquette, mais force une luminosité lisible sur fond sombre. */
-export function readableAccent(color: number[] | undefined): number[] {
-  if (!color || color.length < 3) return [215, 219, 224];
-  const [hue, saturation, lightness] = rgbToHsl(color);
-  return hslToRgb(hue, saturation, Math.min(72, Math.max(52, lightness)));
-}
-
-export function contrastColor(color: number[]): string {
-  const [red, green, blue] = color.slice(0, 3).map((channel) => {
-    const value = channel / 255;
-    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-  });
-  const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
-  const withWhite = 1.05 / (luminance + 0.05);
-  const withDark = (luminance + 0.05) / 0.053;
-  return withDark >= withWhite ? '#0a0c10' : '#ffffff';
+  return hslToRgb(hue, saturation, Math.min(52, Math.max(28, lightness)));
 }
 
 /** Palette déterministe de la jaquette de secours, sans lire de fichier. */

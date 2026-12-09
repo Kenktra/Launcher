@@ -1171,13 +1171,14 @@ export function SettingsPage() {
           Survol des jeux
         </h2>
         <p className="mt-1 text-xs text-ink-secondary">
-          Une onde de couleur part du centre de la jaquette et couvre la page. Les couleurs
-          viennent de l’image du jeu.
+          Au survol, un rond de couleur part du centre de la jaquette et teinte uniquement les
+          pixels qu’il recouvre. Plus il grandit, plus l’interface change de couleur ; les jaquettes
+          gardent leurs vraies couleurs.
         </p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <label className="block sm:col-span-2">
             <span className="mb-1.5 flex items-center justify-between gap-2 text-xs font-medium text-ink-secondary">
-              Durée de l’onde
+              Durée du rond
               <span className="text-[10px] text-ink-muted">{shownDuration} ms</span>
             </span>
             <input
@@ -1196,11 +1197,11 @@ export function SettingsPage() {
                 }, 250);
               }}
               className="w-full accent-[var(--accent-primary)]"
-              aria-label="Durée de l’onde de couleur"
+              aria-label="Durée de la teinte de survol"
             />
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-xs font-medium text-ink-secondary">Bord de l’onde</span>
+            <span className="mb-1.5 block text-xs font-medium text-ink-secondary">Bord du rond</span>
             <select
               value={hoverEdge}
               onChange={(event) =>
@@ -1229,8 +1230,9 @@ export function SettingsPage() {
           </label>
         </div>
         <p className="mt-3 text-[11px] leading-relaxed text-ink-muted">
-          L’onde s’arrête quand « Réduire les animations » est actif. Le clavier déclenche le
-          même effet.
+          Le rond se referme vers le centre : chaque pixel reprend sa couleur dès que le rond le
+          quitte. L’effet s’arrête quand « Réduire les animations » est actif. Le clavier déclenche
+          le même effet.
         </p>
       </section>
 

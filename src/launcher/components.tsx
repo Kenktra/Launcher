@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type FocusEvent as ReactFocusEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type FocusEvent as ReactFocusEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import {
   ChevronDown,
   Gamepad2,
@@ -16,14 +16,7 @@ import { isTauriRuntime } from '@/config/env';
 import { useLauncherStore } from './store';
 import { useGameHoverRipple } from './hoverRipple';
 import { bridge } from './bridge';
-import {
-  contrastColor,
-  fallbackPalette,
-  paletteColors,
-  paletteToRgb,
-  readableAccent,
-  shiftLightness,
-} from './palette';
+import { fallbackPalette } from './palette';
 import { useThemeStore, LIQUID_GLASS_THEMES, LIQUID_GLASS_THEME_LIST } from '@/stores/themeStore';
 import { useCustomizerStore } from './customizer/store';
 import type { LocalGame, Palette, Platform } from './types';
@@ -65,33 +58,6 @@ export function formatRelativeDate(value?: string | null): string {
   return date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
-
-
-function paletteStyle(palette: Palette | null): CSSProperties {
-  const colors = palette ? paletteColors(palette) : null;
-  const accent = colors ? readableAccent(colors.primary) : [215, 219, 224];
-  const secondary = colors ? readableAccent(colors.secondary) : [155, 161, 170];
-  const gameAccent = colors ? paletteToRgb(colors.primary) : '215, 219, 224';
-  const gameSecondary = colors ? paletteToRgb(colors.secondary) : '155, 161, 170';
-  const gameTertiary = colors ? paletteToRgb(colors.tertiary) : '101, 106, 115';
-  return {
-    '--game-accent': gameAccent,
-    '--game-secondary': gameSecondary,
-    '--game-tertiary': gameTertiary,
-    ...(palette
-      ? {
-          '--accent-primary': `rgb(${accent.join(', ')})`,
-          '--accent-hover': `rgb(${shiftLightness(accent, 10).join(', ')})`,
-          '--accent-soft': `rgba(${accent.join(', ')}, 0.2)`,
-          '--accent-secondary': `rgb(${secondary.join(', ')})`,
-          '--accent-secondary-hover': `rgb(${shiftLightness(secondary, 10).join(', ')})`,
-          '--accent-contrast': contrastColor(accent),
-          '--accent-primary-rgb': accent.join(', '),
-        }
-      : {}),
-  } as CSSProperties;
-}
-
 export function GameCard({
   game,
   onLaunch,
@@ -105,7 +71,6 @@ export function GameCard({
   onRemove: () => void;
   onSetCover: () => void;
 }) {
-  const cardRef = useRef<HTMLDivElement | null>(null);
   const coverRef = useRef<HTMLDivElement | null>(null);
   const hovered = useRef(false);
   const focused = useRef(false);
@@ -150,7 +115,8 @@ export function GameCard({
 
   const stopPalette = (point?: { x: number; y: number }) => {
     if (!tokenRef.current) return;
-    ripple.end(tokenRef.current, point);
+    rippleRef.current.end(tokenRef.current, point);
+    tokenRef.current = 0;
   };
 
   const handlePointerEnter = () => {
@@ -161,6 +127,11 @@ export function GameCard({
   const handlePointerLeave = (event: ReactPointerEvent<HTMLDivElement>) => {
     hovered.current = false;
     if (!focused.current) stopPalette({ x: event.clientX, y: event.clientY });
+  };
+
+  const handleTouchEnd = () => {
+    hovered.current = false;
+    if (!focused.current) stopPalette();
   };
 
   const handleFocus = (event: ReactFocusEvent<HTMLDivElement>) => {
@@ -178,34 +149,22 @@ export function GameCard({
     if (!hovered.current) stopPalette();
   };
 
-  const cardActive = tokenRef.current !== 0 && ripple.activeToken === tokenRef.current;
-  const style = paletteStyle(cardActive ? palette ?? fallbackPalette(game.title) : null);
-
-  const handlePointer = (event: ReactPointerEvent<HTMLDivElement>) => {
-    const element = cardRef.current;
-    if (!element) return;
-    const rect = element.getBoundingClientRect();
-    element.style.setProperty('--pointer-x', `${((event.clientX - rect.left) / rect.width) * 100}%`);
-    element.style.setProperty('--pointer-y', `${((event.clientY - rect.top) / rect.height) * 100}%`);
-  };
-
   return (
     <div
-      ref={cardRef}
       data-game-id={game.id}
       className="game-card liquid-glass-panel group relative flex flex-col overflow-hidden rounded-2xl border border-white/12 bg-surface/80 outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
-      style={style}
       tabIndex={0}
       role="group"
       aria-label={game.title}
       onPointerEnter={handlePointerEnter}
       onPointerLeave={handlePointerLeave}
-      onPointerMove={handlePointer}
       onFocus={handleFocus}
       onBlur={handleBlur}
       onTouchStart={startPalette}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchEnd}
     >
-      <div ref={coverRef} className="relative aspect-[16/9] overflow-hidden bg-black/40">
+      <div ref={coverRef} data-game-cover className="relative aspect-[16/9] overflow-hidden bg-black/40">
         <CoverImage
           src={game.coverUrl}
           alt={game.title}
@@ -214,7 +173,6 @@ export function GameCard({
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
-        <div className="game-card-glow pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
         <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3">
           <div className="min-w-0">
             <h3 className="truncate text-sm font-semibold text-white drop-shadow">{game.title}</h3>

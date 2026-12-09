@@ -6,13 +6,10 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type ReactNode,
-  type TransitionEvent as ReactTransitionEvent,
 } from 'react';
-import { useThemeStore } from '@/stores/themeStore';
 import { useLauncherStore } from './store';
-import { contrastColor, paletteColors, paletteToRgb, readableAccent, shiftLightness } from './palette';
+import { paletteColors, paletteToRgb, tintColor } from './palette';
 import type { HoverEdge, HoverExit, Palette } from './types';
 
 export interface RipplePoint {
@@ -24,21 +21,12 @@ export interface HoverRippleApi {
   start: (element: HTMLElement | null, palette: Palette) => number;
   update: (token: number, palette: Palette) => void;
   end: (token: number, point?: RipplePoint) => void;
-  activeToken: number | null;
-}
-
-interface ActiveRipple {
-  token: number;
-  palette: Palette;
-  center: RipplePoint;
-  radius: number;
 }
 
 const NOOP_RIPPLE: HoverRippleApi = {
   start: () => 0,
   update: () => undefined,
   end: () => undefined,
-  activeToken: null,
 };
 
 const HoverRippleContext = createContext<HoverRippleApi>(NOOP_RIPPLE);
@@ -47,96 +35,178 @@ export function useGameHoverRipple(): HoverRippleApi {
   return useContext(HoverRippleContext);
 }
 
-function colorOf(color: number[] | undefined, fallback: number[]): string {
-  return `rgb(${paletteToRgb(color ?? fallback)})`;
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+interface ActiveRipple {
+  token: number;
+  palette: Palette;
+  element: HTMLElement;
+  center: RipplePoint;
+  maxRadius: number;
 }
 
-function radiusAt(x: number, y: number): number {
-  const width = typeof window === 'undefined' ? 1440 : window.innerWidth;
-  const height = typeof window === 'undefined' ? 900 : window.innerHeight;
-  return Math.hypot(Math.max(x, width - x), Math.max(y, height - y)) + 96;
+interface Motion {
+  cx: number;
+  cy: number;
+  radius: number;
+  opacity: number;
 }
 
-function rippleTransform(open: boolean, exit: HoverExit, leaving: boolean): string {
-  if (open) return 'scale(1)';
-  if (leaving && exit === 'wipe') return 'translate3d(-120vw, 0, 0) scale(1)';
-  if (leaving && exit === 'fade') return 'scale(1)';
-  return 'scale(0)';
+interface ExitState {
+  mode: HoverExit;
+  from: Motion;
+  point?: RipplePoint;
+  startedAt: number | null;
 }
 
-function rippleStyle(
-  active: ActiveRipple,
-  open: boolean,
-  leaving: boolean,
-  edge: HoverEdge,
-  exit: HoverExit,
-  duration: number,
-  performanceMode: boolean,
-): CSSProperties {
-  const colors = paletteColors(active.palette);
-  const primary = colorOf(colors.primary, [215, 219, 224]);
-  const secondary = colorOf(colors.secondary, [155, 161, 170]);
-  const tertiary = colorOf(colors.tertiary, [101, 106, 115]);
-  const pixelMask =
-    'radial-gradient(circle at center, #000 0%, #000 62%, transparent 82%), radial-gradient(#000 1.4px, transparent 2px)';
-
+function viewportSize() {
+  if (typeof document === 'undefined') return { width: 1440, height: 900 };
+  const root = document.documentElement;
   return {
-    position: 'fixed',
-    left: active.center.x - active.radius,
-    top: active.center.y - active.radius,
-    width: active.radius * 2,
-    height: active.radius * 2,
-    borderRadius: '50%',
-    pointerEvents: 'none',
-    backgroundColor: primary,
-    backgroundImage: [
-      'linear-gradient(180deg, rgba(5, 7, 11, 0.32), rgba(5, 7, 11, 0.58))',
-      `radial-gradient(circle at 22% 18%, ${secondary} 0%, transparent 58%)`,
-      `radial-gradient(circle at 78% 28%, ${tertiary} 0%, transparent 62%)`,
-      `radial-gradient(circle at 50% 84%, ${primary} 0%, transparent 70%)`,
-      `linear-gradient(145deg, ${primary}, ${secondary} 55%, ${tertiary})`,
-    ].join(', '),
-    filter: edge === 'fade' && !performanceMode ? 'blur(30px)' : undefined,
-    opacity: exit === 'fade' && leaving ? 0 : 1,
-    transform: rippleTransform(open, exit, leaving),
-    transformOrigin: 'center',
-    willChange: 'transform, opacity, left, top',
-    transition: [
-      `transform ${duration}ms cubic-bezier(0.22, 1, 0.36, 1)`,
-      `opacity ${duration}ms ease`,
-      `left ${duration}ms cubic-bezier(0.22, 1, 0.36, 1)`,
-      `top ${duration}ms cubic-bezier(0.22, 1, 0.36, 1)`,
-      `width ${duration}ms cubic-bezier(0.22, 1, 0.36, 1)`,
-      `height ${duration}ms cubic-bezier(0.22, 1, 0.36, 1)`,
-    ].join(', '),
-    ...(edge === 'pixels'
-      ? {
-          maskImage: pixelMask,
-          WebkitMaskImage: pixelMask,
-          maskSize: '100% 100%, 9px 9px',
-          WebkitMaskSize: '100% 100%, 9px 9px',
-          maskComposite: 'intersect',
-          WebkitMaskComposite: 'source-in',
-        }
-      : {}),
-  } as CSSProperties;
+    width: root.clientWidth || window.innerWidth,
+    height: root.clientHeight || window.innerHeight,
+  };
+}
+
+function radiusToViewport(center: RipplePoint): number {
+  const { width, height } = viewportSize();
+  return Math.hypot(Math.max(center.x, width - center.x), Math.max(center.y, height - center.y)) + 96;
+}
+
+function easeOutCubic(value: number): number {
+  return 1 - (1 - value) ** 3;
+}
+
+function lerp(from: number, to: number, progress: number): number {
+  return from + (to - from) * progress;
+}
+
+function colorOf(color: number[] | undefined, fallback: number[]): string {
+  return `rgb(${paletteToRgb(tintColor(color ?? fallback))})`;
 }
 
 export function HoverRippleProvider({ children }: { children: ReactNode }) {
   const reducedMotion = useLauncherStore((state) => state.settings.reducedMotion);
-  const performanceMode = useLauncherStore((state) => state.settings.performanceMode);
-  const syncCssVariables = useThemeStore((state) => state.syncCssVariables);
   const duration = useLauncherStore((state) => state.settings.hoverDuration) ?? 700;
   const edge = (useLauncherStore((state) => state.settings.hoverEdge) ?? 'fade') as HoverEdge;
   const exit = (useLauncherStore((state) => state.settings.hoverExit) ?? 'shrink') as HoverExit;
+  const durationRef = useRef(duration);
+  const edgeRef = useRef(edge);
+  const exitRef = useRef(exit);
+  durationRef.current = duration;
+  edgeRef.current = edge;
+  exitRef.current = exit;
+
   const nextToken = useRef(0);
   const activeRef = useRef<ActiveRipple | null>(null);
-  const frameRef = useRef<number | null>(null);
-  const clearTimerRef = useRef<number | null>(null);
-  const exitingRef = useRef(false);
+  const motionRef = useRef<Motion | null>(null);
+  const exitStateRef = useRef<ExitState | null>(null);
+  const enterStartedRef = useRef<number | null>(null);
+  const rafRef = useRef<number | null>(null);
+  const tickRef = useRef<((now: number) => void) | null>(null);
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const fadeCircleRef = useRef<SVGCircleElement | null>(null);
+  const pixelCoreRef = useRef<SVGCircleElement | null>(null);
+  const pixelOuterRef = useRef<SVGCircleElement | null>(null);
+  const holesRef = useRef<SVGGElement | null>(null);
+  const holeRectsRef = useRef<SVGRectElement[]>([]);
+  const syncTimerRef = useRef<number | null>(null);
   const [active, setActive] = useState<ActiveRipple | null>(null);
-  const [open, setOpen] = useState(false);
-  const [leaving, setLeaving] = useState(false);
+  const [viewport, setViewport] = useState(viewportSize);
+
+  const syncHoles = useCallback(() => {
+    const group = holesRef.current;
+    if (!group) return;
+    const covers = Array.from(document.querySelectorAll<HTMLElement>('[data-game-cover]'));
+    if (holeRectsRef.current.length !== covers.length) {
+      while (group.firstChild) group.removeChild(group.firstChild);
+      holeRectsRef.current = covers.map(() => {
+        const node = document.createElementNS(SVG_NS, 'rect');
+        node.setAttribute('fill', '#000000');
+        group.appendChild(node);
+        return node;
+      });
+    }
+    covers.forEach((cover, index) => {
+      const node = holeRectsRef.current[index];
+      if (!node) return;
+      const rect = cover.getBoundingClientRect();
+      node.setAttribute('x', String(rect.left));
+      node.setAttribute('y', String(rect.top));
+      node.setAttribute('width', String(rect.width));
+      node.setAttribute('height', String(rect.height));
+    });
+  }, []);
+
+  const applyMotion = useCallback((motion: Motion) => {
+    const radius = Math.max(0, motion.radius);
+    if (edgeRef.current === 'pixels') {
+      const core = pixelCoreRef.current;
+      const outer = pixelOuterRef.current;
+      const innerRadius = radius * 0.84;
+      if (core) {
+        core.setAttribute('cx', String(motion.cx));
+        core.setAttribute('cy', String(motion.cy));
+        core.setAttribute('r', String(innerRadius));
+      }
+      if (outer) {
+        outer.setAttribute('cx', String(motion.cx));
+        outer.setAttribute('cy', String(motion.cy));
+        outer.setAttribute('r', String(radius));
+      }
+    } else {
+      const circle = fadeCircleRef.current;
+      if (circle) {
+        circle.setAttribute('cx', String(motion.cx));
+        circle.setAttribute('cy', String(motion.cy));
+        circle.setAttribute('r', String(radius));
+      }
+    }
+    if (svgRef.current) svgRef.current.style.opacity = String(motion.opacity);
+  }, []);
+
+  const refreshOverlay = useCallback(() => {
+    syncHoles();
+    const current = activeRef.current;
+    const motion = motionRef.current;
+    if (!current || !motion || exitStateRef.current) return;
+    const rect = current.element.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    const center = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    const previousMax = current.maxRadius;
+    const wasFull = motion.radius >= previousMax - 0.5;
+    current.center = center;
+    current.maxRadius = radiusToViewport(center);
+    motion.cx = center.x;
+    motion.cy = center.y;
+    if (wasFull) motion.radius = current.maxRadius;
+    applyMotion(motion);
+  }, [applyMotion, syncHoles]);
+
+  const scheduleSync = useCallback(() => {
+    if (syncTimerRef.current !== null) window.clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = window.setTimeout(() => {
+      syncTimerRef.current = null;
+      refreshOverlay();
+    }, 280);
+  }, [refreshOverlay]);
+
+  useEffect(() => {
+    const updateViewport = () =>
+      setViewport((current) => {
+        const next = viewportSize();
+        return current.width === next.width && current.height === next.height ? current : next;
+      });
+    updateViewport();
+    window.addEventListener('resize', updateViewport);
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(updateViewport);
+    observer?.observe(document.documentElement);
+    return () => {
+      window.removeEventListener('resize', updateViewport);
+      observer?.disconnect();
+    };
+  }, []);
 
   const start = useCallback(
     (element: HTMLElement | null, palette: Palette) => {
@@ -146,129 +216,240 @@ export function HoverRippleProvider({ children }: { children: ReactNode }) {
       const center = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
       const token = nextToken.current + 1;
       nextToken.current = token;
-      const next = { token, palette, center, radius: radiusAt(center.x, center.y) };
-      activeRef.current = next;
-      exitingRef.current = false;
-      if (clearTimerRef.current !== null) {
-        window.clearTimeout(clearTimerRef.current);
-        clearTimerRef.current = null;
+      const next: ActiveRipple = {
+        token,
+        palette,
+        element,
+        center,
+        maxRadius: radiusToViewport(center),
+      };
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
       }
+      exitStateRef.current = null;
+      enterStartedRef.current = null;
+      setViewport(viewportSize());
+      activeRef.current = next;
+      motionRef.current = { cx: center.x, cy: center.y, radius: 0, opacity: 1 };
       setActive(next);
-      setOpen(false);
-      setLeaving(false);
-      if (frameRef.current !== null) window.cancelAnimationFrame(frameRef.current);
-      frameRef.current = window.requestAnimationFrame(() => {
-        frameRef.current = window.requestAnimationFrame(() => {
-          frameRef.current = null;
-          if (activeRef.current?.token === token && !exitingRef.current) setOpen(true);
-        });
-      });
+      scheduleSync();
       return token;
     },
-    [reducedMotion],
+    [reducedMotion, scheduleSync],
   );
 
   const update = useCallback((token: number, palette: Palette) => {
-    setActive((current) => {
-      if (!current || current.token !== token) return current;
-      const next = { ...current, palette };
-      activeRef.current = next;
-      return next;
-    });
+    const current = activeRef.current;
+    if (!current || current.token !== token) return;
+    activeRef.current = { ...current, palette };
+    setActive((value) => (value && value.token === token ? { ...value, palette } : value));
   }, []);
 
-  const end = useCallback(
-    (token: number, point?: RipplePoint) => {
+  const end = useCallback((token: number, point?: RipplePoint) => {
+    const current = activeRef.current;
+    const motion = motionRef.current;
+    if (!token || !current || current.token !== token || !motion || exitStateRef.current) return;
+    exitStateRef.current = {
+      mode: exitRef.current,
+      from: { ...motion },
+      point,
+      startedAt: null,
+    };
+    if (rafRef.current === null && tickRef.current) {
+      rafRef.current = window.requestAnimationFrame(tickRef.current);
+    }
+    scheduleSync();
+  }, [scheduleSync]);
+
+  useEffect(() => {
+    if (!active) return;
+    const finish = () => {
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      if (syncTimerRef.current !== null) {
+        window.clearTimeout(syncTimerRef.current);
+        syncTimerRef.current = null;
+      }
+      activeRef.current = null;
+      motionRef.current = null;
+      exitStateRef.current = null;
+      enterStartedRef.current = null;
+      setActive(null);
+    };
+    const tick = (now: number) => {
       const current = activeRef.current;
-      if (!token || !current || current.token !== token) return;
-      if (frameRef.current !== null) {
-        window.cancelAnimationFrame(frameRef.current);
-        frameRef.current = null;
-      }
-      exitingRef.current = true;
-      if (exit === 'fade') {
-        setLeaving(true);
-      } else {
-        if (exit === 'pointer' && point) {
-          const next = { ...current, center: point, radius: radiusAt(point.x, point.y) };
-          activeRef.current = next;
-          setActive(next);
+      const motion = motionRef.current;
+      if (!current || !motion) return;
+      const durationMs = Math.max(120, durationRef.current);
+      const run = exitStateRef.current;
+      if (run) {
+        if (run.startedAt === null) run.startedAt = now;
+        const progress = Math.min(1, (now - run.startedAt) / durationMs);
+        const eased = easeOutCubic(progress);
+        const from = run.from;
+        if (run.mode === 'fade') {
+          motion.cx = from.cx;
+          motion.cy = from.cy;
+          motion.radius = from.radius;
+          motion.opacity = from.opacity * (1 - eased);
+        } else if (run.mode === 'pointer' && run.point) {
+          motion.cx = lerp(from.cx, run.point.x, eased);
+          motion.cy = lerp(from.cy, run.point.y, eased);
+          motion.radius = from.radius * (1 - eased);
+          motion.opacity = 1 - 0.3 * eased;
+        } else if (run.mode === 'wipe') {
+          const { width } = viewportSize();
+          motion.cx = lerp(from.cx, -(width + from.radius * 2 + 48), eased);
+          motion.cy = from.cy;
+          motion.radius = from.radius;
+          motion.opacity = 1 - 0.15 * eased;
+        } else {
+          motion.cx = from.cx;
+          motion.cy = from.cy;
+          motion.radius = from.radius * (1 - eased);
+          motion.opacity = 1;
         }
-        setLeaving(exit === 'wipe');
-        setOpen(false);
+        syncHoles();
+        applyMotion(motion);
+        if (progress < 1) {
+          rafRef.current = window.requestAnimationFrame(tick);
+        } else {
+          finish();
+        }
+        return;
       }
-      if (clearTimerRef.current !== null) window.clearTimeout(clearTimerRef.current);
-      clearTimerRef.current = window.setTimeout(() => {
-        if (activeRef.current?.token !== token) return;
-        activeRef.current = null;
-        setActive(null);
-        setOpen(false);
-        setLeaving(false);
-        exitingRef.current = false;
-        clearTimerRef.current = null;
-      }, duration + 120);
-    },
-    [duration, exit],
-  );
+      const rect = current.element.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        current.center = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+        current.maxRadius = radiusToViewport(current.center);
+      }
+      if (enterStartedRef.current === null) enterStartedRef.current = now;
+      const progress = Math.min(1, (now - enterStartedRef.current) / durationMs);
+      const eased = easeOutCubic(progress);
+      motion.cx = current.center.x;
+      motion.cy = current.center.y;
+      motion.radius = current.maxRadius * eased;
+      motion.opacity = 1;
+      syncHoles();
+      applyMotion(motion);
+      if (progress < 1) {
+        rafRef.current = window.requestAnimationFrame(tick);
+      } else {
+        rafRef.current = null;
+      }
+    };
+    tickRef.current = tick;
+    syncHoles();
+    if (motionRef.current) applyMotion(motionRef.current);
+    rafRef.current = window.requestAnimationFrame(tick);
+    const refreshHoles = () => refreshOverlay();
+    window.addEventListener('scroll', refreshHoles, true);
+    window.addEventListener('resize', refreshHoles);
+    return () => {
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+        rafRef.current = null;
+      }
+      if (syncTimerRef.current !== null) {
+        window.clearTimeout(syncTimerRef.current);
+        syncTimerRef.current = null;
+      }
+      tickRef.current = null;
+      window.removeEventListener('scroll', refreshHoles, true);
+      window.removeEventListener('resize', refreshHoles);
+      const group = holesRef.current;
+      if (group) while (group.firstChild) group.removeChild(group.firstChild);
+      holeRectsRef.current = [];
+    };
+  }, [active, applyMotion, refreshOverlay, syncHoles, edge]);
 
   useEffect(
     () => () => {
-      if (frameRef.current !== null) window.cancelAnimationFrame(frameRef.current);
-      if (clearTimerRef.current !== null) window.clearTimeout(clearTimerRef.current);
+      if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
+      if (syncTimerRef.current !== null) window.clearTimeout(syncTimerRef.current);
     },
     [],
   );
 
-  useEffect(() => {
-    if (!active) return;
-    const colors = paletteColors(active.palette);
-    const accent = readableAccent(colors.primary);
-    const secondary = readableAccent(colors.secondary);
-    const root = document.documentElement;
-    root.style.setProperty('--accent-primary', `rgb(${accent.join(', ')})`);
-    root.style.setProperty('--accent-hover', `rgb(${shiftLightness(accent, 10).join(', ')})`);
-    root.style.setProperty('--accent-soft', `rgba(${accent.join(', ')}, 0.2)`);
-    root.style.setProperty('--accent-secondary', `rgb(${secondary.join(', ')})`);
-    root.style.setProperty('--accent-secondary-hover', `rgb(${shiftLightness(secondary, 10).join(', ')})`);
-    root.style.setProperty('--accent-contrast', contrastColor(accent));
-    root.style.setProperty('--accent-primary-rgb', accent.join(', '));
-    return () => {
-      syncCssVariables();
-    };
-  }, [active, syncCssVariables]);
-
-  const handleTransitionEnd = (event: ReactTransitionEvent<HTMLDivElement>) => {
-    if (event.propertyName !== 'transform' && event.propertyName !== 'opacity') return;
-    if (open && !leaving) return;
-    if (frameRef.current !== null) {
-      window.cancelAnimationFrame(frameRef.current);
-      frameRef.current = null;
-    }
-    if (clearTimerRef.current !== null) {
-      window.clearTimeout(clearTimerRef.current);
-      clearTimerRef.current = null;
-    }
-    activeRef.current = null;
-    exitingRef.current = false;
-    setActive(null);
-    setOpen(false);
-    setLeaving(false);
-  };
-
-  const value = useMemo(
-    () => ({ start, update, end, activeToken: active?.token ?? null }),
-    [start, update, end, active?.token],
-  );
-  const style = active
-    ? rippleStyle(active, open, leaving, edge, exit, duration, performanceMode)
-    : undefined;
+  const value = useMemo(() => ({ start, update, end }), [start, update, end]);
+  const colors = active ? paletteColors(active.palette) : null;
+  const primary = colorOf(colors?.primary, [215, 219, 224]);
+  const secondary = colorOf(colors?.secondary, [155, 161, 170]);
+  const tertiary = colorOf(colors?.tertiary, [101, 106, 115]);
 
   return (
     <HoverRippleContext.Provider value={value}>
       {children}
-      <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[1] overflow-hidden">
-        {active && style ? <div key={active.token} style={style} onTransitionEnd={handleTransitionEnd} /> : null}
-      </div>
+      {active ? (
+        <svg
+          ref={svgRef}
+          aria-hidden="true"
+          width="100%"
+          height="100%"
+          viewBox={`0 0 ${viewport.width} ${viewport.height}`}
+          preserveAspectRatio="none"
+          className="pointer-events-none fixed inset-0 z-[65] h-full w-full"
+          opacity={0}
+        >
+          <defs>
+            <linearGradient id="hover-ripple-tint" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stopColor={primary} />
+              <stop offset="52%" stopColor={secondary} />
+              <stop offset="100%" stopColor={tertiary} />
+            </linearGradient>
+            <radialGradient id="hover-ripple-soft-edge" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#ffffff" />
+              <stop offset="90%" stopColor="#ffffff" />
+              <stop offset="100%" stopColor="#000000" />
+            </radialGradient>
+            <pattern id="hover-ripple-dots" width="6" height="6" patternUnits="userSpaceOnUse">
+              <rect width="6" height="6" fill="#000000" />
+              <circle cx="2" cy="2" r="2.2" fill="#ffffff" />
+            </pattern>
+            <mask
+              id="hover-ripple-dot-mask"
+              maskUnits="userSpaceOnUse"
+              x="0"
+              y="0"
+              width={viewport.width}
+              height={viewport.height}
+            >
+              <rect width={viewport.width} height={viewport.height} fill="url(#hover-ripple-dots)" />
+            </mask>
+            <mask
+              id="hover-ripple-mask"
+              maskUnits="userSpaceOnUse"
+              x="0"
+              y="0"
+              width={viewport.width}
+              height={viewport.height}
+            >
+              <rect width={viewport.width} height={viewport.height} fill="#000000" />
+              {edge === 'pixels' ? (
+                <>
+                  <g mask="url(#hover-ripple-dot-mask)">
+                    <circle ref={pixelOuterRef} cx="0" cy="0" r="0" fill="#ffffff" />
+                  </g>
+                  <circle ref={pixelCoreRef} cx="0" cy="0" r="0" fill="#ffffff" />
+                </>
+              ) : (
+                <circle ref={fadeCircleRef} cx="0" cy="0" r="0" fill="url(#hover-ripple-soft-edge)" />
+              )}
+              <g ref={holesRef} fill="#000000" />
+            </mask>
+          </defs>
+          <rect
+            width={viewport.width}
+            height={viewport.height}
+            fill="url(#hover-ripple-tint)"
+            mask="url(#hover-ripple-mask)"
+            opacity="0.46"
+          />
+        </svg>
+      ) : null}
     </HoverRippleContext.Provider>
   );
 }
