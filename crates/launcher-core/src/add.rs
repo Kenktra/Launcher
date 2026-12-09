@@ -145,7 +145,7 @@ pub fn inspect_launch_target(path: &Path) -> CoreResult<LaunchTargetInfo> {
             {
                 let fingerprint = fingerprint_for(&canonical, &metadata, Some(&stem))?;
                 Ok(LaunchTargetInfo {
-                    canonical_path: canonical,
+                    canonical_path: canonical.clone(),
                     kind: LaunchKind::WindowsShortcut,
                     title: stem.clone(),
                     args: Vec::new(),

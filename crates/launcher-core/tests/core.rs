@@ -53,10 +53,15 @@ fn database_migrates_and_device_id_is_stable() {
 #[cfg(unix)]
 #[test]
 fn adds_executable_detects_duplicate_and_launches() {
-    let path = std::path::PathBuf::from("/bin/true");
+    // Exécutable créé par le test : le nom du binaire système varie selon
+    // l'image (par exemple /bin/true vers /usr/bin/gnutrue).
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("demo-game");
+    fs::write(&path, "#!/bin/sh\nexit 0\n").unwrap();
+    make_executable(&path);
     let mut db = Database::open_in_memory().unwrap();
     let added = add_game(&mut db, AddGameInput::new(path.clone())).unwrap();
-    assert_eq!(added.game.title, "true");
+    assert_eq!(added.game.title, "demo-game");
     assert_eq!(added.game.platform, Platform::current());
     assert_eq!(db.list_games().unwrap().len(), 1);
 
@@ -68,7 +73,7 @@ fn adds_executable_detects_duplicate_and_launches() {
 
     let launched = launch_game(&mut db, &added.game.id, true, false).unwrap();
     assert!(launched.pid > 0);
-    assert!(launched.command.contains("true"));
+    assert!(launched.command.contains("demo-game"));
 }
 
 #[cfg(unix)]
