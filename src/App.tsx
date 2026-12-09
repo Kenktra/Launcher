@@ -5,6 +5,7 @@ import {
   HomePage,
   KnownPage,
   LibraryPage,
+  LoginPage,
   SettingsPage,
   WelcomePage,
 } from './launcher/pages/local';
@@ -15,6 +16,7 @@ export default function App() {
     <HashRouter>
       <Routes>
         <Route path="/welcome" element={<WelcomePage />} />
+        <Route path="/login" element={<LoginPage />} />
         <Route element={<LauncherShell />}>
           <Route index element={<HomePage />} />
           <Route path="library" element={<LibraryPage />} />

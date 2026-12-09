@@ -29,6 +29,7 @@ pub fn run() {
             commands::launcher_scan_action,
             commands::launcher_get_palette,
             commands::launcher_set_profile,
+            commands::launcher_login,
             commands::launcher_get_settings,
             commands::launcher_set_settings,
         ])

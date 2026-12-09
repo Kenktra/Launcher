@@ -10,6 +10,7 @@ beforeEach(() => {
     ready: false,
     loading: false,
     profile: null,
+    locked: false,
     games: [],
     scanGames: [],
     scanProgress: null,
@@ -23,7 +24,7 @@ describe('Game Launcher', () => {
   it('affiche la création du profil local au premier démarrage', async () => {
     render(<App />);
     expect(
-      await screen.findByRole('heading', { name: /Crée ton profil local/i }),
+      await screen.findByRole('heading', { name: /Crée ton compte local/i }),
     ).toBeInTheDocument();
     expect(screen.getByLabelText(/Pseudo/i)).toBeInTheDocument();
   });

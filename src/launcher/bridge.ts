@@ -16,8 +16,10 @@ import type {
 } from './types';
 
 const LS_PROFILE = 'gl.launcher.profile.v1';
+const LS_PASSWORD = 'gl.launcher.password.v1';
 const LS_GAMES = 'gl.launcher.games.v1';
 const LS_SETTINGS = 'gl.launcher.settings.v1';
+const BROWSER_PASSWORD_ITERATIONS = 100_000;
 const NATIVE_ONLY = "Cette fonction nécessite l'application native.";
 
 const DEFAULT_SETTINGS: AppSettings = {
@@ -44,6 +46,44 @@ function writeStorage(key: string, value: unknown): void {
   } catch {
     // stockage plein ou bloqué : l'état mémoire reste utilisable
   }
+}
+
+interface BrowserPasswordRecord {
+  salt: string;
+  hash: string;
+  iterations: number;
+}
+
+function bytesToHex(bytes: Uint8Array): string {
+  return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+function hexToBytes(value: string): Uint8Array<ArrayBuffer> {
+  const bytes = new Uint8Array(value.length / 2);
+  for (let index = 0; index < bytes.length; index += 1) {
+    bytes[index] = Number.parseInt(value.slice(index * 2, index * 2 + 2), 16);
+  }
+  return bytes;
+}
+
+async function deriveBrowserPassword(
+  password: string,
+  salt: Uint8Array<ArrayBuffer>,
+  iterations: number,
+): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(password),
+    'PBKDF2',
+    false,
+    ['deriveBits'],
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
+    key,
+    256,
+  );
+  return bytesToHex(new Uint8Array(bits));
 }
 
 function detectBrowserPlatform(): LocalGame['platform'] {
@@ -73,11 +113,13 @@ function saveBrowserGames(games: LocalGame[]): void {
 }
 
 function browserBootstrap(): Bootstrap {
+  const profile = readStorage<LocalProfile | null>(LS_PROFILE, null);
+  const password = readStorage<BrowserPasswordRecord | null>(LS_PASSWORD, null);
   return {
     platform: detectBrowserPlatform(),
     deviceId: 'navigateur',
     games: browserGames(),
-    profile: readStorage<LocalProfile | null>(LS_PROFILE, null),
+    profile: profile && password ? profile : null,
     settings: { ...DEFAULT_SETTINGS, ...readStorage<Partial<AppSettings>>(LS_SETTINGS, {}) },
   };
 }
@@ -226,17 +268,47 @@ export const bridge = {
     return call<Palette>('launcher_get_palette', { path });
   },
 
-  async setProfile(pseudo: string, displayName: string): Promise<LocalProfile> {
+  async setProfile(pseudo: string, displayName: string, password: string): Promise<LocalProfile> {
     if (!isTauriRuntime()) {
+      if (password.length < 8) {
+        throw new Error('Le mot de passe doit contenir au moins 8 caractères.');
+      }
+      const salt = crypto.getRandomValues(new Uint8Array(16));
+      const record: BrowserPasswordRecord = {
+        salt: bytesToHex(salt),
+        hash: await deriveBrowserPassword(password, salt, BROWSER_PASSWORD_ITERATIONS),
+        iterations: BROWSER_PASSWORD_ITERATIONS,
+      };
       const profile: LocalProfile = {
         pseudo: pseudo.trim(),
         displayName: displayName.trim() || pseudo.trim(),
         createdAt: new Date().toISOString(),
       };
       writeStorage(LS_PROFILE, profile);
+      writeStorage(LS_PASSWORD, record);
       return profile;
     }
-    return call<LocalProfile>('launcher_set_profile', { pseudo, displayName });
+    return call<LocalProfile>('launcher_set_profile', { pseudo, displayName, password });
+  },
+
+  async login(password: string): Promise<LocalProfile> {
+    if (!isTauriRuntime()) {
+      const profile = readStorage<LocalProfile | null>(LS_PROFILE, null);
+      const record = readStorage<BrowserPasswordRecord | null>(LS_PASSWORD, null);
+      if (!profile || !record) {
+        throw new Error('Aucun compte local sur cet ordinateur.');
+      }
+      const hash = await deriveBrowserPassword(
+        password,
+        hexToBytes(record.salt),
+        record.iterations,
+      );
+      if (hash !== record.hash) {
+        throw new Error('Mot de passe incorrect.');
+      }
+      return profile;
+    }
+    return call<LocalProfile>('launcher_login', { password });
   },
 
   async getSettings(): Promise<AppSettings> {

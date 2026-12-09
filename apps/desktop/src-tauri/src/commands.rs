@@ -1,4 +1,5 @@
 use launcher_core::add::add_game;
+use launcher_core::auth::{hash_password, validate_password, verify_password, PasswordRecord};
 use launcher_core::db::now;
 use launcher_core::launch::launch_game_with_child;
 use launcher_core::models::{
@@ -241,6 +242,13 @@ fn read_profile(db: &Database) -> Option<LocalProfileFile> {
         .and_then(|value| serde_json::from_value(value).ok())
 }
 
+fn read_password_record(db: &Database) -> Option<PasswordRecord> {
+    db.get_setting("local_password")
+        .ok()
+        .flatten()
+        .and_then(|value| serde_json::from_value(value).ok())
+}
+
 #[tauri::command]
 pub fn launcher_bootstrap(state: State<'_, LauncherState>) -> Result<BootstrapView, String> {
     let db = db_lock(&state)?;
@@ -253,7 +261,11 @@ pub fn launcher_bootstrap(state: State<'_, LauncherState>) -> Result<BootstrapVi
             .into_iter()
             .map(game_view)
             .collect(),
-        profile: read_profile(&db),
+        profile: if read_password_record(&db).is_some() {
+            read_profile(&db)
+        } else {
+            None
+        },
         settings: read_settings(&db),
     })
 }
@@ -553,14 +565,19 @@ pub fn launcher_get_palette(
 pub fn launcher_set_profile(
     pseudo: String,
     display_name: String,
+    password: String,
     state: State<'_, LauncherState>,
 ) -> Result<LocalProfileFile, String> {
     let pseudo = pseudo.trim().to_string();
     if pseudo.len() < 2 || pseudo.len() > 32 {
         return Err("Le pseudo local doit contenir entre 2 et 32 caractères.".to_string());
     }
+    validate_password(&password).map_err(err)?;
     let db = db_lock(&state)?;
     let existing = read_profile(&db);
+    if existing.is_some() && read_password_record(&db).is_some() {
+        return Err("Un compte local existe déjà sur cet ordinateur.".to_string());
+    }
     let profile = LocalProfileFile {
         pseudo,
         display_name: if display_name.trim().is_empty() {
@@ -570,11 +587,33 @@ pub fn launcher_set_profile(
         },
         created_at: existing.map(|value| value.created_at).unwrap_or_else(now),
     };
+    let record = hash_password(&password).map_err(err)?;
     db.set_setting(
         "local_profile",
         &serde_json::to_value(&profile).map_err(err)?,
     )
     .map_err(err)?;
+    db.set_setting(
+        "local_password",
+        &serde_json::to_value(&record).map_err(err)?,
+    )
+    .map_err(err)?;
+    Ok(profile)
+}
+
+#[tauri::command]
+pub fn launcher_login(
+    password: String,
+    state: State<'_, LauncherState>,
+) -> Result<LocalProfileFile, String> {
+    let db = db_lock(&state)?;
+    let profile =
+        read_profile(&db).ok_or_else(|| "Aucun compte local sur cet ordinateur.".to_string())?;
+    let record = read_password_record(&db)
+        .ok_or_else(|| "Aucun mot de passe local. Recrée le compte.".to_string())?;
+    if !verify_password(&password, &record).map_err(err)? {
+        return Err("Mot de passe incorrect.".to_string());
+    }
     Ok(profile)
 }
 

@@ -40,6 +40,7 @@ interface LauncherState {
   deviceId: string;
   games: LocalGame[];
   profile: LocalProfile | null;
+  locked: boolean;
   settings: AppSettings;
   scanGames: ScanGame[];
   scanFilter: 'all' | ScanStatus;
@@ -50,7 +51,9 @@ interface LauncherState {
 
   bootstrap: () => Promise<void>;
   refreshGames: () => Promise<void>;
-  createProfile: (pseudo: string, displayName: string) => Promise<void>;
+  createProfile: (pseudo: string, displayName: string, password: string) => Promise<void>;
+  login: (password: string) => Promise<void>;
+  lock: () => void;
   addGame: (input: Parameters<typeof bridge.addGame>[0]) => Promise<LocalGame>;
   removeGame: (gameId: string) => Promise<void>;
   toggleFavorite: (gameId: string) => Promise<void>;
@@ -72,6 +75,7 @@ export const useLauncherStore = create<LauncherState>((set, get) => ({
   deviceId: '',
   games: [],
   profile: null,
+  locked: false,
   settings: DEFAULT_SETTINGS,
   scanGames: [],
   scanFilter: 'all',
@@ -92,6 +96,7 @@ export const useLauncherStore = create<LauncherState>((set, get) => ({
         deviceId: data.deviceId,
         games: data.games,
         profile: data.profile,
+        locked: Boolean(data.profile),
         settings: data.settings ?? DEFAULT_SETTINGS,
       });
 
@@ -114,18 +119,37 @@ export const useLauncherStore = create<LauncherState>((set, get) => ({
     }
   },
 
-  createProfile: async (pseudo, displayName) => {
+  createProfile: async (pseudo, displayName, password) => {
     try {
-      const profile = await bridge.setProfile(pseudo, displayName);
-      set({ profile });
+      const profile = await bridge.setProfile(pseudo, displayName, password);
+      set({ profile, locked: false });
       useToastStore.getState().pushToast({
         tone: 'success',
-        title: 'Profil local créé',
+        title: 'Compte local créé',
         description: `Bienvenue ${profile.displayName}.`,
       });
     } catch (error) {
       throw new Error(toastError(error));
     }
+  },
+
+  login: async (password) => {
+    try {
+      const profile = await bridge.login(password);
+      set({ profile, locked: false });
+      useToastStore.getState().pushToast({
+        tone: 'success',
+        title: 'Connexion réussie',
+        description: `Bienvenue ${profile.displayName}.`,
+      });
+    } catch (error) {
+      throw new Error(toastError(error));
+    }
+  },
+
+  lock: () => {
+    set({ locked: true });
+    useToastStore.getState().pushToast({ tone: 'info', title: 'Application verrouillée' });
   },
 
   addGame: async (input) => {

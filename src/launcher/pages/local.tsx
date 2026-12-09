@@ -9,6 +9,8 @@ import {
   HardDrive,
   Image as ImageIcon,
   Loader2,
+  Lock,
+  LogIn,
   PlusCircle,
   Radar,
   Settings,
@@ -46,6 +48,8 @@ export function WelcomePage() {
   const navigate = useNavigate();
   const [pseudo, setPseudo] = useState('');
   const [displayName, setDisplayName] = useState('');
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -71,9 +75,17 @@ export function WelcomePage() {
       setError('Choisis un pseudo de 2 caractères minimum.');
       return;
     }
+    if (password.length < 8) {
+      setError('Le mot de passe doit contenir au moins 8 caractères.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError('Les deux mots de passe ne correspondent pas.');
+      return;
+    }
     setBusy(true);
     try {
-      await createProfile(pseudo.trim(), displayName.trim() || pseudo.trim());
+      await createProfile(pseudo.trim(), displayName.trim() || pseudo.trim(), password);
       navigate('/', { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Création impossible.');
@@ -113,14 +125,14 @@ export function WelcomePage() {
             </h1>
             <p className="mt-5 max-w-xl text-sm leading-relaxed text-ink-secondary sm:text-base">
               Ajoute tes jeux, lance-les, suis ton temps de jeu et personnalise l’interface.
-              Tout reste sur ton appareil : aucun compte, aucun serveur, aucune connexion.
+              Tout reste sur ton appareil : aucun serveur, aucune connexion.
             </p>
 
             <div className="mt-7 grid max-w-xl gap-3 sm:grid-cols-3">
               {[
                 { icon: HardDrive, title: 'Local d’abord', text: 'SQLite sur ton appareil' },
                 { icon: Radar, title: 'Scan intelligent', text: 'Détecte les jeux installés' },
-                { icon: WifiOff, title: 'Sans réseau', text: 'Aucun compte requis' },
+                { icon: WifiOff, title: 'Sans réseau', text: 'Aucun serveur' },
               ].map((item) => (
                 <div key={item.title} className="liquid-glass-panel rounded-xl border border-white/10 bg-white/[0.03] p-3">
                   <item.icon className="h-4 w-4 text-ink-secondary" strokeWidth={1.7} aria-hidden="true" />
@@ -142,9 +154,9 @@ export function WelcomePage() {
           <section className="liquid-glass-panel rounded-2xl border border-white/14 bg-white/[0.055] p-5 shadow-2xl sm:p-7">
             <div className="mb-5">
               <p className="text-[10px] font-semibold uppercase tracking-widest text-ink-muted">Premier démarrage</p>
-              <h2 className="mt-1 text-xl font-semibold tracking-tight">Crée ton profil local</h2>
+              <h2 className="mt-1 text-xl font-semibold tracking-tight">Crée ton compte local</h2>
               <p className="mt-1 text-sm text-ink-secondary">
-                Pas d’e-mail, pas de mot de passe. Ce profil reste sur cet appareil.
+                Pas d’e-mail. Un mot de passe protège l’accès à cet ordinateur.
               </p>
             </div>
 
@@ -170,6 +182,28 @@ export function WelcomePage() {
                   className="w-full rounded-lg border border-white/14 bg-black/20 px-3 py-2.5 text-sm text-ink-primary outline-none placeholder:text-ink-muted focus:border-accent/60"
                 />
               </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-ink-secondary">Mot de passe</span>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder="8 caractères minimum"
+                  autoComplete="new-password"
+                  className="w-full rounded-lg border border-white/14 bg-black/20 px-3 py-2.5 text-sm text-ink-primary outline-none placeholder:text-ink-muted focus:border-accent/60"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-ink-secondary">Confirmer le mot de passe</span>
+                <input
+                  type="password"
+                  value={confirmPassword}
+                  onChange={(event) => setConfirmPassword(event.target.value)}
+                  placeholder="Répète le mot de passe"
+                  autoComplete="new-password"
+                  className="w-full rounded-lg border border-white/14 bg-black/20 px-3 py-2.5 text-sm text-ink-primary outline-none placeholder:text-ink-muted focus:border-accent/60"
+                />
+              </label>
 
               {error ? (
                 <p className="rounded-lg border border-red-300/20 bg-red-300/10 px-3 py-2 text-xs text-red-200">{error}</p>
@@ -181,7 +215,7 @@ export function WelcomePage() {
                 className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-contrast transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.8} aria-hidden="true" /> : <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
-                Entrer dans ma bibliothèque
+                Créer mon compte local
               </button>
             </form>
 
@@ -192,11 +226,112 @@ export function WelcomePage() {
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">
                 Les chemins de fichiers, les exécutables et les arguments de lancement ne quittent
-                jamais cet appareil. Aucune connexion réseau n’est nécessaire.
+                jamais cet appareil. Le mot de passe est vérifié sur cet ordinateur et n’est jamais
+                envoyé sur le réseau.
               </p>
             </div>
           </section>
         </main>
+      </div>
+      <ToastViewport />
+    </div>
+  );
+}
+
+export function LoginPage() {
+  const ready = useLauncherStore((state) => state.ready);
+  const profile = useLauncherStore((state) => state.profile);
+  const locked = useLauncherStore((state) => state.locked);
+  const login = useLauncherStore((state) => state.login);
+  const bootstrap = useLauncherStore((state) => state.bootstrap);
+  const navigate = useNavigate();
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!ready) void bootstrap();
+  }, [ready, bootstrap]);
+
+  if (!ready) {
+    return (
+      <div className="relative min-h-dvh bg-canvas text-ink-primary">
+        <LiquidGlassBackground />
+        <LoadingScreen label="Ouverture de ta bibliothèque…" />
+      </div>
+    );
+  }
+
+  if (!profile) return <Navigate to="/welcome" replace />;
+  if (!locked) return <Navigate to="/" replace />;
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    setError(null);
+    setBusy(true);
+    try {
+      await login(password);
+      navigate('/', { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Connexion impossible.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="relative min-h-dvh overflow-hidden bg-canvas text-ink-primary">
+      <LiquidGlassBackground />
+      <div className="relative z-10 flex min-h-dvh items-center justify-center px-4 py-8">
+        <div className="w-full max-w-md">
+          <header className="mb-5 flex items-center justify-center gap-2.5">
+            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-accent text-accent-contrast">
+              <Gamepad2 className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+            </span>
+            <span className="text-sm font-semibold tracking-tight">Game Launcher</span>
+          </header>
+
+          <section className="liquid-glass-panel rounded-2xl border border-white/14 bg-white/[0.055] p-6 shadow-2xl sm:p-7">
+            <div className="mb-5 text-center">
+              <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full border border-white/15 bg-white/[0.08] text-xl font-semibold text-ink-primary">
+                {profile.displayName.slice(0, 1).toUpperCase()}
+              </span>
+              <h1 className="mt-3 text-xl font-semibold tracking-tight">Bon retour, {profile.displayName}</h1>
+              <p className="mt-1 text-sm text-ink-secondary">@{profile.pseudo} · compte local</p>
+            </div>
+
+            <form onSubmit={(event) => void submit(event)} className="space-y-4">
+              <label className="block">
+                <span className="mb-1.5 block text-xs font-medium text-ink-secondary">Mot de passe</span>
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder="Ton mot de passe"
+                  autoComplete="current-password"
+                  autoFocus
+                  className="w-full rounded-lg border border-white/14 bg-black/20 px-3 py-2.5 text-sm text-ink-primary outline-none placeholder:text-ink-muted focus:border-accent/60"
+                />
+              </label>
+              {error ? (
+                <p className="rounded-lg border border-red-300/20 bg-red-300/10 px-3 py-2 text-xs text-red-200">{error}</p>
+              ) : null}
+              <button
+                type="submit"
+                disabled={busy}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-contrast transition-opacity hover:opacity-90 disabled:opacity-50"
+              >
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.8} aria-hidden="true" /> : <LogIn className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
+                Se connecter
+              </button>
+            </form>
+
+            <p className="mt-5 flex items-start gap-1.5 text-[11px] leading-relaxed text-ink-muted">
+              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+              Le mot de passe est vérifié sur cet ordinateur. Aucune connexion réseau n’est nécessaire.
+            </p>
+          </section>
+        </div>
       </div>
       <ToastViewport />
     </div>
@@ -268,7 +403,7 @@ export function HomePage() {
         <StatCard
           label="Mode"
           value="Hors ligne"
-          detail="Aucun compte requis"
+          detail="Aucun serveur"
           icon={<WifiOff className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />}
         />
       </div>
@@ -861,6 +996,7 @@ function ScanRow({ game, onAction }: { game: ScanGame; onAction: (action: 'accep
 export function SettingsPage() {
   const settings = useLauncherStore((state) => state.settings);
   const profile = useLauncherStore((state) => state.profile);
+  const lock = useLauncherStore((state) => state.lock);
   const saveSettings = useLauncherStore((state) => state.saveSettings);
   const activeTheme = useThemeStore((state) => state.activeTheme);
 
@@ -916,7 +1052,7 @@ export function SettingsPage() {
 
       <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
         <h2 className="text-sm font-semibold text-ink-primary">Profil local</h2>
-        <p className="mt-1 text-xs text-ink-secondary">Ce profil reste sur cet appareil. Aucun compte, aucun mot de passe, aucun e-mail.</p>
+        <p className="mt-1 text-xs text-ink-secondary">Ce profil et son mot de passe restent sur cet appareil. Aucun e-mail, aucun serveur.</p>
         <div className="mt-3 flex flex-wrap gap-4 text-xs text-ink-secondary">
           <span>Pseudo : <strong className="text-ink-primary">{profile?.pseudo ?? '—'}</strong></span>
           <span>Nom : <strong className="text-ink-primary">{profile?.displayName ?? '—'}</strong></span>
@@ -925,12 +1061,27 @@ export function SettingsPage() {
       </section>
 
       <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+        <h2 className="text-sm font-semibold text-ink-primary">Sécurité</h2>
+        <p className="mt-1 text-xs text-ink-secondary">
+          Le compte local est protégé par un mot de passe vérifié sur cet ordinateur. Aucune donnée n’est envoyée sur le réseau.
+        </p>
+        <button
+          type="button"
+          onClick={() => lock()}
+          className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-white/14 bg-white/[0.05] px-3 py-2 text-xs font-medium text-ink-primary hover:bg-white/[0.09]"
+        >
+          <Lock className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+          Verrouiller l’application
+        </button>
+      </section>
+
+      <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
           <ShieldCheck className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
           Données et confidentialité
         </h2>
         <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-          La bibliothèque, les chemins et l’historique local sont stockés dans une base SQLite sur cet appareil. L’application ne contacte aucun serveur et ne demande aucun compte. La suppression de l’application peut supprimer ces données : exporte ce que tu souhaites conserver.
+          La bibliothèque, les chemins et l’historique local sont stockés dans une base SQLite sur cet appareil. Le compte et le mot de passe restent locaux. L’application ne contacte aucun serveur. La suppression de l’application peut supprimer ces données : exporte ce que tu souhaites conserver.
         </p>
         <p className="mt-2 text-[11px] text-ink-muted">Version {APP_VERSION} · Tauri 2 · React {`19`}</p>
       </section>

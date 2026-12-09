@@ -1,8 +1,8 @@
 # Game Launcher — launcher personnel natif, hors ligne
 
 Application **native** (Tauri 2 + React/TypeScript) avec un cœur local **Rust/SQLite**.
-Elle fonctionne sans réseau, sans compte et sans serveur. La bibliothèque, les scans,
-les lancements et les données de jeu restent sur l’appareil.
+Elle fonctionne sans réseau et sans serveur. Un compte local protège l’accès.
+La bibliothèque, les scans, les lancements et les données de jeu restent sur l’appareil.
 
 ## Télécharger les installeurs
 
@@ -39,8 +39,10 @@ affichent un avertissement au premier lancement.
 - **Connus** : accepte, ignore ou bannis un résultat. Ces décisions restent sur
   l’appareil.
 - **Temps de jeu** : mesuré à la fin du processus quand le lanceur peut l’attendre.
+- **Compte local** : pseudo et mot de passe vérifiés sur l’ordinateur. Aucun e-mail,
+aucun serveur, aucun appel réseau.
 - **Neuf thèmes** Liquid Glass / neutres, favoris, recherche, tri, couvertures de secours.
-- **100 % hors ligne** : aucun compte, aucun e-mail, aucun appel réseau.
+- **100 % hors ligne** : la bibliothèque et le compte restent sur l’appareil.
 
 ## Stack
 
@@ -108,3 +110,5 @@ avertissements de signature.
   dépendent des permissions et des intents du système ; les APK sont debug-signés
   pour sideload.
 - Les jaquettes restent locales. Aucune image n’est envoyée sur le réseau.
+- Le mot de passe local n’a pas de récupération par e-mail : sans lui, l’accès à
+  l’application est bloqué. Les données restent dans la base SQLite de l’appareil.
