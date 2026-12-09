@@ -10,6 +10,7 @@ const IDLE_STATUS: HostStatus = {
   port: null,
   url: null,
   password: null,
+  codeUsed: false,
 };
 
 export function HostTestPage() {
@@ -164,7 +165,11 @@ export function HostTestPage() {
                 <code className="select-all font-mono text-lg font-semibold tracking-[0.28em] text-ink-primary">
                   {status.password}
                 </code>
-                <span className="text-[11px] text-ink-muted">Valable jusqu’à l’arrêt du host.</span>
+                <span className="text-[11px] text-ink-muted">
+                  {status.codeUsed
+                    ? 'Utilisé. Arrête et redémarre le host pour un nouveau code.'
+                    : 'Sert une seule fois.'}
+                </span>
               </div>
             </div>
 

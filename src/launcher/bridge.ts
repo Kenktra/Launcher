@@ -365,7 +365,9 @@ export const bridge = {
   },
 
   async hostStatus(): Promise<HostStatus> {
-    if (!isTauriRuntime()) return { running: false, port: null, url: null, password: null };
+    if (!isTauriRuntime()) {
+      return { running: false, port: null, url: null, password: null, codeUsed: false };
+    }
     return call<HostStatus>('host_status');
   },
 

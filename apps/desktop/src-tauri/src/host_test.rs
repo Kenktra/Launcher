@@ -15,8 +15,11 @@ use std::time::Duration;
 #[cfg(feature = "host-test")]
 use tauri::State;
 
+#[cfg(feature = "host-test")]
 const HOST_PORT: u16 = 47_800;
+#[cfg(not(feature = "host-test"))]
 const HOST_DISABLED: &str = "Le host test n'est pas actif dans cette version de Game Launcher.";
+#[cfg(feature = "host-test")]
 const LOCK_ERROR: &str = "L'état du host est indisponible.";
 
 #[derive(Debug, Clone, Default, Serialize)]
@@ -26,6 +29,7 @@ pub struct HostStatus {
     pub port: Option<u16>,
     pub url: Option<String>,
     pub password: Option<String>,
+    pub code_used: bool,
 }
 
 #[cfg(feature = "host-test")]
@@ -49,6 +53,7 @@ struct HostInner {
     port: Option<u16>,
     url: Option<String>,
     password: Option<String>,
+    session: Option<Arc<HostSession>>,
     stop: Option<Arc<AtomicBool>>,
     thread: Option<JoinHandle<()>>,
 }
@@ -58,6 +63,7 @@ struct HostSession {
     password: String,
     token: String,
     port: u16,
+    used: AtomicBool,
 }
 
 #[cfg(feature = "host-test")]
@@ -100,6 +106,7 @@ impl HostState {
             password: password.clone(),
             token: uuid::Uuid::new_v4().to_string(),
             port,
+            used: AtomicBool::new(false),
         });
         let stop = Arc::new(AtomicBool::new(false));
         let thread_stop = Arc::clone(&stop);
@@ -110,6 +117,7 @@ impl HostState {
         inner.port = Some(port);
         inner.url = Some(format!("http://127.0.0.1:{port}/"));
         inner.password = Some(password);
+        inner.session = Some(Arc::clone(&session));
         inner.stop = Some(stop);
         inner.thread = Some(thread);
         Ok(status_from(&inner))
@@ -125,6 +133,7 @@ impl HostState {
             inner.port = None;
             inner.url = None;
             inner.password = None;
+            inner.session = None;
             (inner.stop.take(), inner.thread.take())
         };
 
@@ -145,6 +154,11 @@ fn status_from(inner: &HostInner) -> HostStatus {
         port: inner.port,
         url: inner.url.clone(),
         password: inner.password.clone(),
+        code_used: inner
+            .session
+            .as_ref()
+            .map(|session| session.used.load(Ordering::Relaxed))
+            .unwrap_or(false),
     }
 }
 
@@ -216,18 +230,44 @@ fn handle_client(mut stream: TcpStream, session: &HostSession) -> std::io::Resul
     let mut parts = request_line.split_whitespace();
     let method = parts.next().unwrap_or_default();
     let path = parts.next().unwrap_or("/");
-    let cookie = lines
-        .filter_map(|line| line.split_once(':'))
-        .find(|(name, _)| name.eq_ignore_ascii_case("cookie"))
-        .map(|(_, value)| value.trim())
-        .unwrap_or("");
-    let authorized = cookie
+    let mut host_header = "";
+    let mut cookie_header = "";
+    for line in lines {
+        if let Some((name, value)) = line.split_once(':') {
+            let value = value.trim();
+            if name.eq_ignore_ascii_case("host") {
+                host_header = value;
+            } else if name.eq_ignore_ascii_case("cookie") {
+                cookie_header = value;
+            }
+        }
+    }
+
+    let expected_host = format!("127.0.0.1:{}", session.port);
+    let localhost_host = format!("localhost:{}", session.port);
+    let valid_host = host_header.eq_ignore_ascii_case(&expected_host)
+        || host_header.eq_ignore_ascii_case(&localhost_host);
+    if !valid_host {
+        return write_response(&mut stream, "403 Forbidden", &page_forbidden(), None);
+    }
+
+    let authorized = cookie_header
         .split(';')
         .any(|part| part.trim().strip_prefix("gl_host=") == Some(session.token.as_str()));
+    let used = session.used.load(Ordering::Relaxed);
+    let used_message =
+        "Ce code a déjà été utilisé. Arrête et redémarre le host pour en obtenir un nouveau.";
 
     if method == "GET" && path == "/" {
         if authorized {
             write_response(&mut stream, "200 OK", &page_running(session.port), None)
+        } else if used {
+            write_response(
+                &mut stream,
+                "200 OK",
+                &page_login(Some(used_message)),
+                None,
+            )
         } else {
             write_response(&mut stream, "200 OK", &page_login(None), None)
         }
@@ -237,19 +277,31 @@ fn handle_client(mut stream: TcpStream, session: &HostSession) -> std::io::Resul
             .find_map(|pair| pair.strip_prefix("code="))
             .unwrap_or("")
             .to_ascii_uppercase();
-        if provided == session.password {
-            let cookie = format!(
-                "gl_host={}; HttpOnly; SameSite=Strict; Path=/",
-                session.token
-            );
-            redirect(&mut stream, "/", &cookie)
-        } else {
+        if provided != session.password {
+            thread::sleep(Duration::from_millis(300));
             write_response(
                 &mut stream,
                 "401 Unauthorized",
                 &page_login(Some("Code incorrect.")),
                 None,
             )
+        } else if session
+            .used
+            .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+            .is_err()
+        {
+            write_response(
+                &mut stream,
+                "410 Gone",
+                &page_login(Some(used_message)),
+                None,
+            )
+        } else {
+            let cookie = format!(
+                "gl_host={}; HttpOnly; SameSite=Strict; Path=/",
+                session.token
+            );
+            redirect(&mut stream, "/", &cookie)
         }
     } else if method == "GET" && path == "/favicon.ico" {
         stream.write_all(b"HTTP/1.1 204 No Content\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
@@ -345,7 +397,7 @@ __ERROR__
 <input id="code" name="code" autocomplete="off" maxlength="6" required autofocus>
 <button type="submit">Ouvrir le host</button>
 </form>
-<p class="note">Cette page est servie uniquement sur cet ordinateur (127.0.0.1). Le code change à chaque démarrage du host.</p>
+<p class="note">Cette page est servie uniquement sur cet ordinateur (127.0.0.1). Le code est à usage unique : après la connexion, arrête et redémarre le host pour en obtenir un nouveau.</p>
 </main>
 </body>
 </html>"#
@@ -380,11 +432,23 @@ code { color: #e8ecf3; font-family: ui-monospace, "Cascadia Code", monospace; fo
 <h1>Le host test fonctionne.</h1>
 <p class="lead">Ce PC est le host. Cette page est servie uniquement sur cet ordinateur. Aucun autre PC ne peut se connecter.</p>
 <div class="box"><span>Adresse locale</span><code>127.0.0.1:__PORT__</code></div>
-<p class="note">Le code est valable jusqu'à l'arrêt du host. Utilise le bouton Arrêter dans Game Launcher Host Test pour couper le host.</p>
+<p class="note">Le code a déjà été utilisé pour cette session. Utilise le bouton Arrêter dans Game Launcher Host Test pour couper le host et générer un nouveau code.</p>
 </main>
 </body>
 </html>"#
         .replace("__PORT__", &port.to_string())
+}
+
+#[cfg(feature = "host-test")]
+fn page_forbidden() -> String {
+    r#"<!doctype html>
+<html lang="fr">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Accès refusé</title></head>
+<body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0b0d12;color:#e8ecf3;font-family:system-ui,sans-serif">
+<main><h1>Accès refusé</h1><p>Cette page répond seulement à l'adresse locale du host.</p></main>
+</body>
+</html>"#
+        .to_string()
 }
 
 #[cfg(feature = "host-test")]

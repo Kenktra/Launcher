@@ -26,6 +26,8 @@ signé : SmartScreen peut afficher un avertissement.
   celui-ci est occupé). Aucun autre PC ne peut se connecter.
 - Un code à usage unique est généré à chaque démarrage. Il est affiché dans
   l’application. La page web locale le demande avant d’afficher l’état du host.
+  Le code sert une seule fois : pour un nouveau code, arrête et redémarre le
+  host.
 - Quand le host tourne, fermer la fenêtre ne le coupe pas : l’application reste
   dans la zone de notification Windows. L’icône permet de rouvrir la fenêtre,
   d’arrêter le host ou de quitter.
@@ -51,8 +53,9 @@ workflow GitHub Actions fait le build sur `windows-latest`.
 
 - Le service écoute sur `127.0.0.1` uniquement.
 - Le code change à chaque démarrage et n’est pas écrit sur le disque.
-- La page locale utilise un cookie de session `HttpOnly` et une politique CSP
-  sans ressource externe.
+- La page locale vérifie l’en-tête `Host`, refuse les codes faux après un court
+  délai, utilise un cookie de session `HttpOnly` et une politique CSP sans
+  ressource externe.
 - Aucune donnée du launcher normal n’est partagée : l’identifiant de
   l’application test est différent.
 

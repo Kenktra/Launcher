@@ -67,6 +67,7 @@ export interface HostStatus {
   port: number | null;
   url: string | null;
   password: string | null;
+  codeUsed: boolean;
 }
 
 export interface ScanProgress {
