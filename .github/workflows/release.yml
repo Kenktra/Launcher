@@ -72,12 +72,32 @@ jobs:
       - name: Build Tauri bundles (macOS universal)
         if: matrix.os == 'macos-latest'
         working-directory: apps/desktop
-        run: bunx @tauri-apps/cli build --target universal-apple-darwin
+        shell: bash
+        run: |
+          set +e
+          bunx @tauri-apps/cli build --target universal-apple-darwin > tauri-build.log 2>&1
+          status=$?
+          tail -n 80 tauri-build.log
+          if [ "$status" -ne 0 ]; then
+            msg="$(tail -n 40 tauri-build.log | tr '\n' '~' | tr -d '\r%' | cut -c1-6000)"
+            echo "::error title=Tauri build failed::$msg"
+            exit "$status"
+          fi
 
       - name: Build Tauri bundles
         if: matrix.os != 'macos-latest'
         working-directory: apps/desktop
-        run: bunx @tauri-apps/cli build
+        shell: bash
+        run: |
+          set +e
+          bunx @tauri-apps/cli build > tauri-build.log 2>&1
+          status=$?
+          tail -n 80 tauri-build.log
+          if [ "$status" -ne 0 ]; then
+            msg="$(tail -n 40 tauri-build.log | tr '\n' '~' | tr -d '\r%' | cut -c1-6000)"
+            echo "::error title=Tauri build failed::$msg"
+            exit "$status"
+          fi
 
       - name: Collect desktop bundles
         shell: bash
@@ -117,35 +137,41 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK packages and NDK
+      # Le runner ubuntu-latest fournit déjà le SDK Android et plusieurs NDK.
+      # On évite l'action setup-android, qui a échoué sur ce dépôt.
+      - name: Configure Android SDK and NDK
         run: |
           set -euo pipefail
-          yes | sdkmanager --licenses >/dev/null || true
-          for pkg in \
-            "platform-tools" \
-            "platforms;android-34" \
-            "platforms;android-35" \
-            "platforms;android-36" \
-            "build-tools;34.0.0" \
-            "build-tools;35.0.0" \
-            "build-tools;36.0.0" \
-            "ndk;26.1.10909125" \
-            "ndk;27.0.12077973" \
-            "ndk;27.1.12297006" \
-            "ndk;29.0.13846066"; do
-            if sdkmanager "$pkg" >/dev/null 2>&1; then
-              echo "installé : $pkg"
-            else
-              echo "ignoré (indisponible) : $pkg"
-            fi
-          done
-          test -d "$ANDROID_HOME/ndk"
-          NDK_DIR="$(find "$ANDROID_HOME/ndk" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -1)"
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          export ANDROID_HOME="$SDK_ROOT"
+          export ANDROID_SDK_ROOT="$SDK_ROOT"
+          export PATH="$SDK_ROOT/cmdline-tools/latest/bin:$SDK_ROOT/platform-tools:$PATH"
+          echo "SDK Android : $SDK_ROOT"
+          test -d "$SDK_ROOT"
+
+          if command -v sdkmanager >/dev/null 2>&1; then
+            yes | sdkmanager --licenses >/dev/null 2>&1 || true
+            for pkg in \
+              "platforms;android-34" \
+              "build-tools;34.0.0" \
+              "ndk;27.1.12297006" \
+              "ndk;29.0.13846066"; do
+              if sdkmanager "$pkg" >/dev/null 2>&1; then
+                echo "installé : $pkg"
+              else
+                echo "déjà présent ou indisponible : $pkg"
+              fi
+            done
+          else
+            echo "sdkmanager absent : on utilise les paquets préinstallés."
+          fi
+
+          test -d "$SDK_ROOT/ndk"
+          NDK_DIR="$(find "$SDK_ROOT/ndk" -maxdepth 1 -mindepth 1 -type d | sort -V | tail -1)"
           test -n "$NDK_DIR"
           {
+            echo "ANDROID_HOME=$SDK_ROOT"
+            echo "ANDROID_SDK_ROOT=$SDK_ROOT"
             echo "NDK_HOME=$NDK_DIR"
             echo "ANDROID_NDK_HOME=$NDK_DIR"
           } >> "$GITHUB_ENV"
@@ -174,7 +200,17 @@ jobs:
 
       - name: Build debug APK
         working-directory: apps/desktop
-        run: bunx @tauri-apps/cli android build --apk --debug
+        shell: bash
+        run: |
+          set +e
+          bunx @tauri-apps/cli android build --apk --debug > android-build.log 2>&1
+          status=$?
+          tail -n 100 android-build.log
+          if [ "$status" -ne 0 ]; then
+            msg="$(tail -n 50 android-build.log | tr '\n' '~' | tr -d '\r%' | cut -c1-6000)"
+            echo "::error title=Android build failed::$msg"
+            exit "$status"
+          fi
 
       - name: Collect APK
         shell: bash

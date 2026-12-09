@@ -53,16 +53,16 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Test launcher-core
+        shell: bash
         run: |
-          set -euo pipefail
-          if [ -f Cargo.toml ]; then
-            cargo test -p launcher-core
-          elif [ -f crates/launcher-core/Cargo.toml ]; then
-            cd crates/launcher-core
-            cargo test
-          else
-            echo "crates/launcher-core/Cargo.toml est absent : le cœur Rust n'est pas encore créé." >&2
-            exit 1
+          set +e
+          cargo test -p launcher-core > cargo-test.log 2>&1
+          status=$?
+          tail -n 120 cargo-test.log
+          if [ "$status" -ne 0 ]; then
+            msg="$(tail -n 60 cargo-test.log | tr '\n' '~' | tr -d '\r%' | cut -c1-6000)"
+            echo "::error title=cargo test failed::$msg"
+            exit "$status"
           fi
 
   tauri-linux:
