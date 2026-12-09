@@ -4,24 +4,15 @@ import { isTauriRuntime } from '@/config/env';
 import type {
   AddGameInput,
   AppSettings,
-  AuthResult,
   Bootstrap,
-  CurationSnapshot,
-  FriendLists,
   LocalGame,
   LocalProfile,
   Palette,
-  Profile,
-  PublicProfileResult,
-  RemoteDevice,
   ScanAction,
   ScanGame,
   ScanProgress,
   ScanStatus,
   ScanSummary,
-  SyncAccount,
-  SyncPullResult,
-  SyncPushResult,
 } from './types';
 
 const LS_PROFILE = 'gl.launcher.profile.v1';
@@ -33,7 +24,6 @@ const DEFAULT_SETTINGS: AppSettings = {
   themeId: 'neutral-gray',
   reducedMotion: false,
   performanceMode: false,
-  syncEnabled: true,
   deviceName: 'Mon appareil',
 };
 
@@ -89,8 +79,6 @@ function browserBootstrap(): Bootstrap {
     games: browserGames(),
     profile: readStorage<LocalProfile | null>(LS_PROFILE, null),
     settings: { ...DEFAULT_SETTINGS, ...readStorage<Partial<AppSettings>>(LS_SETTINGS, {}) },
-    supabaseConfigured: false,
-    account: null,
   };
 }
 
@@ -111,11 +99,6 @@ export const bridge = {
     return call<Bootstrap>('launcher_bootstrap');
   },
 
-  async configureSupabase(url: string, anonKey: string): Promise<boolean> {
-    if (!isTauriRuntime()) return false;
-    return call<boolean>('launcher_configure_supabase', { url, anonKey });
-  },
-
   async addGame(input: AddGameInput): Promise<LocalGame> {
     if (!isTauriRuntime()) {
       const path = input.path.trim();
@@ -132,7 +115,6 @@ export const bridge = {
         lastLaunchedAt: null,
         playtimeSeconds: 0,
         coverUrl: input.coverPath ?? null,
-        remote: false,
         metadata: {
           path,
           args: input.args ?? [],
@@ -228,11 +210,6 @@ export const bridge = {
     return call<boolean>('launcher_scan_action', { stableKey, action });
   },
 
-  async curation(): Promise<CurationSnapshot[]> {
-    if (!isTauriRuntime()) return [];
-    return call<CurationSnapshot[]>('launcher_curation');
-  },
-
   async getPalette(path: string): Promise<Palette> {
     if (!isTauriRuntime() || !path) {
       return {
@@ -315,81 +292,5 @@ export const bridge = {
   async onScanProgress(handler: (progress: ScanProgress) => void): Promise<UnlistenFn | null> {
     if (!isTauriRuntime()) return null;
     return listen<ScanProgress>('scan-progress', (event) => handler(event.payload));
-  },
-
-  async syncRegister(pseudo: string, password: string, displayName: string): Promise<AuthResult> {
-    return call<AuthResult>('launcher_sync_register', { pseudo, password, displayName });
-  },
-
-  async syncLogin(pseudo: string, password: string): Promise<AuthResult> {
-    return call<AuthResult>('launcher_sync_login', { pseudo, password });
-  },
-
-  async syncRecover(pseudo: string, recoveryCode: string, newPassword: string): Promise<{ recoveryCode: string }> {
-    return call<{ recoveryCode: string }>('launcher_sync_recover', { pseudo, recoveryCode, newPassword });
-  },
-
-  async syncLogout(): Promise<boolean> {
-    return call<boolean>('launcher_sync_logout');
-  },
-
-  async syncAccount(): Promise<SyncAccount | null> {
-    if (!isTauriRuntime()) return null;
-    return call<SyncAccount | null>('launcher_sync_account');
-  },
-
-  async syncUpdateProfile(payload: Partial<Pick<Profile, 'displayName' | 'bio' | 'avatarUrl' | 'libraryVisibility'>>): Promise<SyncAccount> {
-    return call<SyncAccount>('launcher_sync_update_profile', { payload });
-  },
-
-  async syncDeleteAccount(password: string): Promise<boolean> {
-    return call<boolean>('launcher_sync_delete_account', { password });
-  },
-
-  async syncPush(): Promise<SyncPushResult> {
-    return call<SyncPushResult>('launcher_sync_push');
-  },
-
-  async syncPull(): Promise<SyncPullResult> {
-    return call<SyncPullResult>('launcher_sync_pull');
-  },
-
-  async syncDevices(): Promise<RemoteDevice[]> {
-    const result = await call<RemoteDevice[] | { devices?: RemoteDevice[] }>('launcher_sync_devices');
-    return Array.isArray(result) ? result : (result.devices ?? []);
-  },
-
-  async syncRevokeDevice(deviceId: string): Promise<boolean> {
-    return call<boolean>('launcher_sync_revoke_device', { deviceId });
-  },
-
-  async syncCuration(): Promise<CurationSnapshot[]> {
-    const result = await call<CurationSnapshot[] | { snapshots?: CurationSnapshot[] }>('launcher_sync_curation');
-    return Array.isArray(result) ? result : (result.snapshots ?? []);
-  },
-
-  async socialFriends(): Promise<FriendLists> {
-    return call<FriendLists>('launcher_social_friends');
-  },
-
-  async socialSearch(query: string): Promise<Profile[]> {
-    const result = await call<{ results?: Profile[]; profiles?: Profile[] } | Profile[]>('launcher_social_search', { query });
-    return Array.isArray(result) ? result : (result.results ?? result.profiles ?? []);
-  },
-
-  async socialProfile(pseudo: string): Promise<PublicProfileResult> {
-    return call<PublicProfileResult>('launcher_social_profile', { pseudo });
-  },
-
-  async socialRequest(pseudo: string): Promise<boolean> {
-    return call<boolean>('launcher_social_request', { pseudo });
-  },
-
-  async socialRespond(friendshipId: string, action: 'accept' | 'decline'): Promise<boolean> {
-    return call<boolean>('launcher_social_respond', { friendshipId, action });
-  },
-
-  async socialBlock(userId: string, blocked: boolean): Promise<boolean> {
-    return call<boolean>('launcher_social_block', { userId, blocked });
   },
 };

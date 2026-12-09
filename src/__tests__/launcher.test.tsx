@@ -11,8 +11,6 @@ beforeEach(() => {
     loading: false,
     profile: null,
     games: [],
-    account: null,
-    supabaseConfigured: false,
     scanGames: [],
     scanProgress: null,
     scanSummary: null,

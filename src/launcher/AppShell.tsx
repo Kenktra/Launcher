@@ -1,27 +1,20 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import {
-  AlertTriangle,
-  Cloud,
-  CloudOff,
   Compass,
   Gamepad2,
   Home,
   Library,
   Menu,
   PlusCircle,
-  RefreshCw,
   Settings,
-  Smartphone,
-  User,
-  Users,
   X,
 } from 'lucide-react';
 import { LiquidGlassBackground } from '@/components/ui/LiquidGlassBackground';
 import { ToastViewport } from '@/components/ui/ToastViewport';
 import { useThemeStore } from '@/stores/themeStore';
 import { useLauncherStore } from './store';
-import { LoadingScreen, ProfileAvatar, ThemeSwitcher } from './components';
+import { LoadingScreen, ThemeSwitcher } from './components';
 import { APP_VERSION } from '@/config/env';
 
 const NAV_SECTIONS = [
@@ -35,64 +28,13 @@ const NAV_SECTIONS = [
     ],
   },
   {
-    label: 'Social',
-    items: [
-      { to: '/friends', label: 'Amis', icon: Users },
-      { to: '/profile', label: 'Mon profil', icon: User },
-    ],
-  },
-  {
     label: 'Système',
-    items: [
-      { to: '/account', label: 'Comptes', icon: Cloud },
-      { to: '/devices', label: 'Appareils', icon: Smartphone },
-      { to: '/settings', label: 'Réglages', icon: Settings },
-    ],
+    items: [{ to: '/settings', label: 'Réglages', icon: Settings }],
   },
 ];
 
-function SyncPill() {
-  const syncStatus = useLauncherStore((state) => state.syncStatus);
-  const account = useLauncherStore((state) => state.account);
-  const syncNow = useLauncherStore((state) => state.syncNow);
-
-  if (!account) {
-    return (
-      <NavLink
-        to="/account"
-        className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-ink-muted transition-colors hover:text-ink-primary"
-        title="Synchronisation locale uniquement"
-      >
-        <CloudOff className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
-        Local
-      </NavLink>
-    );
-  }
-
-  const error = syncStatus.state === 'error';
-  const syncing = syncStatus.state === 'syncing';
-  const Icon = error ? AlertTriangle : syncing ? RefreshCw : Cloud;
-  const label = error ? 'Erreur' : syncing ? 'Synchro…' : 'À jour';
-  return (
-    <button
-      type="button"
-      onClick={() => void syncNow()}
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
-        error
-          ? 'border-amber-300/25 bg-amber-300/10 text-amber-200'
-          : 'border-emerald-300/20 bg-emerald-300/10 text-emerald-200 hover:bg-emerald-300/15'
-      }`}
-      title="Synchroniser maintenant"
-    >
-      <Icon className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} strokeWidth={1.8} aria-hidden="true" />
-      {label}
-    </button>
-  );
-}
-
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const profile = useLauncherStore((state) => state.profile);
-  const settings = useLauncherStore((state) => state.settings);
 
   return (
     <div className="flex h-full flex-col">
@@ -141,19 +83,16 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
 
       <div className="space-y-3 border-t border-white/10 px-3 py-3">
         <ThemeSwitcher compact />
-        <div className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2">
-          <NavLink to="/profile" onClick={onNavigate} className="flex min-w-0 items-center gap-2">
-            {profile ? <ProfileAvatar profile={profile} size="sm" /> : null}
-            <span className="min-w-0">
-              <span className="block truncate text-xs font-medium text-ink-primary">
-                {profile?.displayName ?? 'Profil local'}
-              </span>
-              <span className="block truncate text-[10px] text-ink-muted">
-                {settings.deviceName || 'Cet appareil'}
-              </span>
+        <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2">
+          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.08] text-xs font-semibold text-ink-primary">
+            {profile?.displayName.slice(0, 1).toUpperCase() ?? 'L'}
+          </span>
+          <span className="min-w-0">
+            <span className="block truncate text-xs font-medium text-ink-primary">
+              {profile?.displayName ?? 'Profil local'}
             </span>
-          </NavLink>
-          <SyncPill />
+            <span className="block truncate text-[10px] text-ink-muted">Hors ligne · cet appareil</span>
+          </span>
         </div>
         <p className="px-1 text-[10px] text-ink-muted">v{APP_VERSION} · les jeux restent sur cet appareil</p>
       </div>
@@ -232,7 +171,9 @@ export function LauncherShell() {
           <Gamepad2 className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
           Game Launcher
         </span>
-        <SyncPill />
+        <span className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[11px] text-ink-muted">
+          Local
+        </span>
       </header>
 
       {drawerOpen ? (

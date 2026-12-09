@@ -1,8 +1,32 @@
-# Game Launcher — launcher personnel natif
+# Game Launcher — launcher personnel natif, hors ligne
 
 Application **native** (Tauri 2 + React/TypeScript) avec un cœur local **Rust/SQLite**.
-Ce n’est plus un site web ni une plateforme communautaire : la bibliothèque, les scans,
+Elle fonctionne sans réseau, sans compte et sans serveur. La bibliothèque, les scans,
 les lancements et les données de jeu restent sur l’appareil.
+
+## Télécharger les installeurs
+
+Dernière version publiée : **[github.com/Kenktra/Launcher/releases/latest](https://github.com/Kenktra/Launcher/releases/latest)**
+
+| Plateforme | Fichier | Lien direct |
+|---|---|---|
+| Windows | Installateur NSIS | [GameLauncher-windows-x64-setup.exe](https://github.com/Kenktra/Launcher/releases/latest/download/GameLauncher-windows-x64-setup.exe) |
+| Windows | Paquet MSI | [GameLauncher-windows-x64.msi](https://github.com/Kenktra/Launcher/releases/latest/download/GameLauncher-windows-x64.msi) |
+| Linux | AppImage | [GameLauncher-linux-x86_64.AppImage](https://github.com/Kenktra/Launcher/releases/latest/download/GameLauncher-linux-x86_64.AppImage) |
+| Linux | Debian/Ubuntu | [GameLauncher-linux-amd64.deb](https://github.com/Kenktra/Launcher/releases/latest/download/GameLauncher-linux-amd64.deb) |
+| Linux | Fedora/RHEL | [GameLauncher-linux-x86_64.rpm](https://github.com/Kenktra/Launcher/releases/latest/download/GameLauncher-linux-x86_64.rpm) |
+| macOS | Image disque | [GameLauncher-macos.dmg](https://github.com/Kenktra/Launcher/releases/latest/download/GameLauncher-macos.dmg) |
+| Android | APK (sideload) | [GameLauncher-android.apk](https://github.com/Kenktra/Launcher/releases/latest/download/GameLauncher-android.apk) |
+| iOS | Pas d’IPA signé | Voir [docs/BUILD.md](docs/BUILD.md) (AltStore/SideStore, Apple ID gratuit) |
+
+Les fichiers `SHA256SUMS.txt` sont joints à chaque release.
+
+> La CI crée une release **brouillon**. Les liens ci-dessus fonctionnent après
+> publication de cette release depuis l’onglet **Releases** du dépôt. Si la page
+> est vide, lancez le workflow `Release installers` dans **Actions**.
+
+Les binaires ne sont pas signés : SmartScreen (Windows) et Gatekeeper (macOS)
+affichent un avertissement au premier lancement.
 
 ## Fonctionnalités
 
@@ -12,15 +36,11 @@ les lancements et les données de jeu restent sur l’appareil.
   `.desktop` et scripts avec confirmation explicite.
 - **Scan de jeux installés** : dossiers Steam, applications, bundles macOS, entrées
   `.desktop`, avec progression, annulation et timeout.
-- **Connus** : accepte, ignore ou bannis un résultat. Les bannis/ignorés restent locaux
-  et sont visibles en lecture seule depuis les autres appareils.
+- **Connus** : accepte, ignore ou bannis un résultat. Ces décisions restent sur
+  l’appareil.
 - **Temps de jeu** : mesuré à la fin du processus quand le lanceur peut l’attendre.
 - **Neuf thèmes** Liquid Glass / neutres, favoris, recherche, tri, couvertures de secours.
-- **Comptes optionnels** : pseudo + mot de passe, sans e-mail, avec code de récupération
-  à usage unique. Profils publics, amis et bibliothèques partagées.
-- **Synchronisation optionnelle** : temps de jeu, favoris, thèmes, réglages et
-  appartenance des appareils. **Jamais** de chemins, exécutables, arguments, dossiers de
-  travail ou raccourcis. Révocation d’appareil, snapshots de curation en lecture seule.
+- **100 % hors ligne** : aucun compte, aucun e-mail, aucun appel réseau.
 
 ## Stack
 
@@ -29,7 +49,6 @@ les lancements et les données de jeu restent sur l’appareil.
 | Interface | React 19, TypeScript, Vite, Tailwind CSS 4 |
 | Hôte natif | Tauri 2 (desktop, Android, iOS) |
 | Cœur local | Rust, SQLite (`crates/launcher-core`) |
-| Backend optionnel | Supabase Free (Postgres, Auth, Storage, Edge Functions) |
 | CI | GitHub Actions : tests, build desktop, APK Android, projet iOS non signé |
 
 ## Démarrage
@@ -58,7 +77,7 @@ Build natif local :
 bun run desktop:build
 # ou
 cd apps/desktop
-bunx tauri build
+bunx @tauri-apps/cli build
 ```
 
 Les installateurs desktop et l’APK Android sont produits par
@@ -66,39 +85,15 @@ Les installateurs desktop et l’APK Android sont produits par
 [`docs/BUILD.md`](docs/BUILD.md) pour Windows/macOS/Linux/Android/iOS et les
 avertissements de signature.
 
-## Synchronisation (optionnelle)
-
-Le backend est décrit dans [`docs/SUPABASE.md`](docs/SUPABASE.md). Créez un projet
-Supabase Free, poussez les migrations et déployez les Edge Functions, puis fournissez
-les variables **publiques** :
-
-```env
-SUPABASE_URL=https://<project-ref>.supabase.co
-SUPABASE_ANON_KEY=<anon-key>
-# Pour le build frontend, les mêmes valeurs en VITE_ :
-VITE_SUPABASE_URL=https://<project-ref>.supabase.co
-VITE_SUPABASE_ANON_KEY=<anon-key>
-```
-
-La clé `service_role` ne doit jamais être mise dans l’application, le dépôt ou un
-build. L’application transmet uniquement l’URL et la clé anonyme au client Rust ; les
-jetons de session sont conservés dans un fichier local `0600`, jamais dans le
-JavaScript de l’interface.
-
-Sans ces variables, l’application reste **100 % locale** : comptes et amis sont
-simplement indisponibles, sans erreur bloquante.
-
 ## Structure
 
 | Chemin | Rôle |
 |---|---|
 | `src/launcher/` | Shell, pages, store, pont Tauri et composants de la bibliothèque |
-| `crates/launcher-core/` | SQLite, ajout, lancement, scan, palettes, sync locale |
-| `apps/desktop/src-tauri/` | Commandes Tauri, client Supabase Rust/reqwest, configuration |
-| `supabase/` | Migrations SQL et Edge Functions (optionnel) |
+| `crates/launcher-core/` | SQLite, ajout, lancement, scan, palettes |
+| `apps/desktop/src-tauri/` | Commandes Tauri et configuration native |
 | `.github/workflows/` | CI et release brouillon multi-plateformes |
 | `docs/BUILD.md` | Prérequis et builds détaillés |
-| `docs/SUPABASE.md` | Schéma, API et déploiement du backend gratuit |
 
 ## Limites connues
 
@@ -106,14 +101,10 @@ simplement indisponibles, sans erreur bloquante.
   builds Tauri desktop, Android et iOS **n’ont pas été exécutés ici**. La CI est le
   chemin prévu ; un test d’installation réel reste nécessaire.
 - Le scan et le lancement arbitraire d’applications ne sont pas autorisés par iOS.
-  iOS est limité à la bibliothèque synchronisée ; les liens profonds ne sont pas
-  encore branchés. AltStore / SideStore avec un Apple ID gratuit est documenté,
-  sans certificat payant.
+  iOS est limité à la bibliothèque locale ; les liens profonds ne sont pas encore
+  branchés. AltStore / SideStore avec un Apple ID gratuit est documenté, sans
+  certificat payant.
 - Android est pris en charge par Tauri, mais l’accès aux fichiers et le lancement
-  dépendent des permissions et des intents du système ; les builds APK sont
-  debug-signés pour sideload.
-- Les jaquettes distantes et l’upload Storage sont préparés côté backend, mais la
-  synchronisation des images n’est pas encore branchée dans l’interface. Les
-  couvertures restent locales ; les jeux distants utilisent une couverture de secours.
-- Aucun projet Supabase réel n’est fourni : le déploiement et les tests distants
-  doivent être faits avec votre compte gratuit.
+  dépendent des permissions et des intents du système ; les APK sont debug-signés
+  pour sideload.
+- Les jaquettes restent locales. Aucune image n’est envoyée sur le réseau.

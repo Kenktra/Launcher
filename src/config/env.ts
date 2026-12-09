@@ -7,14 +7,6 @@ export const IS_DEV: boolean = Boolean(metaEnv.DEV ?? true);
 /** Version affichée dans l'app. Doit rester alignée avec package.json. */
 export const APP_VERSION = '1.0.0';
 
-/**
- * URL/clé publiques Supabase. Elles servent uniquement à afficher l'état de
- * configuration dans l'UI : les appels réseau passent par Rust et les jetons
- * ne sont jamais exposés au JavaScript. La clé service_role n'est jamais ici.
- */
-export const SUPABASE_URL = String(metaEnv.VITE_SUPABASE_URL ?? '').replace(/\/$/, '');
-export const SUPABASE_ANON_KEY = String(metaEnv.VITE_SUPABASE_ANON_KEY ?? '');
-
 export function isTauriRuntime(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 }
@@ -65,7 +57,7 @@ export function generateFallbackCoverSvg(title: string, subtitle?: string): stri
 }
 
 function escapeXml(value: string): string {
-  return value.replace(/[<>&"\']/g, (char) => {
+  return value.replace(/[<>&"']/g, (char) => {
     switch (char) {
       case '<':
         return '&lt;';

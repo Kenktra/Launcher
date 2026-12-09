@@ -3,8 +3,6 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   Check,
-  Cloud,
-  CloudOff,
   Compass,
   FolderOpen,
   Gamepad2,
@@ -13,12 +11,11 @@ import {
   Loader2,
   PlusCircle,
   Radar,
-  RefreshCw,
+  Settings,
   ShieldCheck,
   Sparkles,
-  Star,
   Timer,
-  Trash2,
+  WifiOff,
   X,
 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ui/ModalDialog';
@@ -116,15 +113,14 @@ export function WelcomePage() {
             </h1>
             <p className="mt-5 max-w-xl text-sm leading-relaxed text-ink-secondary sm:text-base">
               Ajoute tes jeux, lance-les, suis ton temps de jeu et personnalise l’interface.
-              La synchronisation et les profils publics sont optionnels : rien ne quitte ton
-              appareil sans ton accord.
+              Tout reste sur ton appareil : aucun compte, aucun serveur, aucune connexion.
             </p>
 
             <div className="mt-7 grid max-w-xl gap-3 sm:grid-cols-3">
               {[
                 { icon: HardDrive, title: 'Local d’abord', text: 'SQLite sur ton appareil' },
                 { icon: Radar, title: 'Scan intelligent', text: 'Détecte les jeux installés' },
-                { icon: Cloud, title: 'Sync optionnelle', text: 'Sans chemins ni exécutables' },
+                { icon: WifiOff, title: 'Sans réseau', text: 'Aucun compte requis' },
               ].map((item) => (
                 <div key={item.title} className="liquid-glass-panel rounded-xl border border-white/10 bg-white/[0.03] p-3">
                   <item.icon className="h-4 w-4 text-ink-secondary" strokeWidth={1.7} aria-hidden="true" />
@@ -135,10 +131,6 @@ export function WelcomePage() {
             </div>
 
             <div className="mt-6 flex flex-wrap items-center gap-3 text-xs text-ink-muted">
-              <Link to="/account" className="inline-flex items-center gap-1.5 text-ink-secondary underline-offset-4 hover:underline">
-                <CloudOff className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
-                Créer un compte de synchronisation plus tard
-              </Link>
               {!isTauriRuntime() ? (
                 <span className="rounded border border-amber-300/20 bg-amber-300/10 px-2 py-0.5 text-amber-200">
                   Mode navigateur : lancement désactivé
@@ -199,8 +191,8 @@ export function WelcomePage() {
                 Ce qui reste privé
               </p>
               <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">
-                Les chemins de fichiers, les exécutables et les arguments de lancement ne sont jamais
-                envoyés à un serveur, même avec la synchronisation activée.
+                Les chemins de fichiers, les exécutables et les arguments de lancement ne quittent
+                jamais cet appareil. Aucune connexion réseau n’est nécessaire.
               </p>
             </div>
           </section>
@@ -218,15 +210,10 @@ function isScriptPath(gamePath: unknown): boolean {
 export function HomePage() {
   const games = useLauncherStore((state) => state.games);
   const profile = useLauncherStore((state) => state.profile);
-  const syncStatus = useLauncherStore((state) => state.syncStatus);
-  const account = useLauncherStore((state) => state.account);
-  const settings = useLauncherStore((state) => state.settings);
-  const syncNow = useLauncherStore((state) => state.syncNow);
   const launchGame = useLauncherStore((state) => state.launchGame);
   const toggleFavorite = useLauncherStore((state) => state.toggleFavorite);
   const setCover = useLauncherStore((state) => state.setCover);
   const removeGame = useLauncherStore((state) => state.removeGame);
-  const navigate = useNavigate();
   const [pendingScript, setPendingScript] = useState<string | null>(null);
   const [pendingRemove, setPendingRemove] = useState<string | null>(null);
 
@@ -279,10 +266,10 @@ export function HomePage() {
         <StatCard label="Jeux" value={String(games.length)} detail={`${favorites} favori(s)`} icon={<Gamepad2 className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />} />
         <StatCard label="Temps de jeu" value={formatDuration(totalPlaytime)} detail="Cumulé sur cet appareil" icon={<Timer className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />} />
         <StatCard
-          label="Synchronisation"
-          value={account ? (syncStatus.state === 'error' ? 'Erreur' : syncStatus.state === 'syncing' ? 'En cours' : 'Active') : 'Locale'}
-          detail={account ? `Appareil : ${settings.deviceName}` : 'Compte non connecté'}
-          icon={account ? <Cloud className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" /> : <CloudOff className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />}
+          label="Mode"
+          value="Hors ligne"
+          detail="Aucun compte requis"
+          icon={<WifiOff className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />}
         />
       </div>
 
@@ -307,20 +294,16 @@ export function HomePage() {
           </span>
           <ArrowRight className="h-4 w-4 text-ink-muted transition-transform group-hover:translate-x-0.5" strokeWidth={1.8} aria-hidden="true" />
         </Link>
-        <button
-          type="button"
-          onClick={() => (account ? void syncNow() : navigate('/account'))}
-          className="liquid-glass-panel group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.035] p-4 text-left transition-colors hover:bg-white/[0.06]"
-        >
+        <Link to="/settings" className="liquid-glass-panel group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.035] p-4 transition-colors hover:bg-white/[0.06]">
           <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/12 bg-white/[0.06] text-ink-secondary">
-            <RefreshCw className={`h-5 w-5 ${syncStatus.state === 'syncing' ? 'animate-spin' : ''}`} strokeWidth={1.7} aria-hidden="true" />
+            <Settings className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold text-ink-primary">{account ? 'Synchroniser' : 'Activer la sync'}</span>
-            <span className="block text-xs text-ink-muted">{account ? 'Envoyer et recevoir les changements' : 'Optionnel, via un compte'}</span>
+            <span className="block text-sm font-semibold text-ink-primary">Réglages</span>
+            <span className="block text-xs text-ink-muted">Thème, confort et confidentialité</span>
           </span>
-          {account ? <ArrowRight className="h-4 w-4 text-ink-muted" strokeWidth={1.8} aria-hidden="true" /> : <span className="text-xs font-medium text-accent">Configurer</span>}
-        </button>
+          <ArrowRight className="h-4 w-4 text-ink-muted transition-transform group-hover:translate-x-0.5" strokeWidth={1.8} aria-hidden="true" />
+        </Link>
       </div>
 
       <div className="mt-8 flex items-center justify-between gap-3">
@@ -428,7 +411,7 @@ export function LibraryPage() {
     <div>
       <PageHeader
         title="Ma bibliothèque"
-        description={`${games.length} jeu(x) sur cet appareil. Les jeux distants sont visibles mais non lançables.`}
+        description={`${games.length} jeu(x) sur cet appareil.`}
         actions={
           <Link to="/add" className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-contrast">
             <PlusCircle className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
@@ -576,7 +559,7 @@ export function AddGamePage() {
     <div className="max-w-3xl">
       <PageHeader
         title="Ajouter un jeu"
-        description="Le fichier et les arguments restent strictement locaux. Seuls le titre, la plateforme et le temps de jeu peuvent être synchronisés."
+        description="Le fichier, les arguments et la jaquette restent strictement locaux."
       />
 
       <form onSubmit={(event) => void submit(event)} className="liquid-glass-panel space-y-5 rounded-2xl border border-white/12 bg-white/[0.045] p-5 sm:p-6">
@@ -632,7 +615,7 @@ export function AddGamePage() {
             placeholder={'-windowed\n--lang=fr'}
             className="w-full resize-y rounded-lg border border-white/14 bg-black/20 px-3 py-2.5 font-mono text-xs text-ink-primary outline-none placeholder:text-ink-muted focus:border-accent/60"
           />
-          <span className="mt-1 block text-[11px] text-ink-muted">Chaque ligne devient un argument distinct. Aucun argument n’est synchronisé.</span>
+          <span className="mt-1 block text-[11px] text-ink-muted">Chaque ligne devient un argument distinct. Aucun argument ne quitte cet appareil.</span>
         </label>
 
         <div className="grid gap-4 sm:grid-cols-[1fr_auto]">
@@ -709,10 +692,7 @@ export function KnownPage() {
   const scanning = useLauncherStore((state) => state.scanning);
   const scanProgress = useLauncherStore((state) => state.scanProgress);
   const scanSummary = useLauncherStore((state) => state.scanSummary);
-  const curation = useLauncherStore((state) => state.curation);
-  const remoteCuration = useLauncherStore((state) => state.remoteCuration);
   const refreshScan = useLauncherStore((state) => state.refreshScan);
-  const refreshCuration = useLauncherStore((state) => state.refreshCuration);
   const startScan = useLauncherStore((state) => state.startScan);
   const cancelScan = useLauncherStore((state) => state.cancelScan);
   const scanAction = useLauncherStore((state) => state.scanAction);
@@ -720,8 +700,7 @@ export function KnownPage() {
 
   useEffect(() => {
     void refreshScan('all');
-    void refreshCuration();
-  }, [refreshScan, refreshCuration]);
+  }, [refreshScan]);
 
   const selectTab = (tab: 'all' | ScanStatus) => {
     void refreshScan(tab);
@@ -823,25 +802,6 @@ export function KnownPage() {
         </div>
       )}
 
-      {(curation.length > 0 || remoteCuration.length > 0) ? (
-        <div className="mt-8">
-          <h2 className="text-sm font-semibold text-ink-primary">Bibliothèques partagées</h2>
-          <p className="mt-1 text-xs text-ink-secondary">
-            Lecture seule : les bannis et ignorés des autres appareils ne modifient jamais cette bibliothèque.
-          </p>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            {remoteCuration.map((snapshot) => (
-              <div key={snapshot.deviceId} className="rounded-xl border border-white/10 bg-white/[0.03] p-3">
-                <p className="truncate font-mono text-[10px] text-ink-muted">{snapshot.deviceId}</p>
-                <div className="mt-2 flex flex-wrap gap-2 text-[11px] text-ink-secondary">
-                  <span>{snapshot.bans.length} banni(s)</span>
-                  <span>{snapshot.ignored.length} ignoré(s)</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }
@@ -901,25 +861,12 @@ function ScanRow({ game, onAction }: { game: ScanGame; onAction: (action: 'accep
 export function SettingsPage() {
   const settings = useLauncherStore((state) => state.settings);
   const profile = useLauncherStore((state) => state.profile);
-  const account = useLauncherStore((state) => state.account);
-  const supabaseConfigured = useLauncherStore((state) => state.supabaseConfigured);
   const saveSettings = useLauncherStore((state) => state.saveSettings);
   const activeTheme = useThemeStore((state) => state.activeTheme);
-  const [deviceName, setDeviceName] = useState(settings.deviceName);
-
-  useEffect(() => {
-    setDeviceName(settings.deviceName);
-  }, [settings.deviceName]);
-
-  const saveDeviceName = () => {
-    const next = deviceName.trim() || 'Mon appareil';
-    setDeviceName(next);
-    if (next !== settings.deviceName) void saveSettings({ deviceName: next });
-  };
 
   return (
     <div className="max-w-3xl">
-      <PageHeader title="Réglages" description="Apparence, confidentialité et synchronisation. Tout est enregistré localement pour cet appareil." />
+      <PageHeader title="Réglages" description="Apparence, confidentialité et données locales. Tout est enregistré sur cet appareil." />
 
       <section className="liquid-glass-panel rounded-2xl border border-white/12 bg-white/[0.04] p-5">
         <h2 className="text-sm font-semibold text-ink-primary">Apparence</h2>
@@ -968,55 +915,13 @@ export function SettingsPage() {
       </section>
 
       <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-        <h2 className="text-sm font-semibold text-ink-primary">Synchronisation</h2>
-        <p className="mt-1 text-xs text-ink-secondary">
-          Optionnelle. Aucun chemin, exécutable ou argument n’est envoyé. Les bannis et ignorés restent locaux et visibles en lecture seule depuis les autres appareils.
-        </p>
-        <label className="mt-4 flex items-start justify-between gap-4">
-          <span>
-            <span className="block text-sm text-ink-primary">Autoriser la synchronisation</span>
-            <span className="block text-xs text-ink-muted">Temps de jeu, favoris, thèmes, réglages et jaquettes uniquement.</span>
-          </span>
-          <input
-            type="checkbox"
-            checked={settings.syncEnabled}
-            onChange={(event) => void saveSettings({ syncEnabled: event.target.checked })}
-            className="mt-0.5 h-5 w-5 accent-[var(--accent-primary)]"
-          />
-        </label>
-        <div className="mt-4 grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-          <label className="block">
-            <span className="mb-1.5 block text-xs font-medium text-ink-secondary">Nom de cet appareil</span>
-            <input
-              value={deviceName}
-              onChange={(event) => setDeviceName(event.target.value)}
-              onBlur={saveDeviceName}
-              maxLength={80}
-              className="w-full rounded-lg border border-white/14 bg-black/20 px-3 py-2 text-sm text-ink-primary outline-none focus:border-accent/60"
-            />
-          </label>
-          <Link to="/account" className="rounded-lg border border-white/14 bg-white/[0.05] px-3 py-2 text-center text-xs font-medium text-ink-primary hover:bg-white/[0.09]">
-            {account ? 'Gérer le compte' : 'Connecter un compte'}
-          </Link>
-        </div>
-        <div className={`mt-3 flex items-center gap-2 rounded-lg border px-3 py-2 text-[11px] ${supabaseConfigured ? 'border-emerald-300/20 bg-emerald-300/10 text-emerald-100' : 'border-amber-300/20 bg-amber-300/10 text-amber-100'}`}>
-          {supabaseConfigured ? <Cloud className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" /> : <CloudOff className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />}
-          {supabaseConfigured ? 'Backend Supabase configuré sur cet appareil.' : 'Supabase non configuré : la synchronisation est indisponible. Voir docs/SUPABASE.md et les variables VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY du build.'}
-        </div>
-      </section>
-
-      <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
         <h2 className="text-sm font-semibold text-ink-primary">Profil local</h2>
-        <p className="mt-1 text-xs text-ink-secondary">Ce profil identifie cet appareil. Il est distinct du compte de synchronisation.</p>
+        <p className="mt-1 text-xs text-ink-secondary">Ce profil reste sur cet appareil. Aucun compte, aucun mot de passe, aucun e-mail.</p>
         <div className="mt-3 flex flex-wrap gap-4 text-xs text-ink-secondary">
           <span>Pseudo : <strong className="text-ink-primary">{profile?.pseudo ?? '—'}</strong></span>
           <span>Nom : <strong className="text-ink-primary">{profile?.displayName ?? '—'}</strong></span>
           <span>Depuis : <strong className="text-ink-primary">{profile ? formatRelativeDate(profile.createdAt) : '—'}</strong></span>
         </div>
-        <Link to="/profile" className="mt-4 inline-flex items-center gap-1.5 text-xs font-medium text-accent">
-          Ouvrir mon profil
-          <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
-        </Link>
       </section>
 
       <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
@@ -1025,7 +930,7 @@ export function SettingsPage() {
           Données et confidentialité
         </h2>
         <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-          La bibliothèque, les chemins et l’historique local sont stockés dans une base SQLite sur cet appareil. Aucun serveur communautaire, catalogue ou publication n’est contacté. La suppression de l’application peut supprimer ces données : exporte ce que tu souhaites conserver.
+          La bibliothèque, les chemins et l’historique local sont stockés dans une base SQLite sur cet appareil. L’application ne contacte aucun serveur et ne demande aucun compte. La suppression de l’application peut supprimer ces données : exporte ce que tu souhaites conserver.
         </p>
         <p className="mt-2 text-[11px] text-ink-muted">Version {APP_VERSION} · Tauri 2 · React {`19`}</p>
       </section>

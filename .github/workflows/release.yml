@@ -258,6 +258,15 @@ jobs:
               exit 1
             fi
           done
+          # Copies sans numéro de version pour les liens stables du README.
+          while IFS= read -r -d '' file; do
+            base="$(basename "$file")"
+            stable="${base/GameLauncher-${VERSION}-/GameLauncher-}"
+            if [ "$stable" != "$base" ]; then
+              cp "$file" "release-assets/$stable"
+            fi
+          done < <(find release-assets -maxdepth 1 -type f -name "GameLauncher-${VERSION}-*" -print0)
+
           (cd release-assets && sha256sum * > SHA256SUMS.txt)
           ls -lh release-assets
 

@@ -1,17 +1,14 @@
-use crate::supabase::SupabaseClient;
 use launcher_core::add::add_game;
 use launcher_core::db::now;
 use launcher_core::launch::launch_game_with_child;
 use launcher_core::models::{
-    AddGameInput, CurationEntry, CurationSnapshot, Game, Platform, ScanOptions, ScanProgress,
-    ScanResult, ScanStatus, ScanSummary, SyncGame,
+    AddGameInput, Game, Platform, ScanOptions, ScanProgress, ScanResult, ScanStatus, ScanSummary,
 };
 use launcher_core::palette::extract_and_cache_palette;
 use launcher_core::scan::scan;
 use launcher_core::Database;
-use reqwest::Method;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Map, Value};
+use serde_json::{json, Value};
 use std::path::{Path, PathBuf};
 use std::process::Child;
 use std::sync::atomic::AtomicBool;
@@ -22,17 +19,13 @@ use tauri::{AppHandle, Emitter, State};
 pub struct LauncherState {
     pub db: Arc<Mutex<Database>>,
     pub scan_cancel: Mutex<Arc<AtomicBool>>,
-    pub supabase: Mutex<Option<Arc<SupabaseClient>>>,
-    pub session_path: PathBuf,
 }
 
 impl LauncherState {
-    pub fn new(db: Database, supabase: Option<SupabaseClient>, session_path: PathBuf) -> Self {
+    pub fn new(db: Database) -> Self {
         Self {
             db: Arc::new(Mutex::new(db)),
             scan_cancel: Mutex::new(Arc::new(AtomicBool::new(false))),
-            supabase: Mutex::new(supabase.map(Arc::new)),
-            session_path,
         }
     }
 }
@@ -42,18 +35,6 @@ fn db_lock(state: &LauncherState) -> Result<std::sync::MutexGuard<'_, Database>,
         .db
         .lock()
         .map_err(|_| "La base locale est indisponible.".to_string())
-}
-
-fn supabase(state: &LauncherState) -> Result<Arc<SupabaseClient>, String> {
-    state
-        .supabase
-        .lock()
-        .map_err(|_| "Client de synchronisation indisponible.".to_string())?
-        .clone()
-        .ok_or_else(|| {
-            "Synchronisation non configurée. Renseigne SUPABASE_URL et SUPABASE_ANON_KEY (voir docs/SUPABASE.md)."
-                .to_string()
-        })
 }
 
 fn err(error: impl std::fmt::Display) -> String {
@@ -95,7 +76,6 @@ pub struct SettingsFile {
     pub theme_id: String,
     pub reduced_motion: bool,
     pub performance_mode: bool,
-    pub sync_enabled: bool,
     pub device_name: String,
 }
 
@@ -105,7 +85,6 @@ impl Default for SettingsFile {
             theme_id: "neutral-gray".to_string(),
             reduced_motion: false,
             performance_mode: false,
-            sync_enabled: true,
             device_name: "Mon appareil".to_string(),
         }
     }
@@ -132,16 +111,10 @@ pub struct GameView {
     pub last_launched_at: Option<String>,
     pub playtime_seconds: i64,
     pub cover_url: Option<String>,
-    pub remote: bool,
     pub metadata: Value,
 }
 
 fn game_view(game: Game) -> GameView {
-    let remote = game
-        .metadata
-        .get("remote")
-        .and_then(Value::as_bool)
-        .unwrap_or(false);
     let cover_url = game
         .metadata
         .get("cover_path")
@@ -159,7 +132,6 @@ fn game_view(game: Game) -> GameView {
         last_launched_at: game.last_launched_at,
         playtime_seconds: game.playtime_seconds,
         cover_url,
-        remote,
         metadata: game.metadata,
     }
 }
@@ -246,58 +218,12 @@ impl From<ScanSummary> for ScanSummaryView {
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
-pub struct CurationEntryView {
-    pub stable_key: String,
-    pub title: String,
-    pub updated_at: String,
-}
-
-impl From<CurationEntry> for CurationEntryView {
-    fn from(entry: CurationEntry) -> Self {
-        Self {
-            stable_key: entry.stable_key,
-            title: entry.title,
-            updated_at: entry.updated_at,
-        }
-    }
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct CurationView {
-    pub device_id: String,
-    pub bans: Vec<CurationEntryView>,
-    pub ignored: Vec<CurationEntryView>,
-}
-
-impl From<CurationSnapshot> for CurationView {
-    fn from(snapshot: CurationSnapshot) -> Self {
-        Self {
-            device_id: snapshot.device_id,
-            bans: snapshot
-                .bans
-                .into_iter()
-                .map(CurationEntryView::from)
-                .collect(),
-            ignored: snapshot
-                .ignored
-                .into_iter()
-                .map(CurationEntryView::from)
-                .collect(),
-        }
-    }
-}
-
-#[derive(Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
 pub struct BootstrapView {
     pub platform: String,
     pub device_id: String,
     pub games: Vec<GameView>,
     pub profile: Option<LocalProfileFile>,
     pub settings: SettingsFile,
-    pub supabase_configured: bool,
-    pub account: Option<Value>,
 }
 
 fn read_settings(db: &Database) -> SettingsFile {
@@ -315,72 +241,21 @@ fn read_profile(db: &Database) -> Option<LocalProfileFile> {
         .and_then(|value| serde_json::from_value(value).ok())
 }
 
-fn read_string_setting(db: &Database, key: &str) -> Option<String> {
-    db.get_setting(key)
-        .ok()
-        .flatten()
-        .and_then(|value| value.as_str().map(str::to_string))
-}
-
 #[tauri::command]
-pub async fn launcher_bootstrap(state: State<'_, LauncherState>) -> Result<BootstrapView, String> {
-    let (games, device_id, settings, profile) = {
-        let db = db_lock(&state)?;
-        (
-            db.list_games().map_err(err)?,
-            db.device_id().map_err(err)?,
-            read_settings(&db),
-            read_profile(&db),
-        )
-    };
-
-    let client = state.supabase.lock().ok().and_then(|slot| slot.clone());
-    let account = if let Some(client) = client {
-        client
-            .authorized_call(Method::GET, "account", None)
-            .await
-            .ok()
-    } else {
-        None
-    };
-
+pub fn launcher_bootstrap(state: State<'_, LauncherState>) -> Result<BootstrapView, String> {
+    let db = db_lock(&state)?;
     Ok(BootstrapView {
         platform: Platform::current().as_str().to_string(),
-        device_id,
-        games: games.into_iter().map(game_view).collect(),
-        profile,
-        settings,
-        supabase_configured: state
-            .supabase
-            .lock()
-            .map(|slot| slot.is_some())
-            .unwrap_or(false),
-        account,
+        device_id: db.device_id().map_err(err)?,
+        games: db
+            .list_games()
+            .map_err(err)?
+            .into_iter()
+            .map(game_view)
+            .collect(),
+        profile: read_profile(&db),
+        settings: read_settings(&db),
     })
-}
-
-#[tauri::command]
-pub fn launcher_configure_supabase(
-    url: String,
-    anon_key: String,
-    state: State<'_, LauncherState>,
-) -> Result<bool, String> {
-    let base_url = url.trim().trim_end_matches('/').to_string();
-    let anon_key = anon_key.trim().to_string();
-    if !(base_url.starts_with("https://") || base_url.starts_with("http://localhost")) {
-        return Err("L’URL Supabase doit utiliser HTTPS.".to_string());
-    }
-    if anon_key.is_empty() {
-        return Err("La clé anonyme Supabase est vide.".to_string());
-    }
-    let config = crate::supabase::SupabaseConfig { base_url, anon_key };
-    let client = SupabaseClient::new(config, state.session_path.clone());
-    let mut slot = state
-        .supabase
-        .lock()
-        .map_err(|_| "Client de synchronisation indisponible.".to_string())?;
-    *slot = Some(Arc::new(client));
-    Ok(true)
 }
 
 #[tauri::command]
@@ -666,14 +541,6 @@ pub fn launcher_scan_action(
 }
 
 #[tauri::command]
-pub fn launcher_curation(state: State<'_, LauncherState>) -> Result<Vec<CurationView>, String> {
-    let db = db_lock(&state)?;
-    Ok(vec![CurationView::from(
-        db.curation_snapshot().map_err(err)?,
-    )])
-}
-
-#[tauri::command]
 pub fn launcher_get_palette(
     path: String,
     state: State<'_, LauncherState>,
@@ -726,451 +593,6 @@ pub fn launcher_set_settings(
     db.set_setting("settings", &serde_json::to_value(&settings).map_err(err)?)
         .map_err(err)?;
     Ok(settings)
-}
-
-fn auth_response(data: &Value) -> Value {
-    json!({
-        "account": {
-            "profile": data.get("profile").cloned().unwrap_or(Value::Null),
-            "settings": data.get("settings").cloned().unwrap_or(Value::Null),
-        },
-        "recoveryCode": data.get("recoveryCode").cloned().unwrap_or(Value::Null),
-    })
-}
-
-#[tauri::command]
-pub async fn launcher_sync_register(
-    pseudo: String,
-    password: String,
-    display_name: String,
-    state: State<'_, LauncherState>,
-) -> Result<Value, String> {
-    let client = supabase(&state)?;
-    let data = client
-        .call_public(
-            Method::POST,
-            "register",
-            Some(json!({
-                "pseudo": pseudo,
-                "password": password,
-                "displayName": display_name,
-            })),
-        )
-        .await
-        .map_err(err)?;
-    client.store_session(&data).map_err(err)?;
-    Ok(auth_response(&data))
-}
-
-#[tauri::command]
-pub async fn launcher_sync_login(
-    pseudo: String,
-    password: String,
-    state: State<'_, LauncherState>,
-) -> Result<Value, String> {
-    let client = supabase(&state)?;
-    let data = client
-        .call_public(
-            Method::POST,
-            "login",
-            Some(json!({ "pseudo": pseudo, "password": password })),
-        )
-        .await
-        .map_err(err)?;
-    client.store_session(&data).map_err(err)?;
-    Ok(auth_response(&data))
-}
-
-#[tauri::command]
-pub async fn launcher_sync_recover(
-    pseudo: String,
-    recovery_code: String,
-    new_password: String,
-    state: State<'_, LauncherState>,
-) -> Result<Value, String> {
-    let client = supabase(&state)?;
-    let data = client
-        .call_public(
-            Method::POST,
-            "recover-password",
-            Some(json!({
-                "pseudo": pseudo,
-                "recoveryCode": recovery_code,
-                "newPassword": new_password,
-            })),
-        )
-        .await
-        .map_err(err)?;
-    Ok(json!({ "recoveryCode": data.get("recoveryCode").cloned().unwrap_or(Value::Null) }))
-}
-
-fn clear_remote_device(state: &LauncherState) {
-    if let Ok(db) = db_lock(state) {
-        let _ = db.set_setting("remote_device_id", &Value::Null);
-    }
-}
-
-#[tauri::command]
-pub fn launcher_sync_logout(state: State<'_, LauncherState>) -> Result<bool, String> {
-    supabase(&state)?.clear_session();
-    clear_remote_device(&state);
-    Ok(true)
-}
-
-#[tauri::command]
-pub async fn launcher_sync_account(
-    state: State<'_, LauncherState>,
-) -> Result<Option<Value>, String> {
-    let client = supabase(&state)?;
-    match client.authorized_call(Method::GET, "account", None).await {
-        Ok(data) => Ok(Some(data)),
-        Err(error) if error.is_unauthorized() => Ok(None),
-        Err(error) => Err(error.to_string()),
-    }
-}
-
-#[tauri::command]
-pub async fn launcher_sync_update_profile(
-    payload: Value,
-    state: State<'_, LauncherState>,
-) -> Result<Value, String> {
-    supabase(&state)?
-        .authorized_call(Method::PATCH, "account", Some(payload))
-        .await
-        .map_err(err)
-}
-
-#[tauri::command]
-pub async fn launcher_sync_delete_account(
-    password: String,
-    state: State<'_, LauncherState>,
-) -> Result<bool, String> {
-    let client = supabase(&state)?;
-    client
-        .authorized_call(
-            Method::DELETE,
-            "account",
-            Some(json!({ "password": password })),
-        )
-        .await
-        .map_err(err)?;
-    client.clear_session();
-    clear_remote_device(&state);
-    Ok(true)
-}
-
-async fn ensure_device(client: &SupabaseClient, state: &LauncherState) -> Result<String, String> {
-    if let Some(existing) = {
-        let db = db_lock(state)?;
-        read_string_setting(&db, "remote_device_id")
-    } {
-        return Ok(existing);
-    }
-
-    let (device_key, settings) = {
-        let db = db_lock(state)?;
-        (db.device_id().map_err(err)?, read_settings(&db))
-    };
-    let data = client
-        .authorized_call(
-            Method::POST,
-            "device-register",
-            Some(json!({
-                "deviceKey": device_key,
-                "name": settings.device_name,
-                "platform": Platform::current().as_str(),
-                "appVersion": env!("CARGO_PKG_VERSION"),
-            })),
-        )
-        .await
-        .map_err(err)?;
-    let id = data
-        .pointer("/device/id")
-        .and_then(Value::as_str)
-        .ok_or_else(|| "L’appareil n’a pas été enregistré.".to_string())?
-        .to_string();
-    {
-        let db = db_lock(state)?;
-        db.set_setting("remote_device_id", &Value::String(id.clone()))
-            .map_err(err)?;
-    }
-    Ok(id)
-}
-
-fn revision_for(timestamp: &str) -> i64 {
-    chrono::DateTime::parse_from_rfc3339(timestamp)
-        .map(|date| date.timestamp().clamp(0, 2_147_483_647))
-        .unwrap_or(0)
-}
-
-fn curation_entry(entry: &CurationEntry, status: &str) -> Value {
-    json!({
-        "key": entry.stable_key,
-        "title": entry.title,
-        "platform": Platform::current().as_str(),
-        "source": Value::Null,
-        "firstSeenAt": entry.updated_at,
-        "lastSeenAt": entry.updated_at,
-        "sizeBytes": Value::Null,
-        "status": status,
-    })
-}
-
-fn curation_json(snapshot: &CurationSnapshot) -> Value {
-    json!({
-        "bans": snapshot.bans.iter().map(|entry| curation_entry(entry, "banned")).collect::<Vec<_>>(),
-        "ignored": snapshot.ignored.iter().map(|entry| curation_entry(entry, "ignored")).collect::<Vec<_>>(),
-    })
-}
-
-#[tauri::command]
-pub async fn launcher_sync_push(state: State<'_, LauncherState>) -> Result<Value, String> {
-    let client = supabase(&state)?;
-    let remote_device_id = ensure_device(&client, &state).await?;
-    let (payload, settings) = {
-        let db = db_lock(&state)?;
-        (db.sync_payload().map_err(err)?, read_settings(&db))
-    };
-
-    let local_device_id = payload.device_id.clone();
-    let games = payload
-        .games
-        .iter()
-        .filter(|game| game.device_id == local_device_id)
-        .map(|game| {
-            let mut metadata = Map::new();
-            if let Some(url) = game.cover_thumb_url.as_deref() {
-                if url.starts_with("https://") {
-                    metadata.insert("coverThumbUrl".to_string(), Value::String(url.to_string()));
-                }
-            }
-            json!({
-                "id": game.id,
-                "deviceId": remote_device_id,
-                "title": game.title,
-                "platform": game.platform.as_str(),
-                "favorite": game.favorite,
-                "playtimeSeconds": game.playtime_seconds,
-                "externalId": Value::Null,
-                "metadata": Value::Object(metadata),
-                "addedAt": game.updated_at,
-                "deletedAt": game.deleted_at,
-                "revision": revision_for(&game.updated_at),
-            })
-        })
-        .collect::<Vec<_>>();
-
-    let body = json!({
-        "deviceId": remote_device_id,
-        "games": games,
-        "settings": {
-            "themeId": settings.theme_id,
-            "reducedMotion": settings.reduced_motion,
-            "performanceMode": settings.performance_mode,
-            "syncEnabled": settings.sync_enabled,
-        },
-        "curation": curation_json(&payload.curation),
-    });
-
-    client
-        .authorized_call(Method::POST, "sync-push", Some(body))
-        .await
-        .map_err(err)
-}
-
-#[tauri::command]
-pub async fn launcher_sync_pull(state: State<'_, LauncherState>) -> Result<Value, String> {
-    let client = supabase(&state)?;
-    let remote_device_id = ensure_device(&client, &state).await?;
-    let data = client
-        .authorized_call(
-            Method::GET,
-            &format!("sync-pull?deviceId={remote_device_id}"),
-            None,
-        )
-        .await
-        .map_err(err)?;
-
-    if let Some(games) = data.get("games").and_then(Value::as_array).cloned() {
-        let mut db = db_lock(&state)?;
-        for item in games {
-            let deleted = item
-                .get("deletedAt")
-                .map(|value| !value.is_null())
-                .unwrap_or(false);
-            if deleted {
-                continue;
-            }
-            let device_id = item
-                .get("deviceId")
-                .and_then(Value::as_str)
-                .unwrap_or_default();
-            if device_id == remote_device_id {
-                continue;
-            }
-            let Some(id) = item.get("id").and_then(Value::as_str) else {
-                continue;
-            };
-            let Some(title) = item.get("title").and_then(Value::as_str) else {
-                continue;
-            };
-            let platform = Platform::from_db(
-                item.get("platform")
-                    .and_then(Value::as_str)
-                    .unwrap_or("unknown"),
-            );
-            let updated_at = item
-                .get("updatedAt")
-                .and_then(Value::as_str)
-                .unwrap_or("")
-                .to_string();
-            let remote = SyncGame {
-                id: id.to_string(),
-                title: title.to_string(),
-                platform,
-                device_id: device_id.to_string(),
-                favorite: item
-                    .get("favorite")
-                    .and_then(Value::as_bool)
-                    .unwrap_or(false),
-                playtime_seconds: item
-                    .get("playtimeSeconds")
-                    .and_then(Value::as_i64)
-                    .unwrap_or(0),
-                updated_at: if updated_at.is_empty() {
-                    now()
-                } else {
-                    updated_at
-                },
-                deleted_at: None,
-                cover_thumb_url: item
-                    .get("coverThumbUrl")
-                    .and_then(Value::as_str)
-                    .or_else(|| {
-                        item.pointer("/metadata/coverThumbUrl")
-                            .and_then(Value::as_str)
-                    })
-                    .map(str::to_string),
-            };
-            let _ = db.apply_remote_game(&remote);
-        }
-    }
-
-    Ok(data)
-}
-
-#[tauri::command]
-pub async fn launcher_sync_devices(state: State<'_, LauncherState>) -> Result<Value, String> {
-    supabase(&state)?
-        .authorized_call(Method::GET, "device-list", None)
-        .await
-        .map_err(err)
-}
-
-#[tauri::command]
-pub async fn launcher_sync_revoke_device(
-    device_id: String,
-    state: State<'_, LauncherState>,
-) -> Result<bool, String> {
-    supabase(&state)?
-        .authorized_call(
-            Method::POST,
-            "device-revoke",
-            Some(json!({ "deviceId": device_id })),
-        )
-        .await
-        .map_err(err)?;
-    Ok(true)
-}
-
-#[tauri::command]
-pub async fn launcher_sync_curation(state: State<'_, LauncherState>) -> Result<Value, String> {
-    supabase(&state)?
-        .authorized_call(Method::GET, "curation-snapshot", None)
-        .await
-        .map_err(err)
-}
-
-#[tauri::command]
-pub async fn launcher_social_friends(state: State<'_, LauncherState>) -> Result<Value, String> {
-    supabase(&state)?
-        .authorized_call(Method::GET, "friends-list", None)
-        .await
-        .map_err(err)
-}
-
-#[tauri::command]
-pub async fn launcher_social_search(
-    query: String,
-    state: State<'_, LauncherState>,
-) -> Result<Value, String> {
-    let encoded = urlencoding::encode(&query);
-    supabase(&state)?
-        .authorized_call(Method::GET, &format!("profile-search?q={encoded}"), None)
-        .await
-        .map_err(err)
-}
-
-#[tauri::command]
-pub async fn launcher_social_profile(
-    pseudo: String,
-    state: State<'_, LauncherState>,
-) -> Result<Value, String> {
-    let encoded = urlencoding::encode(&pseudo);
-    supabase(&state)?
-        .authorized_call(Method::GET, &format!("profile?pseudo={encoded}"), None)
-        .await
-        .map_err(err)
-}
-
-#[tauri::command]
-pub async fn launcher_social_request(
-    pseudo: String,
-    state: State<'_, LauncherState>,
-) -> Result<bool, String> {
-    supabase(&state)?
-        .authorized_call(
-            Method::POST,
-            "friend-request",
-            Some(json!({ "pseudo": pseudo })),
-        )
-        .await
-        .map_err(err)?;
-    Ok(true)
-}
-
-#[tauri::command]
-pub async fn launcher_social_respond(
-    friendship_id: String,
-    action: String,
-    state: State<'_, LauncherState>,
-) -> Result<bool, String> {
-    supabase(&state)?
-        .authorized_call(
-            Method::POST,
-            "friend-respond",
-            Some(json!({ "friendshipId": friendship_id, "action": action })),
-        )
-        .await
-        .map_err(err)?;
-    Ok(true)
-}
-
-#[tauri::command]
-pub async fn launcher_social_block(
-    user_id: String,
-    blocked: bool,
-    state: State<'_, LauncherState>,
-) -> Result<bool, String> {
-    supabase(&state)?
-        .authorized_call(
-            Method::POST,
-            "block-user",
-            Some(json!({ "userId": user_id, "blocked": blocked })),
-        )
-        .await
-        .map_err(err)?;
-    Ok(true)
 }
 
 fn default_scan_roots(include_home: bool) -> Vec<PathBuf> {

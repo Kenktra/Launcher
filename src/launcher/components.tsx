@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { Link } from 'react-router-dom';
 import {
   ChevronDown,
   Gamepad2,
@@ -127,11 +126,6 @@ export function GameCard({
             <h3 className="truncate text-sm font-semibold text-white drop-shadow">{game.title}</h3>
             <div className="mt-1 flex items-center gap-2">
               <PlatformBadge platform={game.platform} />
-              {game.remote ? (
-                <span className="rounded-md bg-white/15 px-1.5 py-0.5 text-[10px] font-medium text-white/80">
-                  Distant
-                </span>
-              ) : null}
               <span className="text-[10px] text-white/70">{formatDuration(game.playtimeSeconds)}</span>
             </div>
           </div>
@@ -155,12 +149,11 @@ export function GameCard({
         <button
           type="button"
           onClick={onLaunch}
-          disabled={game.remote}
-          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-accent-contrast transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:bg-white/10 disabled:text-white/45"
-          title={game.remote ? 'Ce jeu appartient à un autre appareil' : 'Lancer le jeu'}
+          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-accent-contrast transition-opacity hover:opacity-90"
+          title="Lancer le jeu"
         >
           <Play className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-          {game.remote ? 'Distant' : 'Lancer'}
+          Lancer
         </button>
         <button
           type="button"
@@ -342,30 +335,5 @@ export function LoadingScreen({ label = 'Chargement de la bibliothèque…' }: {
       <Loader2 className="h-7 w-7 animate-spin" strokeWidth={1.7} aria-hidden="true" />
       <p className="text-sm">{label}</p>
     </div>
-  );
-}
-
-export function ProfileAvatar({ profile, size = 'md' }: { profile: { displayName: string; avatarUrl?: string | null }; size?: 'sm' | 'md' | 'lg' }) {
-  const dimensions = size === 'lg' ? 'h-20 w-20 text-2xl' : size === 'sm' ? 'h-8 w-8 text-xs' : 'h-11 w-11 text-base';
-  return (
-    <span className={`inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border border-white/15 bg-white/[0.08] font-semibold text-ink-primary ${dimensions}`}>
-      {profile.avatarUrl ? (
-        <img src={profile.avatarUrl} alt="" className="h-full w-full object-cover" />
-      ) : (
-        profile.displayName.slice(0, 1).toUpperCase()
-      )}
-    </span>
-  );
-}
-
-export function ProfileLink({ profile }: { profile: { pseudo: string; displayName: string; avatarUrl?: string | null } }) {
-  return (
-    <Link to={`/u/${profile.pseudo}`} className="flex min-w-0 items-center gap-2.5 rounded-lg p-1.5 transition-colors hover:bg-white/[0.06]">
-      <ProfileAvatar profile={profile} size="sm" />
-      <span className="min-w-0">
-        <span className="block truncate text-sm font-medium text-ink-primary">{profile.displayName}</span>
-        <span className="block truncate text-xs text-ink-muted">@{profile.pseudo}</span>
-      </span>
-    </Link>
   );
 }

@@ -143,10 +143,9 @@ dans le dépôt.
 
 - `package.json` doit contenir `@tauri-apps/cli` et les scripts utilisés par la
   CI (`build`, `lint`, `test:ui`).
-- `tsconfig.json` ne doit plus inclure `server.ts` ni les modules Express
-  supprimés, sinon `tsc --noEmit` échouera après le pivot.
-- `apps/desktop/src-tauri/tauri.conf.json` doit lancer **Vite** et non
-  l'ancien serveur Express :
+- `tsconfig.json` doit inclure les sources de `src/` et non d'anciens modules
+  serveur supprimés, sinon `tsc --noEmit` échouera.
+- `apps/desktop/src-tauri/tauri.conf.json` doit lancer **Vite** :
   - `beforeDevCommand` doit démarrer Vite (port 5173) ;
   - `devUrl` doit pointer sur `http://localhost:5173` ;
   - `beforeBuildCommand` doit fonctionner avec Bun (`bun --cwd ../.. run build`
@@ -181,31 +180,10 @@ Sur push (`main`, `freebuff/**`) et pull request :
 
 Ces jobs ne remplacent pas un test d'installation sur Windows/macOS/iOS.
 
-## Keepalive Supabase — `.github/workflows/supabase-keepalive.yml`
-
-Le plan Supabase Free met un projet en pause après environ sept jours sans
-activité. Le workflow planifié quotidien appelle l'Edge Function `health` en **GET** avec
-la clé anonyme ; cette fonction doit donc répondre sans service_role et sans
-authentification utilisateur. Secrets attendus (Settings → Secrets and
-variables → Actions) :
-
-- `SUPABASE_URL` ;
-- `SUPABASE_ANON_KEY`.
-
-La clé anonyme est publique par conception, mais elle reste dans les secrets
-pour éviter de la disperser dans les logs. Si les secrets sont absents, le job
-affiche un avertissement et s'arrête sans échouer. Si le projet est déjà en
-pause, le ping échouera : il faut le restaurer depuis le dashboard Supabase.
-
-La clé `service_role` ne doit **jamais** être ajoutée au client, au dépôt ou à
-un workflow de build. Elle reste dans les secrets des Edge Functions Supabase.
-
-Un workflow planifié GitHub Actions ne s'exécute que depuis la branche par
-défaut du dépôt. Tant que le travail reste sur `freebuff/…`, le keepalive
-quotidien ne tournera pas. Le workflow prendra le relais après fusion sur la
-branche par défaut ; en attendant, lancer l'application ne suffit pas à le
-remplacer. Si le projet est déjà en pause, le ping échoue et une restauration
-manuelle depuis le dashboard Supabase est nécessaire.
+Le job `release` publie aussi des copies sans numéro de version
+(`GameLauncher-windows-x64-setup.exe`, `GameLauncher-android.apk`, etc.) pour
+les liens stables du `README.md`. Ces liens ne fonctionnent qu'après la
+publication de la release brouillon.
 
 ## Distribution et avertissements
 
@@ -221,7 +199,7 @@ manuelle depuis le dashboard Supabase est nécessaire.
   Les mises à jour installées par-dessus un APK signé avec une autre clé
   échouent ; conserver la même clé pour les versions ultérieures.
 - **iOS** : pas d'IPA autonome. AltStore/SideStore avec un Apple ID gratuit,
-  expiration après 7 jours. L'app reste limitée à la bibliothèque synchronisée ;
+  expiration après 7 jours. L'app reste limitée à la bibliothèque locale ;
   les deep links ne sont pas encore branchés et il n'y a ni énumération ni
   lancement arbitraire d'apps.
 - **SmartScreen/Gatekeeper** : ne pas promettre une installation silencieuse
