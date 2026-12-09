@@ -7,9 +7,6 @@ on:
   push:
     tags:
       - 'v*'
-    # Déclencheur temporaire pour produire la première release.
-    branches:
-      - 'freebuff/7a212379637cb0a90312a44e'
   workflow_dispatch:
 
 permissions:
@@ -353,7 +350,7 @@ jobs:
           body: |
             ## GameLauncher
 
-            Installeurs générés par la CI à partir de la version 1.0.0.
+            Installeurs générés par la CI pour la version courante.
 
             - Windows : NSIS/MSI non signés — SmartScreen affichera un avertissement.
             - Linux : AppImage, `.deb`, `.rpm`.
