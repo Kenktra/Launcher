@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import {
+  ArrowLeftRight,
   ArrowRight,
   Check,
   Compass,
@@ -17,6 +18,7 @@ import {
   ShieldCheck,
   Sparkles,
   Timer,
+  UserPlus,
   WifiOff,
   X,
 } from 'lucide-react';
@@ -47,6 +49,8 @@ export function WelcomePage() {
   const createProfile = useLauncherStore((state) => state.createProfile);
   const bootstrap = useLauncherStore((state) => state.bootstrap);
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const adding = searchParams.get('add') === '1';
   const [pseudo, setPseudo] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
@@ -67,7 +71,7 @@ export function WelcomePage() {
     );
   }
 
-  if (profile) return <Navigate to="/" replace />;
+  if (profile && !adding) return <Navigate to="/" replace />;
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -154,8 +158,12 @@ export function WelcomePage() {
 
           <section className="liquid-glass-panel rounded-2xl border border-white/14 bg-white/[0.055] p-5 shadow-2xl sm:p-7">
             <div className="mb-5">
-              <p className="text-[10px] font-semibold uppercase tracking-widest text-ink-muted">Premier démarrage</p>
-              <h2 className="mt-1 text-xl font-semibold tracking-tight">Crée ton compte local</h2>
+              <p className="text-[10px] font-semibold uppercase tracking-widest text-ink-muted">
+                {adding ? 'Nouveau compte' : 'Premier démarrage'}
+              </p>
+              <h2 className="mt-1 text-xl font-semibold tracking-tight">
+                {adding ? 'Ajouter un compte local' : 'Crée ton compte local'}
+              </h2>
               <p className="mt-1 text-sm text-ink-secondary">
                 Pas d’e-mail. Un mot de passe protège l’accès à cet ordinateur.
               </p>
@@ -216,7 +224,7 @@ export function WelcomePage() {
                 className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-contrast transition-opacity hover:opacity-90 disabled:opacity-50"
               >
                 {busy ? <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.8} aria-hidden="true" /> : <ArrowRight className="h-4 w-4" strokeWidth={2} aria-hidden="true" />}
-                Créer mon compte local
+                {adding ? 'Ajouter ce compte' : 'Créer mon compte local'}
               </button>
             </form>
 
@@ -242,6 +250,7 @@ export function WelcomePage() {
 export function LoginPage() {
   const ready = useLauncherStore((state) => state.ready);
   const profile = useLauncherStore((state) => state.profile);
+  const accounts = useLauncherStore((state) => state.accounts);
   const locked = useLauncherStore((state) => state.locked);
   const login = useLauncherStore((state) => state.login);
   const bootstrap = useLauncherStore((state) => state.bootstrap);
@@ -249,6 +258,7 @@ export function LoginPage() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [picked, setPicked] = useState<string | null>(null);
 
   useEffect(() => {
     if (!ready) void bootstrap();
@@ -266,12 +276,15 @@ export function LoginPage() {
   if (!profile) return <Navigate to="/welcome" replace />;
   if (!locked) return <Navigate to="/" replace />;
 
+  const selectedPseudo = picked ?? profile.pseudo;
+  const selected = accounts.find((account) => account.pseudo === selectedPseudo) ?? profile;
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
     setBusy(true);
     try {
-      await login(password);
+      await login(selected.pseudo, password);
       navigate('/', { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Connexion impossible.');
@@ -295,15 +308,60 @@ export function LoginPage() {
           <section className="liquid-glass-panel rounded-2xl border border-white/14 bg-white/[0.055] p-6 shadow-2xl sm:p-7">
             <div className="mb-5 text-center">
               <span className="mx-auto inline-flex h-14 w-14 items-center justify-center rounded-full border border-white/15 bg-white/[0.08] text-xl font-semibold text-ink-primary">
-                {profile.displayName.slice(0, 1).toUpperCase()}
+                {selected.displayName.slice(0, 1).toUpperCase()}
               </span>
-              <h1 className="mt-3 text-xl font-semibold tracking-tight">Bon retour, {profile.displayName}</h1>
-              <p className="mt-1 text-sm text-ink-secondary">@{profile.pseudo} · compte local</p>
+              <h1 className="mt-3 text-xl font-semibold tracking-tight">Bon retour, {selected.displayName}</h1>
+              <p className="mt-1 text-sm text-ink-secondary">@{selected.pseudo} · compte local</p>
             </div>
+
+            {accounts.length > 0 ? (
+              <div className="mb-4">
+                <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-ink-muted">
+                  Choisir un compte
+                </p>
+                <div className="grid gap-1.5">
+                  {accounts.map((account) => {
+                    const active = account.pseudo === selectedPseudo;
+                    return (
+                      <button
+                        key={account.pseudo}
+                        type="button"
+                        onClick={() => {
+                          setPicked(account.pseudo);
+                          setPassword('');
+                          setError(null);
+                        }}
+                        aria-pressed={active}
+                        className={`flex w-full items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors ${
+                          active
+                            ? 'border-accent/60 bg-accent/10'
+                            : 'border-white/10 bg-white/[0.03] hover:bg-white/[0.07]'
+                        }`}
+                      >
+                        <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.08] text-xs font-semibold text-ink-primary">
+                          {account.displayName.slice(0, 1).toUpperCase()}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-xs font-medium text-ink-primary">
+                            {account.displayName}
+                          </span>
+                          <span className="block truncate text-[10px] text-ink-muted">@{account.pseudo}</span>
+                        </span>
+                        {active ? (
+                          <Check className="h-4 w-4 shrink-0 text-ink-primary" strokeWidth={2} aria-hidden="true" />
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : null}
 
             <form onSubmit={(event) => void submit(event)} className="space-y-4">
               <label className="block">
-                <span className="mb-1.5 block text-xs font-medium text-ink-secondary">Mot de passe</span>
+                <span className="mb-1.5 block text-xs font-medium text-ink-secondary">
+                  Mot de passe de {selected.displayName}
+                </span>
                 <input
                   type="password"
                   value={password}
@@ -327,9 +385,19 @@ export function LoginPage() {
               </button>
             </form>
 
+            <div className="mt-4 border-t border-white/10 pt-4">
+              <Link
+                to="/welcome?add=1"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/14 bg-white/[0.04] px-3 py-2 text-xs font-medium text-ink-primary hover:bg-white/[0.08]"
+              >
+                <UserPlus className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+                Ajouter un compte
+              </Link>
+            </div>
+
             <p className="mt-5 flex items-start gap-1.5 text-[11px] leading-relaxed text-ink-muted">
               <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
-              Le mot de passe est vérifié sur cet ordinateur. Aucune connexion réseau n’est nécessaire.
+              Chaque compte a son propre mot de passe, vérifié sur cet ordinateur. Aucune connexion réseau n’est nécessaire.
             </p>
           </section>
         </div>
@@ -997,10 +1065,11 @@ function ScanRow({ game, onAction }: { game: ScanGame; onAction: (action: 'accep
 export function SettingsPage() {
   const settings = useLauncherStore((state) => state.settings);
   const profile = useLauncherStore((state) => state.profile);
+  const accounts = useLauncherStore((state) => state.accounts);
   const lock = useLauncherStore((state) => state.lock);
+  const switchAccount = useLauncherStore((state) => state.switchAccount);
   const saveSettings = useLauncherStore((state) => state.saveSettings);
   const activeTheme = useThemeStore((state) => state.activeTheme);
-
   return (
     <div className="max-w-3xl">
       <PageHeader title="Réglages" description="Apparence, confidentialité et données locales. Tout est enregistré sur cet appareil." />
@@ -1054,12 +1123,59 @@ export function SettingsPage() {
       </section>
 
       <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
-        <h2 className="text-sm font-semibold text-ink-primary">Profil local</h2>
-        <p className="mt-1 text-xs text-ink-secondary">Ce profil et son mot de passe restent sur cet appareil. Aucun e-mail, aucun serveur.</p>
-        <div className="mt-3 flex flex-wrap gap-4 text-xs text-ink-secondary">
-          <span>Pseudo : <strong className="text-ink-primary">{profile?.pseudo ?? '—'}</strong></span>
-          <span>Nom : <strong className="text-ink-primary">{profile?.displayName ?? '—'}</strong></span>
-          <span>Depuis : <strong className="text-ink-primary">{profile ? formatRelativeDate(profile.createdAt) : '—'}</strong></span>
+        <h2 className="text-sm font-semibold text-ink-primary">Comptes locaux</h2>
+        <p className="mt-1 text-xs text-ink-secondary">
+          Chaque compte a son propre mot de passe et reste sur cet appareil. Aucun e-mail, aucun serveur.
+        </p>
+        <div className="mt-3 space-y-1.5">
+          {accounts.length > 0 ? (
+            accounts.map((account) => (
+              <div
+                key={account.pseudo}
+                className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2"
+              >
+                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.08] text-xs font-semibold text-ink-primary">
+                  {account.displayName.slice(0, 1).toUpperCase()}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs font-medium text-ink-primary">
+                    {account.displayName}
+                  </span>
+                  <span className="block truncate text-[10px] text-ink-muted">
+                    @{account.pseudo} · depuis {formatRelativeDate(account.createdAt)}
+                  </span>
+                </span>
+                {account.pseudo === profile?.pseudo ? (
+                  <span className="shrink-0 rounded-full border border-white/12 bg-white/[0.06] px-2 py-0.5 text-[10px] text-ink-secondary">
+                    Actif
+                  </span>
+                ) : null}
+              </div>
+            ))
+          ) : (
+            <div className="flex flex-wrap gap-4 text-xs text-ink-secondary">
+              <span>Pseudo : <strong className="text-ink-primary">{profile?.pseudo ?? '—'}</strong></span>
+              <span>Nom : <strong className="text-ink-primary">{profile?.displayName ?? '—'}</strong></span>
+              <span>Depuis : <strong className="text-ink-primary">{profile ? formatRelativeDate(profile.createdAt) : '—'}</strong></span>
+            </div>
+          )}
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => switchAccount()}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-accent-contrast transition-opacity hover:opacity-90"
+          >
+            <ArrowLeftRight className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
+            Changer de compte
+          </button>
+          <Link
+            to="/welcome?add=1"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/14 bg-white/[0.05] px-3 py-2 text-xs font-medium text-ink-primary hover:bg-white/[0.09]"
+          >
+            <UserPlus className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
+            Ajouter un compte
+          </Link>
         </div>
       </section>
 

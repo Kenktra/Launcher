@@ -40,6 +40,7 @@ interface LauncherState {
   deviceId: string;
   games: LocalGame[];
   profile: LocalProfile | null;
+  accounts: LocalProfile[];
   locked: boolean;
   settings: AppSettings;
   scanGames: ScanGame[];
@@ -52,8 +53,9 @@ interface LauncherState {
   bootstrap: () => Promise<void>;
   refreshGames: () => Promise<void>;
   createProfile: (pseudo: string, displayName: string, password: string) => Promise<void>;
-  login: (password: string) => Promise<void>;
+  login: (pseudo: string, password: string) => Promise<void>;
   lock: () => void;
+  switchAccount: () => void;
   addGame: (input: Parameters<typeof bridge.addGame>[0]) => Promise<LocalGame>;
   removeGame: (gameId: string) => Promise<void>;
   toggleFavorite: (gameId: string) => Promise<void>;
@@ -75,6 +77,7 @@ export const useLauncherStore = create<LauncherState>((set, get) => ({
   deviceId: '',
   games: [],
   profile: null,
+  accounts: [],
   locked: false,
   settings: DEFAULT_SETTINGS,
   scanGames: [],
@@ -96,6 +99,7 @@ export const useLauncherStore = create<LauncherState>((set, get) => ({
         deviceId: data.deviceId,
         games: data.games,
         profile: data.profile,
+        accounts: data.accounts ?? [],
         locked: Boolean(data.profile),
         settings: data.settings ?? DEFAULT_SETTINGS,
       });
@@ -122,10 +126,13 @@ export const useLauncherStore = create<LauncherState>((set, get) => ({
   createProfile: async (pseudo, displayName, password) => {
     try {
       const profile = await bridge.setProfile(pseudo, displayName, password);
-      set({ profile, locked: false });
+      const accounts = get().accounts.filter(
+        (account) => account.pseudo.toLowerCase() !== profile.pseudo.toLowerCase(),
+      );
+      set({ profile, accounts: [...accounts, profile], locked: false });
       useToastStore.getState().pushToast({
         tone: 'success',
-        title: 'Compte local créé',
+        title: 'Compte local ajouté',
         description: `Bienvenue ${profile.displayName}.`,
       });
     } catch (error) {
@@ -133,10 +140,13 @@ export const useLauncherStore = create<LauncherState>((set, get) => ({
     }
   },
 
-  login: async (password) => {
+  login: async (pseudo, password) => {
     try {
-      const profile = await bridge.login(password);
-      set({ profile, locked: false });
+      const profile = await bridge.login(pseudo, password);
+      const accounts = get().accounts.filter(
+        (account) => account.pseudo.toLowerCase() !== profile.pseudo.toLowerCase(),
+      );
+      set({ profile, accounts: [...accounts, profile], locked: false });
       useToastStore.getState().pushToast({
         tone: 'success',
         title: 'Connexion réussie',
@@ -150,6 +160,15 @@ export const useLauncherStore = create<LauncherState>((set, get) => ({
   lock: () => {
     set({ locked: true });
     useToastStore.getState().pushToast({ tone: 'info', title: 'Application verrouillée' });
+  },
+
+  switchAccount: () => {
+    set({ locked: true });
+    useToastStore.getState().pushToast({
+      tone: 'info',
+      title: 'Changement de compte',
+      description: 'Choisis un compte local et entre son mot de passe.',
+    });
   },
 
   addGame: async (input) => {

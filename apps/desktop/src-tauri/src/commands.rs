@@ -99,6 +99,33 @@ pub struct LocalProfileFile {
     pub created_at: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LocalAccountFile {
+    pub pseudo: String,
+    pub display_name: String,
+    pub created_at: String,
+    pub password: PasswordRecord,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AccountView {
+    pub pseudo: String,
+    pub display_name: String,
+    pub created_at: String,
+}
+
+impl From<&LocalAccountFile> for AccountView {
+    fn from(account: &LocalAccountFile) -> Self {
+        Self {
+            pseudo: account.pseudo.clone(),
+            display_name: account.display_name.clone(),
+            created_at: account.created_at.clone(),
+        }
+    }
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct GameView {
@@ -224,6 +251,7 @@ pub struct BootstrapView {
     pub device_id: String,
     pub games: Vec<GameView>,
     pub profile: Option<LocalProfileFile>,
+    pub accounts: Vec<AccountView>,
     pub settings: SettingsFile,
 }
 
@@ -249,9 +277,81 @@ fn read_password_record(db: &Database) -> Option<PasswordRecord> {
         .and_then(|value| serde_json::from_value(value).ok())
 }
 
+fn read_accounts(db: &Database) -> Vec<LocalAccountFile> {
+    let stored: Vec<LocalAccountFile> = db
+        .get_setting("local_accounts")
+        .ok()
+        .flatten()
+        .and_then(|value| serde_json::from_value(value).ok())
+        .unwrap_or_default();
+    if !stored.is_empty() {
+        return stored;
+    }
+    match (read_profile(db), read_password_record(db)) {
+        (Some(profile), Some(password)) => vec![LocalAccountFile {
+            pseudo: profile.pseudo,
+            display_name: profile.display_name,
+            created_at: profile.created_at,
+            password,
+        }],
+        _ => Vec::new(),
+    }
+}
+
+fn save_accounts(db: &Database, accounts: &[LocalAccountFile]) -> Result<(), String> {
+    db.set_setting(
+        "local_accounts",
+        &serde_json::to_value(accounts).map_err(err)?,
+    )
+    .map_err(err)
+}
+
+fn set_active_profile(db: &Database, profile: &LocalProfileFile) -> Result<(), String> {
+    db.set_setting(
+        "local_profile",
+        &serde_json::to_value(profile).map_err(err)?,
+    )
+    .map_err(err)
+}
+
+fn account_profile(account: &LocalAccountFile) -> LocalProfileFile {
+    LocalProfileFile {
+        pseudo: account.pseudo.clone(),
+        display_name: account.display_name.clone(),
+        created_at: account.created_at.clone(),
+    }
+}
+
+fn login_with_password(
+    db: &Database,
+    pseudo: &str,
+    password: &str,
+) -> Result<LocalProfileFile, String> {
+    let accounts = read_accounts(db);
+    if accounts.is_empty() {
+        return Err("Aucun compte local sur cet ordinateur.".to_string());
+    }
+    let account = accounts
+        .iter()
+        .find(|account| account.pseudo.eq_ignore_ascii_case(pseudo.trim()))
+        .ok_or_else(|| "Compte introuvable sur cet ordinateur.".to_string())?;
+    if !verify_password(password, &account.password).map_err(err)? {
+        return Err("Mot de passe incorrect.".to_string());
+    }
+    let profile = account_profile(account);
+    set_active_profile(db, &profile)?;
+    Ok(profile)
+}
+
 #[tauri::command]
 pub fn launcher_bootstrap(state: State<'_, LauncherState>) -> Result<BootstrapView, String> {
     let db = db_lock(&state)?;
+    let accounts = read_accounts(&db);
+    let profile = if accounts.is_empty() {
+        None
+    } else {
+        read_profile(&db).or_else(|| accounts.first().map(account_profile))
+    };
     Ok(BootstrapView {
         platform: Platform::current().as_str().to_string(),
         device_id: db.device_id().map_err(err)?,
@@ -261,11 +361,8 @@ pub fn launcher_bootstrap(state: State<'_, LauncherState>) -> Result<BootstrapVi
             .into_iter()
             .map(game_view)
             .collect(),
-        profile: if read_password_record(&db).is_some() {
-            read_profile(&db)
-        } else {
-            None
-        },
+        profile,
+        accounts: accounts.iter().map(AccountView::from).collect(),
         settings: read_settings(&db),
     })
 }
@@ -574,9 +671,12 @@ pub fn launcher_set_profile(
     }
     validate_password(&password).map_err(err)?;
     let db = db_lock(&state)?;
-    let existing = read_profile(&db);
-    if existing.is_some() && read_password_record(&db).is_some() {
-        return Err("Un compte local existe déjà sur cet ordinateur.".to_string());
+    let mut accounts = read_accounts(&db);
+    if accounts
+        .iter()
+        .any(|account| account.pseudo.eq_ignore_ascii_case(&pseudo))
+    {
+        return Err("Un compte avec ce pseudo existe déjà.".to_string());
     }
     let profile = LocalProfileFile {
         pseudo,
@@ -585,20 +685,26 @@ pub fn launcher_set_profile(
         } else {
             display_name.trim().to_string()
         },
-        created_at: existing.map(|value| value.created_at).unwrap_or_else(now),
+        created_at: now(),
     };
     let record = hash_password(&password).map_err(err)?;
-    db.set_setting(
-        "local_profile",
-        &serde_json::to_value(&profile).map_err(err)?,
-    )
-    .map_err(err)?;
-    db.set_setting(
-        "local_password",
-        &serde_json::to_value(&record).map_err(err)?,
-    )
-    .map_err(err)?;
+    accounts.push(LocalAccountFile {
+        pseudo: profile.pseudo.clone(),
+        display_name: profile.display_name.clone(),
+        created_at: profile.created_at.clone(),
+        password: record,
+    });
+    save_accounts(&db, &accounts)?;
+    set_active_profile(&db, &profile)?;
     Ok(profile)
+}
+
+#[tauri::command]
+pub fn launcher_list_accounts(
+    state: State<'_, LauncherState>,
+) -> Result<Vec<AccountView>, String> {
+    let db = db_lock(&state)?;
+    Ok(read_accounts(&db).iter().map(AccountView::from).collect())
 }
 
 #[tauri::command]
@@ -607,14 +713,22 @@ pub fn launcher_login(
     state: State<'_, LauncherState>,
 ) -> Result<LocalProfileFile, String> {
     let db = db_lock(&state)?;
-    let profile =
-        read_profile(&db).ok_or_else(|| "Aucun compte local sur cet ordinateur.".to_string())?;
-    let record = read_password_record(&db)
-        .ok_or_else(|| "Aucun mot de passe local. Recrée le compte.".to_string())?;
-    if !verify_password(&password, &record).map_err(err)? {
-        return Err("Mot de passe incorrect.".to_string());
-    }
-    Ok(profile)
+    let accounts = read_accounts(&db);
+    let pseudo = read_profile(&db)
+        .map(|profile| profile.pseudo)
+        .or_else(|| accounts.first().map(|account| account.pseudo.clone()))
+        .ok_or_else(|| "Aucun compte local sur cet ordinateur.".to_string())?;
+    login_with_password(&db, &pseudo, &password)
+}
+
+#[tauri::command]
+pub fn launcher_login_account(
+    pseudo: String,
+    password: String,
+    state: State<'_, LauncherState>,
+) -> Result<LocalProfileFile, String> {
+    let db = db_lock(&state)?;
+    login_with_password(&db, &pseudo, &password)
 }
 
 #[tauri::command]

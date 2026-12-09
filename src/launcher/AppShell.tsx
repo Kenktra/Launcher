@@ -9,6 +9,7 @@ import {
   Menu,
   PlusCircle,
   Settings,
+  Users,
   X,
 } from 'lucide-react';
 import { LiquidGlassBackground } from '@/components/ui/LiquidGlassBackground';
@@ -37,6 +38,7 @@ const NAV_SECTIONS = [
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const profile = useLauncherStore((state) => state.profile);
   const lock = useLauncherStore((state) => state.lock);
+  const switchAccount = useLauncherStore((state) => state.switchAccount);
 
   return (
     <div className="flex h-full flex-col">
@@ -95,15 +97,26 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             </span>
             <span className="block truncate text-[10px] text-ink-muted">Hors ligne · cet appareil</span>
           </span>
-          <button
-            type="button"
-            onClick={() => lock()}
-            title="Verrouiller l’application"
-            aria-label="Verrouiller l’application"
-            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/12 text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary"
-          >
-            <Lock className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
-          </button>
+          <div className="ml-auto flex shrink-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => switchAccount()}
+              title="Changer de compte"
+              aria-label="Changer de compte"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/12 text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary"
+            >
+              <Users className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => lock()}
+              title="Verrouiller l’application"
+              aria-label="Verrouiller l’application"
+              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/12 text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary"
+            >
+              <Lock className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+            </button>
+          </div>
         </div>
         <p className="px-1 text-[10px] text-ink-muted">v{APP_VERSION} · les jeux restent sur cet appareil</p>
       </div>

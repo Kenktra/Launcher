@@ -10,6 +10,7 @@ beforeEach(() => {
     ready: false,
     loading: false,
     profile: null,
+    accounts: [],
     locked: false,
     games: [],
     scanGames: [],

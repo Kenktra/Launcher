@@ -58,6 +58,7 @@ export interface Bootstrap {
   deviceId: string;
   games: LocalGame[];
   profile: LocalProfile | null;
+  accounts: LocalProfile[];
   settings: AppSettings;
 }
 

@@ -17,6 +17,7 @@ import type {
 
 const LS_PROFILE = 'gl.launcher.profile.v1';
 const LS_PASSWORD = 'gl.launcher.password.v1';
+const LS_ACCOUNTS = 'gl.launcher.accounts.v1';
 const LS_GAMES = 'gl.launcher.games.v1';
 const LS_SETTINGS = 'gl.launcher.settings.v1';
 const BROWSER_PASSWORD_ITERATIONS = 100_000;
@@ -52,6 +53,11 @@ interface BrowserPasswordRecord {
   salt: string;
   hash: string;
   iterations: number;
+}
+
+interface BrowserAccount {
+  profile: LocalProfile;
+  password: BrowserPasswordRecord;
 }
 
 function bytesToHex(bytes: Uint8Array): string {
@@ -112,14 +118,33 @@ function saveBrowserGames(games: LocalGame[]): void {
   writeStorage(LS_GAMES, games);
 }
 
-function browserBootstrap(): Bootstrap {
+function browserAccounts(): BrowserAccount[] {
+  const stored = readStorage<BrowserAccount[]>(LS_ACCOUNTS, []);
+  if (stored.length > 0) return stored;
   const profile = readStorage<LocalProfile | null>(LS_PROFILE, null);
   const password = readStorage<BrowserPasswordRecord | null>(LS_PASSWORD, null);
+  return profile && password ? [{ profile, password }] : [];
+}
+
+function saveBrowserAccounts(accounts: BrowserAccount[]): void {
+  writeStorage(LS_ACCOUNTS, accounts);
+}
+
+function activeBrowserProfile(): LocalProfile | null {
+  return (
+    readStorage<LocalProfile | null>(LS_PROFILE, null) ??
+    browserAccounts()[0]?.profile ??
+    null
+  );
+}
+
+function browserBootstrap(): Bootstrap {
   return {
     platform: detectBrowserPlatform(),
     deviceId: 'navigateur',
     games: browserGames(),
-    profile: profile && password ? profile : null,
+    profile: activeBrowserProfile(),
+    accounts: browserAccounts().map((account) => account.profile),
     settings: { ...DEFAULT_SETTINGS, ...readStorage<Partial<AppSettings>>(LS_SETTINGS, {}) },
   };
 }
@@ -273,6 +298,11 @@ export const bridge = {
       if (password.length < 8) {
         throw new Error('Le mot de passe doit contenir au moins 8 caractères.');
       }
+      const accounts = browserAccounts();
+      const cleanPseudo = pseudo.trim();
+      if (accounts.some((account) => account.profile.pseudo.toLowerCase() === cleanPseudo.toLowerCase())) {
+        throw new Error('Un compte avec ce pseudo existe déjà.');
+      }
       const salt = crypto.getRandomValues(new Uint8Array(16));
       const record: BrowserPasswordRecord = {
         salt: bytesToHex(salt),
@@ -280,35 +310,42 @@ export const bridge = {
         iterations: BROWSER_PASSWORD_ITERATIONS,
       };
       const profile: LocalProfile = {
-        pseudo: pseudo.trim(),
-        displayName: displayName.trim() || pseudo.trim(),
+        pseudo: cleanPseudo,
+        displayName: displayName.trim() || cleanPseudo,
         createdAt: new Date().toISOString(),
       };
       writeStorage(LS_PROFILE, profile);
-      writeStorage(LS_PASSWORD, record);
+      saveBrowserAccounts([...accounts, { profile, password: record }]);
       return profile;
     }
     return call<LocalProfile>('launcher_set_profile', { pseudo, displayName, password });
   },
 
-  async login(password: string): Promise<LocalProfile> {
+  async listAccounts(): Promise<LocalProfile[]> {
+    if (!isTauriRuntime()) return browserAccounts().map((account) => account.profile);
+    return call<LocalProfile[]>('launcher_list_accounts');
+  },
+
+  async login(pseudo: string, password: string): Promise<LocalProfile> {
     if (!isTauriRuntime()) {
-      const profile = readStorage<LocalProfile | null>(LS_PROFILE, null);
-      const record = readStorage<BrowserPasswordRecord | null>(LS_PASSWORD, null);
-      if (!profile || !record) {
-        throw new Error('Aucun compte local sur cet ordinateur.');
+      const account = browserAccounts().find(
+        (item) => item.profile.pseudo.toLowerCase() === pseudo.trim().toLowerCase(),
+      );
+      if (!account) {
+        throw new Error('Compte introuvable sur cet ordinateur.');
       }
       const hash = await deriveBrowserPassword(
         password,
-        hexToBytes(record.salt),
-        record.iterations,
+        hexToBytes(account.password.salt),
+        account.password.iterations,
       );
-      if (hash !== record.hash) {
+      if (hash !== account.password.hash) {
         throw new Error('Mot de passe incorrect.');
       }
-      return profile;
+      writeStorage(LS_PROFILE, account.profile);
+      return account.profile;
     }
-    return call<LocalProfile>('launcher_login', { password });
+    return call<LocalProfile>('launcher_login_account', { pseudo, password });
   },
 
   async getSettings(): Promise<AppSettings> {
