@@ -1,4 +1,5 @@
 mod commands;
+mod host_test;
 
 use commands::LauncherState;
 use tauri::Manager;
@@ -12,7 +13,15 @@ pub fn run() {
             std::fs::create_dir_all(&data_dir)?;
             let database = launcher_core::Database::open(data_dir.join("launcher.db"))?;
             app.manage(LauncherState::new(database));
+            #[cfg(feature = "host-test")]
+            host_test::setup(app)?;
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            #[cfg(feature = "host-test")]
+            host_test::handle_window_event(window, event);
+            #[cfg(not(feature = "host-test"))]
+            let _ = (window, event);
         })
         .invoke_handler(tauri::generate_handler![
             commands::launcher_bootstrap,
@@ -35,6 +44,10 @@ pub fn run() {
             commands::launcher_open_release,
             commands::launcher_get_settings,
             commands::launcher_set_settings,
+            host_test::host_start,
+            host_test::host_stop,
+            host_test::host_status,
+            host_test::host_open,
         ])
         .run(tauri::generate_context!())
         .expect("Erreur critique au lancement de Game Launcher");

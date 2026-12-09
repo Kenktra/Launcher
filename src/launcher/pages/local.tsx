@@ -28,7 +28,7 @@ import {
 import { ConfirmDialog } from '@/components/ui/ModalDialog';
 import { LiquidGlassBackground } from '@/components/ui/LiquidGlassBackground';
 import { ToastViewport } from '@/components/ui/ToastViewport';
-import { APP_VERSION, isTauriRuntime } from '@/config/env';
+import { APP_DISPLAY_VERSION, HOST_TEST_BUILD, isTauriRuntime } from '@/config/env';
 import { useThemeStore } from '@/stores/themeStore';
 import { bridge } from '../bridge';
 import { useLauncherStore } from '../store';
@@ -114,11 +114,13 @@ export function WelcomePage() {
             </span>
             <span>
               <span className="block text-sm font-semibold tracking-tight">Game Launcher</span>
-              <span className="block text-[10px] uppercase tracking-widest text-ink-muted">Édition personnelle</span>
+              <span className="block text-[10px] uppercase tracking-widest text-ink-muted">
+                {HOST_TEST_BUILD ? 'Édition test · host' : 'Édition personnelle'}
+              </span>
             </span>
           </span>
           <span className="rounded-full border border-white/12 bg-white/[0.04] px-3 py-1 text-[11px] text-ink-secondary">
-            v{APP_VERSION}
+            v{APP_DISPLAY_VERSION}
           </span>
         </header>
 
@@ -307,6 +309,11 @@ export function LoginPage() {
               <Gamepad2 className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
             </span>
             <span className="text-sm font-semibold tracking-tight">Game Launcher</span>
+            {HOST_TEST_BUILD ? (
+              <span className="rounded-full border border-amber-300/25 bg-amber-300/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-amber-100">
+                Test
+              </span>
+            ) : null}
           </header>
 
           <section className="liquid-glass-panel rounded-2xl border border-white/14 bg-white/[0.055] p-6 shadow-2xl sm:p-7">
@@ -1202,6 +1209,7 @@ export function SettingsPage() {
         </div>
       </section>
 
+      {!HOST_TEST_BUILD ? (
       <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
           <RefreshCw className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
@@ -1224,7 +1232,7 @@ export function SettingsPage() {
             )}
             Rechercher une mise à jour
           </button>
-          <span className="text-[11px] text-ink-muted">Version actuelle : v{APP_VERSION}</span>
+          <span className="text-[11px] text-ink-muted">Version actuelle : v{APP_DISPLAY_VERSION}</span>
         </div>
 
         {updateError ? (
@@ -1293,6 +1301,23 @@ export function SettingsPage() {
         ) : null}
       </section>
 
+      ) : (
+        <section className="mt-4 rounded-2xl border border-amber-300/20 bg-amber-300/[0.06] p-5">
+          <h2 className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
+            <RefreshCw className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+            Version test
+          </h2>
+          <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
+            Les mises à jour automatiques sont désactivées dans la version Host Test. La version
+            actuelle est v{APP_DISPLAY_VERSION}.
+          </p>
+          <p className="mt-2 text-[11px] leading-relaxed text-ink-muted">
+            Télécharge un nouvel installateur Host Test depuis la page GitHub des releases. La version
+            normale du launcher garde ses propres mises à jour.
+          </p>
+        </section>
+      )}
+
       <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
         <h2 className="text-sm font-semibold text-ink-primary">Sécurité</h2>
         <p className="mt-1 text-xs text-ink-secondary">
@@ -1316,7 +1341,7 @@ export function SettingsPage() {
         <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
           La bibliothèque, les chemins et l’historique local sont stockés dans une base SQLite sur cet appareil. Le compte et le mot de passe restent locaux. L’application ne contacte aucun serveur. La suppression de l’application peut supprimer ces données : exporte ce que tu souhaites conserver.
         </p>
-        <p className="mt-2 text-[11px] text-ink-muted">Version {APP_VERSION} · Tauri 2 · React {`19`}</p>
+        <p className="mt-2 text-[11px] text-ink-muted">Version {APP_DISPLAY_VERSION} · Tauri 2 · React {`19`}</p>
       </section>
     </div>
   );

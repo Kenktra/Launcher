@@ -5,6 +5,7 @@ import type {
   AddGameInput,
   AppSettings,
   Bootstrap,
+  HostStatus,
   LocalGame,
   LocalProfile,
   Palette,
@@ -361,6 +362,26 @@ export const bridge = {
       return settings;
     }
     return call<AppSettings>('launcher_set_settings', { settings });
+  },
+
+  async hostStatus(): Promise<HostStatus> {
+    if (!isTauriRuntime()) return { running: false, port: null, url: null, password: null };
+    return call<HostStatus>('host_status');
+  },
+
+  async hostStart(): Promise<HostStatus> {
+    if (!isTauriRuntime()) throw nativeRequiredError();
+    return call<HostStatus>('host_start');
+  },
+
+  async hostStop(): Promise<HostStatus> {
+    if (!isTauriRuntime()) throw nativeRequiredError();
+    return call<HostStatus>('host_stop');
+  },
+
+  async hostOpen(): Promise<void> {
+    if (!isTauriRuntime()) throw nativeRequiredError();
+    return call<void>('host_open');
   },
 
   async openExternal(url: string): Promise<void> {

@@ -8,6 +8,7 @@ import {
   Lock,
   Menu,
   PlusCircle,
+  Server,
   Settings,
   Users,
   X,
@@ -17,7 +18,7 @@ import { ToastViewport } from '@/components/ui/ToastViewport';
 import { useThemeStore } from '@/stores/themeStore';
 import { useLauncherStore } from './store';
 import { LoadingScreen, ThemeSwitcher } from './components';
-import { APP_VERSION } from '@/config/env';
+import { APP_DISPLAY_VERSION, HOST_TEST_BUILD } from '@/config/env';
 
 const NAV_SECTIONS = [
   {
@@ -33,6 +34,14 @@ const NAV_SECTIONS = [
     label: 'Système',
     items: [{ to: '/settings', label: 'Réglages', icon: Settings }],
   },
+  ...(HOST_TEST_BUILD
+    ? [
+        {
+          label: 'Test',
+          items: [{ to: '/host-test', label: 'Host test', icon: Server }],
+        },
+      ]
+    : []),
 ];
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
@@ -47,8 +56,17 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           <Gamepad2 className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
         </span>
         <div className="min-w-0">
-          <p className="truncate text-sm font-semibold tracking-tight text-ink-primary">Game Launcher</p>
-          <p className="truncate text-[10px] uppercase tracking-widest text-ink-muted">Bibliothèque locale</p>
+          <p className="flex items-center gap-1.5 truncate text-sm font-semibold tracking-tight text-ink-primary">
+            Game Launcher
+            {HOST_TEST_BUILD ? (
+              <span className="rounded border border-amber-300/25 bg-amber-300/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-widest text-amber-100">
+                Test
+              </span>
+            ) : null}
+          </p>
+          <p className="truncate text-[10px] uppercase tracking-widest text-ink-muted">
+            {HOST_TEST_BUILD ? 'Host local' : 'Bibliothèque locale'}
+          </p>
         </div>
       </div>
 
@@ -118,7 +136,9 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             </button>
           </div>
         </div>
-        <p className="px-1 text-[10px] text-ink-muted">v{APP_VERSION} · les jeux restent sur cet appareil</p>
+        <p className="px-1 text-[10px] text-ink-muted">
+          v{APP_DISPLAY_VERSION} · {HOST_TEST_BUILD ? 'host test local' : 'les jeux restent sur cet appareil'}
+        </p>
       </div>
     </div>
   );
@@ -200,7 +220,7 @@ export function LauncherShell() {
           Game Launcher
         </span>
         <span className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[11px] text-ink-muted">
-          Local
+          {HOST_TEST_BUILD ? 'Host test' : 'Local'}
         </span>
       </header>
 

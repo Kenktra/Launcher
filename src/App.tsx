@@ -1,6 +1,8 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { HOST_TEST_BUILD } from './config/env';
 import { LauncherShell } from './launcher/AppShell';
 import { VisualEditor } from './launcher/customizer/VisualEditor';
+import { HostTestPage } from './launcher/pages/host';
 import {
   AddGamePage,
   HomePage,
@@ -23,6 +25,7 @@ export default function App() {
           <Route path="library" element={<LibraryPage />} />
           <Route path="add" element={<AddGamePage />} />
           <Route path="known" element={<KnownPage />} />
+          {HOST_TEST_BUILD ? <Route path="host-test" element={<HostTestPage />} /> : null}
           <Route path="settings" element={<SettingsPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />

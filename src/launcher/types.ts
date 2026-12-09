@@ -62,6 +62,13 @@ export interface Bootstrap {
   settings: AppSettings;
 }
 
+export interface HostStatus {
+  running: boolean;
+  port: number | null;
+  url: string | null;
+  password: string | null;
+}
+
 export interface ScanProgress {
   scanned: number;
   candidates: number;

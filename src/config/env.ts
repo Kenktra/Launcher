@@ -7,6 +7,10 @@ export const IS_DEV: boolean = Boolean(metaEnv.DEV ?? true);
 /** Version affichée dans l'app. Doit rester alignée avec package.json. */
 export const APP_VERSION = '1.1.0';
 
+const injectedVersion = typeof metaEnv.VITE_APP_VERSION === 'string' ? metaEnv.VITE_APP_VERSION.trim() : '';
+export const APP_DISPLAY_VERSION = injectedVersion || APP_VERSION;
+export const HOST_TEST_BUILD = metaEnv.VITE_HOST_TEST === '1';
+
 export function isTauriRuntime(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
 }
