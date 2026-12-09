@@ -108,13 +108,33 @@ bash scripts/checksums.sh target/release/bundle SHA256SUMS.txt
 
 ## CI — `.github/workflows/release.yml`
 
-Déclencheurs : tag `v*` ou `workflow_dispatch`. La release est **publiée
-automatiquement** (tag `v<version>`) pour que les liens stables du `README.md`
-fonctionnent. Une APK Android manquante n’empêche pas la publication des
-installeurs desktop. Le CLI est invoqué de
+Déclencheurs : chaque push sur `main` ou `freebuff/**`, tag `v*`, ou
+`workflow_dispatch`. La release est **publiée automatiquement** pour que les
+liens stables du `README.md` fonctionnent. Une APK Android ou un format
+desktop manquant n’empêche pas la publication des autres installeurs. Le CLI est invoqué de
 façon cohérente avec `bunx @tauri-apps/cli` (dont le binaire est `tauri`)
 plutôt qu'avec `tauri-action`, afin que le chemin local et le chemin CI soient
 identiques.
+
+### Version des installeurs
+
+La version de base est lue dans `package.json`. Pour un push de branche, la
+CI utilise `MAJOR.MINOR.<numéro du run>` : chaque push produit donc une
+version plus récente et une nouvelle release. Pour un tag `v*`, la version
+du tag est utilisée après vérification avec `package.json`.
+
+Avant de changer de version majeure ou mineure :
+
+```bash
+bun run version:set 1.2.0
+bun run version:check
+```
+
+La commande met à jour les six emplacements : `package.json`,
+`apps/desktop/package.json`, `tauri.conf.json`, `Cargo.toml`, `Cargo.lock` et
+`APP_VERSION` dans `src/config/env.ts`. La CI et le job `prepare` de la
+release refusent un dépôt incohérent. Le numéro affiché par l'application est
+celui du build CI, pas seulement la version de base.
 
 | Job | Runner | Sortie |
 |---|---|---|
@@ -126,7 +146,8 @@ identiques.
 Les artefacts desktop sont collectés dans `target/release/bundle` ou
 `apps/desktop/src-tauri/target/release/bundle`, y compris la cible macOS
 universelle `target/universal-apple-darwin/release/bundle`. Le job de release
-normalise les noms et échoue si un format attendu manque :
+normalise les noms et publie les formats disponibles ; un format manquant
+produit un avertissement, sans bloquer les autres :
 
 ```text
 GameLauncher-<version>-windows-x64-setup.exe
@@ -162,6 +183,8 @@ dans le dépôt.
   dépendances système ou le CLI Tauri ne sont pas à jour.
 - `bunx @tauri-apps/cli build` doit trouver `src-tauri` depuis
   `apps/desktop`. Si le CLI change de convention, ajuster le `working-directory`.
+- `bun run version:check` doit passer : les six emplacements de version
+  doivent être identiques avant le build.
 - Le job Android utilise `--debug` : l'APK est signé avec la clé debug, pas avec
   une clé de release. Pour une distribution Android pérenne, générer un
   keystore et le stocker dans les secrets, puis adapter la configuration de
@@ -185,7 +208,7 @@ Ces jobs ne remplacent pas un test d'installation sur Windows/macOS/iOS.
 Le job `release` publie aussi des copies sans numéro de version
 (`GameLauncher-windows-x64-setup.exe`, `GameLauncher-android.apk`, etc.) pour
 les liens stables du `README.md`. Ces liens ne fonctionnent qu'après la
-publication de la release brouillon.
+publication de la release.
 
 ## Distribution et avertissements
 

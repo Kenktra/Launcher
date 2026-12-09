@@ -1,7 +1,7 @@
 {
   "name": "gamelauncher",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
@@ -12,6 +12,8 @@
     "lint": "tsc --noEmit",
     "test:ui": "vitest run",
     "test": "bun run lint && bun run test:ui",
+    "version:check": "node scripts/version.mjs check",
+    "version:set": "node scripts/version.mjs set",
     "desktop:dev": "cd apps/desktop && bunx tauri dev",
     "desktop:build": "cd apps/desktop && bunx tauri build"
   },

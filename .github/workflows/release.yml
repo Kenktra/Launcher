@@ -5,6 +5,9 @@ name: Release installers
 
 on:
   push:
+    branches:
+      - main
+      - 'freebuff/**'
     tags:
       - 'v*'
   workflow_dispatch:
@@ -20,8 +23,45 @@ env:
   CARGO_TARGET_DIR: ${{ github.workspace }}/target
 
 jobs:
+  prepare:
+    name: Prepare release version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check version consistency
+        run: node scripts/version.mjs check
+
+      - name: Compute build version
+        id: version
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE="$(node scripts/version.mjs get)"
+          if [ "${GITHUB_REF_TYPE:-}" = "tag" ]; then
+            VERSION="${GITHUB_REF_NAME#v}"
+            if [ "$VERSION" != "$BASE" ]; then
+              echo "Le tag v$VERSION ne correspond pas à la version $BASE de package.json." >&2
+              exit 1
+            fi
+          else
+            VERSION="${BASE%.*}.${GITHUB_RUN_NUMBER}"
+          fi
+          if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "Version invalide : $VERSION" >&2
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          echo "Version de build : v$VERSION"
+
   desktop:
     name: Desktop ${{ matrix.os }}
+    needs: prepare
     strategy:
       fail-fast: false
       matrix:
@@ -62,6 +102,9 @@ jobs:
 
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
+
+      - name: Stamp release version
+        run: node scripts/version.mjs set "${{ needs.prepare.outputs.version }}"
 
       - name: Build frontend
         run: bun run build
@@ -115,6 +158,7 @@ jobs:
 
   android:
     name: Android APK (debug-signed)
+    needs: prepare
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -185,6 +229,9 @@ jobs:
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
 
+      - name: Stamp release version
+        run: node scripts/version.mjs set "${{ needs.prepare.outputs.version }}"
+
       - name: Build frontend
         run: bun run build
 
@@ -227,6 +274,7 @@ jobs:
 
   ios-scaffold:
     name: iOS project (unsigned, best effort)
+    needs: prepare
     runs-on: macos-latest
     continue-on-error: true
     steps:
@@ -243,6 +291,9 @@ jobs:
 
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
+
+      - name: Stamp release version
+        run: node scripts/version.mjs set "${{ needs.prepare.outputs.version }}"
 
       - name: Build frontend
         run: bun run build
@@ -264,18 +315,21 @@ jobs:
   release:
     name: GitHub Release
     needs:
+      - prepare
       - desktop
       - android
-    # Une APK Android manquante ne doit pas bloquer les installeurs desktop.
-    if: always() && needs.desktop.result == 'success'
+    # Un format desktop ou l'APK peut manquer : publier les assets disponibles.
+    if: always() && needs.prepare.result == 'success' && needs.desktop.result != 'cancelled' && needs.desktop.result != 'skipped'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Read version
+      - name: Read release version
         id: version
-        run: echo "tag=v$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "version=${{ needs.prepare.outputs.version }}" >> "$GITHUB_OUTPUT"
+          echo "tag=${{ needs.prepare.outputs.tag }}" >> "$GITHUB_OUTPUT"
 
       - name: Download desktop bundles
         uses: actions/download-artifact@v4
@@ -295,7 +349,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          VERSION="$(node -p "require('./package.json').version")"
+          VERSION="${{ steps.version.outputs.version }}"
           mkdir -p release-assets
 
           while IFS= read -r -d '' file; do
@@ -318,8 +372,7 @@ jobs:
           for pattern in '*.exe' '*.msi' '*.AppImage' '*.deb' '*.rpm' '*.dmg'; do
             count="$(find release-assets -maxdepth 1 -type f -name "$pattern" | wc -l)"
             if [ "$count" -eq 0 ]; then
-              echo "Artefact desktop manquant : $pattern" >&2
-              exit 1
+              echo "::warning title=Artefact desktop manquant::$pattern sera absent de cette release."
             fi
           done
           if ! find release-assets -maxdepth 1 -type f -name '*.apk' | grep -q .; then
@@ -339,10 +392,10 @@ jobs:
           ls -lh release-assets
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
-          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || steps.version.outputs.tag }}
-          name: GameLauncher ${{ github.ref_type == 'tag' && github.ref_name || steps.version.outputs.tag }}
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: GameLauncher ${{ steps.version.outputs.tag }}
           draft: false
           prerelease: false
           generate_release_notes: true

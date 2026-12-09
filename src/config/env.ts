@@ -5,7 +5,7 @@ const metaEnv = (import.meta as { env?: Record<string, unknown> }).env ?? {};
 export const IS_DEV: boolean = Boolean(metaEnv.DEV ?? true);
 
 /** Version affichée dans l'app. Doit rester alignée avec package.json. */
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.1.0';
 
 export function isTauriRuntime(): boolean {
   return typeof window !== 'undefined' && '__TAURI_INTERNALS__' in window;
