@@ -78,6 +78,9 @@ pub struct SettingsFile {
     pub reduced_motion: bool,
     pub performance_mode: bool,
     pub device_name: String,
+    pub hover_duration: u32,
+    pub hover_edge: String,
+    pub hover_exit: String,
 }
 
 impl Default for SettingsFile {
@@ -87,6 +90,9 @@ impl Default for SettingsFile {
             reduced_motion: false,
             performance_mode: false,
             device_name: "Mon appareil".to_string(),
+            hover_duration: 700,
+            hover_edge: "fade".to_string(),
+            hover_exit: "shrink".to_string(),
         }
     }
 }

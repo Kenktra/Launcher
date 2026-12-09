@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeftRight,
@@ -45,7 +45,7 @@ import {
   formatDuration,
   formatRelativeDate,
 } from '../components';
-import type { Platform, ScanGame, ScanStatus } from '../types';
+import type { AppSettings, Platform, ScanGame, ScanStatus } from '../types';
 
 export function WelcomePage() {
   const ready = useLauncherStore((state) => state.ready);
@@ -1085,6 +1085,19 @@ export function SettingsPage() {
   const [update, setUpdate] = useState<UpdateCheck | null>(null);
   const [updateBusy, setUpdateBusy] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
+  const hoverDuration = settings.hoverDuration ?? 700;
+  const hoverEdge = settings.hoverEdge ?? 'fade';
+  const hoverExit = settings.hoverExit ?? 'shrink';
+  const [durationDraft, setDurationDraft] = useState<number | null>(null);
+  const durationTimer = useRef<number | null>(null);
+  const shownDuration = durationDraft ?? hoverDuration;
+
+  useEffect(
+    () => () => {
+      if (durationTimer.current !== null) window.clearTimeout(durationTimer.current);
+    },
+    [],
+  );
 
   const searchUpdates = async () => {
     setUpdateBusy(true);
@@ -1150,6 +1163,75 @@ export function SettingsPage() {
             />
           </label>
         </div>
+      </section>
+
+      <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
+          <Sparkles className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+          Survol des jeux
+        </h2>
+        <p className="mt-1 text-xs text-ink-secondary">
+          Une onde de couleur part du centre de la jaquette et couvre la page. Les couleurs
+          viennent de l’image du jeu.
+        </p>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <label className="block sm:col-span-2">
+            <span className="mb-1.5 flex items-center justify-between gap-2 text-xs font-medium text-ink-secondary">
+              Durée de l’onde
+              <span className="text-[10px] text-ink-muted">{shownDuration} ms</span>
+            </span>
+            <input
+              type="range"
+              min={200}
+              max={1500}
+              step={50}
+              value={shownDuration}
+              onChange={(event) => {
+                const next = Number(event.target.value);
+                setDurationDraft(next);
+                if (durationTimer.current !== null) window.clearTimeout(durationTimer.current);
+                durationTimer.current = window.setTimeout(() => {
+                  void saveSettings({ hoverDuration: next }).finally(() => setDurationDraft(null));
+                  durationTimer.current = null;
+                }, 250);
+              }}
+              className="w-full accent-[var(--accent-primary)]"
+              aria-label="Durée de l’onde de couleur"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-medium text-ink-secondary">Bord de l’onde</span>
+            <select
+              value={hoverEdge}
+              onChange={(event) =>
+                void saveSettings({ hoverEdge: event.target.value as AppSettings['hoverEdge'] })
+              }
+              className="w-full rounded-lg border border-white/12 bg-base px-3 py-2 text-sm text-ink-primary outline-none"
+            >
+              <option value="fade">Doux, qui s’efface</option>
+              <option value="pixels">Petits points</option>
+            </select>
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-medium text-ink-secondary">Sortie</span>
+            <select
+              value={hoverExit}
+              onChange={(event) =>
+                void saveSettings({ hoverExit: event.target.value as AppSettings['hoverExit'] })
+              }
+              className="w-full rounded-lg border border-white/12 bg-base px-3 py-2 text-sm text-ink-primary outline-none"
+            >
+              <option value="shrink">Rétracter au centre</option>
+              <option value="fade">Fondu</option>
+              <option value="pointer">Rétracter vers le curseur</option>
+              <option value="wipe">Balayer sur le côté</option>
+            </select>
+          </label>
+        </div>
+        <p className="mt-3 text-[11px] leading-relaxed text-ink-muted">
+          L’onde s’arrête quand « Réduire les animations » est actif. Le clavier déclenche le
+          même effet.
+        </p>
       </section>
 
       <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">

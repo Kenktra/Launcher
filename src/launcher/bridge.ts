@@ -29,6 +29,9 @@ const DEFAULT_SETTINGS: AppSettings = {
   reducedMotion: false,
   performanceMode: false,
   deviceName: 'Mon appareil',
+  hoverDuration: 700,
+  hoverEdge: 'fade',
+  hoverExit: 'shrink',
 };
 
 function readStorage<T>(key: string, fallback: T): T {

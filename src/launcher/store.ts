@@ -19,6 +19,9 @@ const DEFAULT_SETTINGS: AppSettings = {
   reducedMotion: false,
   performanceMode: false,
   deviceName: 'Mon appareil',
+  hoverDuration: 700,
+  hoverEdge: 'fade',
+  hoverExit: 'shrink',
 };
 
 function messageOf(error: unknown): string {
@@ -101,7 +104,7 @@ export const useLauncherStore = create<LauncherState>((set, get) => ({
         profile: data.profile,
         accounts: data.accounts ?? [],
         locked: Boolean(data.profile),
-        settings: data.settings ?? DEFAULT_SETTINGS,
+        settings: { ...DEFAULT_SETTINGS, ...(data.settings ?? {}) },
       });
 
       if (!progressSubscriptionStarted) {

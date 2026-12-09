@@ -46,11 +46,17 @@ export interface LocalProfile {
   createdAt: string;
 }
 
+export type HoverEdge = 'fade' | 'pixels';
+export type HoverExit = 'shrink' | 'fade' | 'pointer' | 'wipe';
+
 export interface AppSettings {
   themeId: string;
   reducedMotion: boolean;
   performanceMode: boolean;
   deviceName: string;
+  hoverDuration: number;
+  hoverEdge: HoverEdge;
+  hoverExit: HoverExit;
 }
 
 export interface Bootstrap {

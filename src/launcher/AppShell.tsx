@@ -18,6 +18,7 @@ import { ToastViewport } from '@/components/ui/ToastViewport';
 import { useThemeStore } from '@/stores/themeStore';
 import { useLauncherStore } from './store';
 import { LoadingScreen, ThemeSwitcher } from './components';
+import { HoverRippleProvider } from './hoverRipple';
 import { APP_DISPLAY_VERSION, HOST_TEST_BUILD } from '@/config/env';
 
 const NAV_SECTIONS = [
@@ -198,6 +199,7 @@ export function LauncherShell() {
   return (
     <div className="relative min-h-dvh bg-canvas text-ink-primary">
       <LiquidGlassBackground />
+      <HoverRippleProvider>
 
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-white/10 bg-base/70 backdrop-blur-2xl lg:block">
         <SidebarContent />
@@ -259,6 +261,7 @@ export function LauncherShell() {
       </main>
 
       <ToastViewport />
+      </HoverRippleProvider>
     </div>
   );
 }
