@@ -85,3 +85,23 @@ dialog::backdrop {
 ::selection {
   background: rgba(var(--accent-primary-rgb, 215, 219, 224), 0.32);
 }
+
+/* Personnalisation de l'interface (Réglages → Apparence). */
+:root {
+  --ui-border-color: rgba(255, 255, 255, 0.12);
+  --ui-border-width: 1px;
+  --ui-radius: 16px;
+}
+
+[data-ui-border='true'] [class*='border-white/'] {
+  border-color: var(--ui-border-color) !important;
+}
+
+[data-ui-border='true'] [class~='border'] {
+  border-width: var(--ui-border-width) !important;
+}
+
+[data-ui-radius='true'] .liquid-glass-panel,
+[data-ui-radius='true'] .game-card {
+  border-radius: var(--ui-radius) !important;
+}

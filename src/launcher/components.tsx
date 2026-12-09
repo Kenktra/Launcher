@@ -5,10 +5,13 @@ import {
   Image as ImageIcon,
   Loader2,
   Play,
+  RotateCcw,
+  SlidersHorizontal,
   Star,
   Trash2,
 } from 'lucide-react';
 import { CoverImage } from '@/components/ui/CoverImage';
+import { isTauriRuntime } from '@/config/env';
 import { useLauncherStore } from './store';
 import { bridge } from './bridge';
 import { useThemeStore, LIQUID_GLASS_THEME_LIST } from '@/stores/themeStore';
@@ -56,6 +59,115 @@ function paletteToRgb(color: number[] | undefined): string {
   return color.slice(0, 3).map((channel) => Math.max(0, Math.min(255, Math.round(channel)))).join(', ');
 }
 
+function hashString(value: string): number {
+  let hash = 0;
+  for (let index = 0; index < value.length; index += 1) {
+    hash = (hash * 31 + value.charCodeAt(index)) >>> 0;
+  }
+  return hash;
+}
+
+function hslToRgb(hue: number, saturation: number, lightness: number): number[] {
+  const s = saturation / 100;
+  const l = lightness / 100;
+  const chroma = (1 - Math.abs(2 * l - 1)) * s;
+  const normalizedHue = (((hue % 360) + 360) % 360) / 60;
+  const second = chroma * (1 - Math.abs((normalizedHue % 2) - 1));
+  let red = 0;
+  let green = 0;
+  let blue = 0;
+  if (normalizedHue < 1) [red, green, blue] = [chroma, second, 0];
+  else if (normalizedHue < 2) [red, green, blue] = [second, chroma, 0];
+  else if (normalizedHue < 3) [red, green, blue] = [0, chroma, second];
+  else if (normalizedHue < 4) [red, green, blue] = [0, second, chroma];
+  else if (normalizedHue < 5) [red, green, blue] = [second, 0, chroma];
+  else [red, green, blue] = [chroma, 0, second];
+  const match = l - chroma / 2;
+  return [red, green, blue].map((channel) => Math.round((channel + match) * 255));
+}
+
+function rgbToHsl(color: number[]): [number, number, number] {
+  const red = (color[0] ?? 0) / 255;
+  const green = (color[1] ?? 0) / 255;
+  const blue = (color[2] ?? 0) / 255;
+  const max = Math.max(red, green, blue);
+  const min = Math.min(red, green, blue);
+  const lightness = (max + min) / 2;
+  if (max === min) return [0, 0, lightness * 100];
+  const delta = max - min;
+  const saturation = lightness > 0.5 ? delta / (2 - max - min) : delta / (max + min);
+  let hue = 0;
+  if (max === red) hue = (green - blue) / delta + (green < blue ? 6 : 0);
+  else if (max === green) hue = (blue - red) / delta + 2;
+  else hue = (red - green) / delta + 4;
+  return [hue * 60, saturation * 100, lightness * 100];
+}
+
+function shiftLightness(color: number[], delta: number): number[] {
+  const [hue, saturation, lightness] = rgbToHsl(color);
+  return hslToRgb(hue, saturation, Math.min(96, Math.max(8, lightness + delta)));
+}
+
+/** Garde la teinte de la jaquette, mais force une luminosité lisible sur fond sombre. */
+function readableAccent(color: number[] | undefined): number[] {
+  if (!color || color.length < 3) return [215, 219, 224];
+  const [hue, saturation, lightness] = rgbToHsl(color);
+  return hslToRgb(hue, saturation, Math.min(72, Math.max(52, lightness)));
+}
+
+function contrastColor(color: number[]): string {
+  const [red, green, blue] = color.slice(0, 3).map((channel) => {
+    const value = channel / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  const withWhite = 1.05 / (luminance + 0.05);
+  const withDark = (luminance + 0.05) / 0.053;
+  return withDark >= withWhite ? '#0a0c10' : '#ffffff';
+}
+
+/** Palette déterministe de la jaquette de secours, sans lire de fichier. */
+function fallbackPalette(title: string): Palette {
+  const hash = hashString(title || 'Jeu');
+  const hue = hash % 360;
+  const accentHue = (hue + 58) % 360;
+  return {
+    colors: [
+      hslToRgb(hue, 46, 13),
+      hslToRgb(accentHue, 38, 22),
+      hslToRgb(accentHue, 80, 62),
+      hslToRgb(hue, 52, 8),
+      [255, 255, 255],
+    ],
+    dominant: hslToRgb(accentHue, 66, 58),
+  };
+}
+
+function paintGamePalette(palette: Palette): void {
+  const root = document.documentElement;
+  const accent = readableAccent(palette.dominant);
+  const secondary = readableAccent(palette.colors?.[2] ?? palette.dominant);
+  const tertiary = readableAccent(palette.colors?.[1] ?? palette.colors?.[2]);
+  root.style.setProperty('--accent-primary', `rgb(${accent.join(', ')})`);
+  root.style.setProperty('--accent-hover', `rgb(${shiftLightness(accent, 10).join(', ')})`);
+  root.style.setProperty('--accent-soft', `rgba(${accent.join(', ')}, 0.2)`);
+  root.style.setProperty('--accent-secondary', `rgb(${secondary.join(', ')})`);
+  root.style.setProperty('--accent-secondary-hover', `rgb(${shiftLightness(secondary, 10).join(', ')})`);
+  root.style.setProperty('--accent-contrast', contrastColor(accent));
+  root.style.setProperty('--accent-primary-rgb', accent.join(', '));
+  root.style.setProperty('--orb-primary', `rgba(${accent.join(', ')}, 0.22)`);
+  root.style.setProperty('--orb-secondary', `rgba(${secondary.join(', ')}, 0.18)`);
+  root.style.setProperty('--orb-tertiary', `rgba(${tertiary.join(', ')}, 0.2)`);
+  root.style.setProperty('--wave-crest-primary', `rgb(${shiftLightness(accent, 22).join(', ')})`);
+  root.style.setProperty('--wave-crest-secondary', `rgb(${secondary.join(', ')})`);
+}
+
+function clearGamePalette(): void {
+  const root = document.documentElement;
+  root.style.removeProperty('--accent-primary-rgb');
+  root.style.removeProperty('--accent-secondary-hover');
+}
+
 export function GameCard({
   game,
   onLaunch,
@@ -70,6 +182,7 @@ export function GameCard({
   onSetCover: () => void;
 }) {
   const cardRef = useRef<HTMLDivElement | null>(null);
+  const syncCssVariables = useThemeStore((state) => state.syncCssVariables);
   const [palette, setPalette] = useState<Palette | null>(null);
 
   useEffect(() => {
@@ -77,11 +190,22 @@ export function GameCard({
   }, [game.coverUrl]);
 
   const activatePalette = () => {
-    if (palette || !game.coverUrl) return;
+    const preview = palette ?? fallbackPalette(game.title);
+    if (!palette) setPalette(preview);
+    paintGamePalette(preview);
+    if (palette || !game.coverUrl || !isTauriRuntime()) return;
     void bridge
       .getPalette(game.coverUrl)
-      .then((value) => setPalette(value))
+      .then((value) => {
+        setPalette(value);
+        paintGamePalette(value);
+      })
       .catch(() => undefined);
+  };
+
+  const releasePalette = () => {
+    clearGamePalette();
+    syncCssVariables();
   };
 
   const accent = paletteToRgb(palette?.dominant);
@@ -108,6 +232,7 @@ export function GameCard({
         } as CSSProperties
       }
       onPointerEnter={activatePalette}
+      onPointerLeave={releasePalette}
       onPointerMove={handlePointer}
       onTouchStart={activatePalette}
     >
@@ -182,6 +307,8 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
   const themeId = useThemeStore((state) => state.themeId);
   const activeTheme = useThemeStore((state) => state.activeTheme);
   const setThemeId = useThemeStore((state) => state.setThemeId);
+  const customized = useThemeStore((state) => state.hasCustomization);
+  const resetCustomization = useThemeStore((state) => state.resetCustomization);
   const saveSettings = useLauncherStore((state) => state.saveSettings);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -195,6 +322,11 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
   }, []);
 
   const choose = (nextId: string) => {
+    if (nextId === themeId && customized) {
+      resetCustomization();
+      setOpen(false);
+      return;
+    }
     setThemeId(nextId);
     setOpen(false);
     void saveSettings({ themeId: nextId });
@@ -205,9 +337,9 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
-        className={`flex w-full items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-left transition-colors hover:bg-white/[0.08] ${
-          compact ? 'text-xs' : 'text-sm'
-        }`}
+        className={`flex w-full items-center justify-between gap-2 rounded-lg border bg-white/[0.04] px-3 py-2 text-left transition-colors hover:bg-white/[0.08] ${
+          customized ? 'border-accent/60 ring-1 ring-accent/40' : 'border-white/10'
+        } ${compact ? 'text-xs' : 'text-sm'}`}
         aria-haspopup="listbox"
         aria-expanded={open}
       >
@@ -219,6 +351,11 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
             }}
           />
           <span className="truncate text-ink-primary">{activeTheme.name}</span>
+          {customized ? (
+            <span className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-accent">
+              Modifié
+            </span>
+          ) : null}
         </span>
         <ChevronDown className={`h-4 w-4 shrink-0 text-ink-muted transition-transform ${open ? 'rotate-180' : ''}`} strokeWidth={1.8} aria-hidden="true" />
       </button>
@@ -227,7 +364,9 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
         <div
           role="listbox"
           aria-label="Thèmes"
-          className="absolute bottom-full left-0 z-50 mb-2 max-h-80 w-72 overflow-y-auto rounded-xl border border-white/14 bg-base/95 p-1.5 shadow-2xl backdrop-blur-xl"
+          className={`absolute left-0 z-50 max-h-80 w-72 overflow-y-auto rounded-xl border border-white/14 bg-base/95 p-1.5 shadow-2xl backdrop-blur-xl ${
+            compact ? 'bottom-full mb-2' : 'top-full mt-2'
+          }`}
         >
           {LIQUID_GLASS_THEME_LIST.map((theme) => (
             <button
@@ -238,7 +377,7 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
               onClick={() => choose(theme.id)}
               className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors ${
                 theme.id === themeId ? 'bg-white/[0.12]' : 'hover:bg-white/[0.06]'
-              }`}
+              } ${theme.id === themeId && customized ? 'ring-1 ring-inset ring-accent/80' : ''}`}
             >
               <span
                 className="h-7 w-7 shrink-0 rounded-lg border border-white/20"
@@ -250,13 +389,181 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
                 <span className="block truncate text-xs font-medium text-ink-primary">{theme.name}</span>
                 <span className="block truncate text-[10px] text-ink-muted">{theme.subtitle}</span>
               </span>
-              {theme.badge ? (
+              {theme.id === themeId && customized ? (
+                <span
+                  title="Clique sur ce thème pour revenir aux valeurs par défaut"
+                  className="shrink-0 rounded border border-accent/50 bg-accent/15 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-accent"
+                >
+                  Modifié
+                </span>
+              ) : theme.badge ? (
                 <span className="shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-ink-secondary">
                   {theme.badge}
                 </span>
               ) : null}
             </button>
           ))}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function InterfaceCustomizer() {
+  const activeTheme = useThemeStore((state) => state.activeTheme);
+  const customization = useThemeStore((state) => state.customization);
+  const customized = useThemeStore((state) => state.hasCustomization);
+  const customizeUi = useThemeStore((state) => state.customizeUi);
+  const resetCustomization = useThemeStore((state) => state.resetCustomization);
+  const [open, setOpen] = useState(false);
+
+  const accent = customization.accent ?? activeTheme.accentPrimary;
+  const canvas = customization.canvas ?? activeTheme.canvas;
+  const borderColor = customization.borderColor ?? '#ffffff';
+  const borderWidth = customization.borderWidth ?? 1;
+  const radius = customization.radius ?? activeTheme.radiusCard ?? 16;
+  const spacing = customization.spacing ?? 4;
+
+  return (
+    <div className={`mt-4 rounded-xl border p-4 ${customized ? 'border-accent/50 bg-accent/[0.06]' : 'border-white/10 bg-black/15'}`}>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="flex items-center gap-1.5 text-sm font-medium text-ink-primary">
+            <SlidersHorizontal className="h-4 w-4 text-accent" strokeWidth={1.8} aria-hidden="true" />
+            Modifier toute l’interface
+          </p>
+          <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
+            Couleurs, bordures, arrondis et espacements. Le thème choisi reste la base.
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <span
+            className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
+              customized ? 'border-accent/60 bg-accent/15 text-accent' : 'border-white/10 text-ink-muted'
+            }`}
+          >
+            {customized ? 'Modifié' : 'Défaut'}
+          </span>
+          <button
+            type="button"
+            onClick={() => setOpen((current) => !current)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/14 bg-white/[0.05] px-3 py-1.5 text-xs font-medium text-ink-primary hover:bg-white/[0.09]"
+            aria-expanded={open}
+          >
+            {open ? 'Fermer' : 'Personnaliser'}
+          </button>
+        </div>
+      </div>
+
+      {open ? (
+        <div className="mt-4 space-y-4 border-t border-white/10 pt-4">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <label className="block">
+              <span className="mb-1.5 flex items-center justify-between gap-2 text-xs font-medium text-ink-secondary">
+                Couleur principale
+                <span className="font-mono text-[10px] text-ink-muted">{accent}</span>
+              </span>
+              <input
+                type="color"
+                value={accent}
+                onChange={(event) => customizeUi({ accent: event.target.value })}
+                className="h-9 w-full cursor-pointer rounded-lg border border-white/14 bg-black/20 p-1"
+                aria-label="Couleur principale de l’interface"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 flex items-center justify-between gap-2 text-xs font-medium text-ink-secondary">
+                Couleur de fond
+                <span className="font-mono text-[10px] text-ink-muted">{canvas}</span>
+              </span>
+              <input
+                type="color"
+                value={canvas}
+                onChange={(event) => customizeUi({ canvas: event.target.value })}
+                className="h-9 w-full cursor-pointer rounded-lg border border-white/14 bg-black/20 p-1"
+                aria-label="Couleur de fond de l’interface"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 flex items-center justify-between gap-2 text-xs font-medium text-ink-secondary">
+                Couleur des bordures
+                <span className="font-mono text-[10px] text-ink-muted">{borderColor}</span>
+              </span>
+              <input
+                type="color"
+                value={borderColor}
+                onChange={(event) => customizeUi({ borderColor: event.target.value })}
+                className="h-9 w-full cursor-pointer rounded-lg border border-white/14 bg-black/20 p-1"
+                aria-label="Couleur des bordures"
+              />
+            </label>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            <label className="block">
+              <span className="mb-1.5 flex items-center justify-between gap-2 text-xs font-medium text-ink-secondary">
+                Épaisseur des bordures
+                <span className="text-[10px] text-ink-muted">{borderWidth} px</span>
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={3}
+                step={1}
+                value={borderWidth}
+                onChange={(event) => customizeUi({ borderWidth: Number(event.target.value) })}
+                className="w-full accent-[var(--accent-primary)]"
+                aria-label="Épaisseur des bordures"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 flex items-center justify-between gap-2 text-xs font-medium text-ink-secondary">
+                Arrondi des panneaux
+                <span className="text-[10px] text-ink-muted">{radius} px</span>
+              </span>
+              <input
+                type="range"
+                min={0}
+                max={28}
+                step={2}
+                value={radius}
+                onChange={(event) => customizeUi({ radius: Number(event.target.value) })}
+                className="w-full accent-[var(--accent-primary)]"
+                aria-label="Arrondi des panneaux"
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1.5 flex items-center justify-between gap-2 text-xs font-medium text-ink-secondary">
+                Espacement général
+                <span className="text-[10px] text-ink-muted">{spacing} px</span>
+              </span>
+              <input
+                type="range"
+                min={3}
+                max={6}
+                step={0.5}
+                value={spacing}
+                onChange={(event) => customizeUi({ spacing: Number(event.target.value) })}
+                className="w-full accent-[var(--accent-primary)]"
+                aria-label="Espacement général de l’interface"
+              />
+            </label>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[11px] leading-relaxed text-ink-muted">
+              Clique sur le thème actif dans la liste pour revenir au défaut. Tout est enregistré sur cet appareil.
+            </p>
+            <button
+              type="button"
+              onClick={() => resetCustomization()}
+              disabled={!customized}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/14 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-ink-primary hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-40"
+            >
+              <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+              Réinitialiser
+            </button>
+          </div>
         </div>
       ) : null}
     </div>

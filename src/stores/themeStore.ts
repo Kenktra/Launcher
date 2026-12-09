@@ -599,10 +599,78 @@ export const DEFAULT_GLASS_MATERIAL: LiquidGlassMaterialConfig = {
   lowPowerMode: false,
 };
 
+/** Réglages fins de l'interface, appliqués par-dessus le thème de base. */
+export interface UiCustomization {
+  accent: string | null;
+  canvas: string | null;
+  borderColor: string | null;
+  borderWidth: number | null;
+  radius: number | null;
+  spacing: number | null;
+}
+
+export const DEFAULT_UI_CUSTOMIZATION: UiCustomization = {
+  accent: null,
+  canvas: null,
+  borderColor: null,
+  borderWidth: null,
+  radius: null,
+  spacing: null,
+};
+
+export function hasUiCustomization(customization: UiCustomization): boolean {
+  return Object.values(customization).some((value) => value !== null);
+}
+
+function parseHexColor(value: string | null | undefined): [number, number, number] | null {
+  if (!value) return null;
+  const match = /^#([0-9a-f]{6})$/i.exec(value.trim());
+  if (!match) return null;
+  const numeric = Number.parseInt(match[1], 16);
+  return [(numeric >> 16) & 255, (numeric >> 8) & 255, numeric & 255];
+}
+
+function rgbHex(channels: number[]): string {
+  return `#${channels
+    .slice(0, 3)
+    .map((channel) => Math.round(Math.max(0, Math.min(255, channel))).toString(16).padStart(2, '0'))
+    .join('')}`;
+}
+
+function mixHex(color: string, target: string, ratio: number): string {
+  const from = parseHexColor(color);
+  const to = parseHexColor(target);
+  if (!from || !to) return color;
+  return rgbHex([
+    from[0] + (to[0] - from[0]) * ratio,
+    from[1] + (to[1] - from[1]) * ratio,
+    from[2] + (to[2] - from[2]) * ratio,
+  ]);
+}
+
+function rgbaFromHex(color: string, alpha: number): string {
+  const rgb = parseHexColor(color);
+  return rgb ? `rgba(${rgb.join(', ')}, ${alpha})` : color;
+}
+
+function contrastForHex(color: string): string {
+  const rgb = parseHexColor(color);
+  if (!rgb) return '#0a0c10';
+  const [red, green, blue] = rgb.map((channel) => {
+    const value = channel / 255;
+    return value <= 0.03928 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  });
+  const luminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  const withWhite = 1.05 / (luminance + 0.05);
+  const withDark = (luminance + 0.05) / 0.053;
+  return withDark >= withWhite ? '#0a0c10' : '#ffffff';
+}
+
 export function applyLiquidGlassThemeToDom(
   themeId: string,
   material: LiquidGlassMaterialConfig = DEFAULT_GLASS_MATERIAL,
   override?: LiquidGlassThemeDefinition,
+  customization: UiCustomization = DEFAULT_UI_CUSTOMIZATION,
 ): void {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
@@ -624,22 +692,27 @@ export function applyLiquidGlassThemeToDom(
   root.style.setProperty('--border-strong', theme.borderStrong ?? 'rgba(255,255,255,0.24)');
 
   // Core surface & text tokens
-  root.style.setProperty('--bg-canvas', theme.canvas);
-  root.style.setProperty('--bg-base', theme.base);
-  root.style.setProperty('--bg-surface', theme.surface);
-  root.style.setProperty('--bg-elevated', theme.elevated);
-  root.style.setProperty('--bg-hover', theme.hover);
+  root.style.setProperty('--bg-canvas', customization.canvas ?? theme.canvas);
+  root.style.setProperty('--bg-base', customization.canvas ? mixHex(customization.canvas, '#ffffff', 0.05) : theme.base);
+  root.style.setProperty('--bg-surface', customization.canvas ? mixHex(customization.canvas, '#ffffff', 0.09) : theme.surface);
+  root.style.setProperty('--bg-elevated', customization.canvas ? mixHex(customization.canvas, '#ffffff', 0.13) : theme.elevated);
+  root.style.setProperty('--bg-hover', customization.canvas ? mixHex(customization.canvas, '#ffffff', 0.18) : theme.hover);
 
   root.style.setProperty('--text-primary', theme.textPrimary);
   root.style.setProperty('--text-secondary', theme.textSecondary);
   root.style.setProperty('--text-muted', theme.textMuted);
 
   // Accent tokens
-  root.style.setProperty('--accent-primary', theme.accentPrimary);
-  root.style.setProperty('--accent-hover', theme.accentHover);
-  root.style.setProperty('--accent-soft', theme.accentSoft);
+  const accent = customization.accent ?? theme.accentPrimary;
+  root.style.setProperty('--accent-primary', accent);
+  root.style.setProperty('--accent-hover', customization.accent ? mixHex(customization.accent, '#ffffff', 0.16) : theme.accentHover);
+  root.style.setProperty('--accent-soft', customization.accent ? rgbaFromHex(customization.accent, 0.18) : theme.accentSoft);
   root.style.setProperty('--accent-secondary', theme.accentSecondary);
-  root.style.setProperty('--accent-contrast', theme.accentContrast);
+  root.style.setProperty('--accent-secondary-hover', theme.accentHover);
+  root.style.setProperty('--accent-contrast', customization.accent ? contrastForHex(customization.accent) : theme.accentContrast);
+  const accentRgb = parseHexColor(accent);
+  if (accentRgb) root.style.setProperty('--accent-primary-rgb', accentRgb.join(', '));
+  else root.style.removeProperty('--accent-primary-rgb');
 
   // Optical Liquid Glass tokens
   const blurPx = material.lowPowerMode ? 8 : Math.round(6 + (material.blurPercent / 100) * 28);
@@ -677,6 +750,37 @@ export function applyLiquidGlassThemeToDom(
   root.style.setProperty('--chart-primary', theme.chartPrimary);
   root.style.setProperty('--chart-secondary', theme.chartSecondary);
   root.style.setProperty('--chart-tertiary', theme.chartTertiary);
+
+  // Personnalisation des bordures, arrondis et espacements
+  if (customization.borderColor) {
+    root.style.setProperty('--ui-border-color', customization.borderColor);
+  } else {
+    root.style.removeProperty('--ui-border-color');
+  }
+  if (customization.borderWidth !== null) {
+    root.style.setProperty('--ui-border-width', `${customization.borderWidth}px`);
+  } else {
+    root.style.removeProperty('--ui-border-width');
+  }
+  if (customization.borderColor || customization.borderWidth !== null) {
+    root.setAttribute('data-ui-border', 'true');
+  } else {
+    root.removeAttribute('data-ui-border');
+  }
+
+  if (customization.radius !== null) {
+    root.style.setProperty('--ui-radius', `${customization.radius}px`);
+    root.setAttribute('data-ui-radius', 'true');
+  } else {
+    root.style.removeProperty('--ui-radius');
+    root.removeAttribute('data-ui-radius');
+  }
+
+  if (customization.spacing !== null) {
+    root.style.setProperty('--spacing', `${customization.spacing}px`);
+  } else {
+    root.style.removeProperty('--spacing');
+  }
 }
 
 // Legacy helper kept for backward compatibility
@@ -767,6 +871,8 @@ interface ThemeState {
   accentPreset: AccentPresetKey;
   surfacePreset: SurfaceThemeKey;
   customAccentHex: string;
+  customization: UiCustomization;
+  hasCustomization: boolean;
   sidebarCollapsed: boolean;
   installRoot: string;
   loadAppearance: () => Promise<AppearancePayloadDto | null>;
@@ -777,6 +883,8 @@ interface ThemeState {
   setAccentPreset: (preset: AccentPresetKey) => void;
   setSurfacePreset: (preset: SurfaceThemeKey) => void;
   setCustomAccentHex: (hex: string) => void;
+  customizeUi: (partial: Partial<UiCustomization>) => void;
+  resetCustomization: () => void;
   toggleSidebar: () => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
   setInstallRoot: (path: string) => void;
@@ -799,14 +907,16 @@ export const useThemeStore = create<ThemeState>()(
       accentPreset: 'nebula-violet',
       surfacePreset: 'abyss',
       customAccentHex: '#D7DBE0',
+      customization: DEFAULT_UI_CUSTOMIZATION,
+      hasCustomization: false,
       sidebarCollapsed: false,
       installRoot: '',
 
       loadAppearance: async () => {
         // Launcher personnel : l'apparence vient du thème local et de Zustand,
         // plus d'un contrôleur communautaire. On réapplique les variables CSS.
-        const { themeId, glassMaterial, activeTheme } = get();
-        applyLiquidGlassThemeToDom(themeId, glassMaterial, activeTheme);
+        const { themeId, glassMaterial, activeTheme, customization } = get();
+        applyLiquidGlassThemeToDom(themeId, glassMaterial, activeTheme, customization);
         return null;
       },
 
@@ -814,8 +924,14 @@ export const useThemeStore = create<ThemeState>()(
         if (get().themeLocked) return;
         const next = get().availableThemes.find((theme) => theme.id === themeId);
         if (!next) return;
-        set({ themeId: next.id, activeTheme: next, customAccentHex: next.accentPrimary });
-        applyLiquidGlassThemeToDom(next.id, get().glassMaterial, next);
+        set({
+          themeId: next.id,
+          activeTheme: next,
+          customAccentHex: next.accentPrimary,
+          customization: DEFAULT_UI_CUSTOMIZATION,
+          hasCustomization: false,
+        });
+        applyLiquidGlassThemeToDom(next.id, get().glassMaterial, next, DEFAULT_UI_CUSTOMIZATION);
       },
 
       setThemeId: (themeId) => {
@@ -824,19 +940,21 @@ export const useThemeStore = create<ThemeState>()(
           themeId: theme.id,
           activeTheme: theme,
           customAccentHex: theme.accentPrimary,
+          customization: DEFAULT_UI_CUSTOMIZATION,
+          hasCustomization: false,
         });
-        applyLiquidGlassThemeToDom(theme.id, get().glassMaterial, theme);
+        applyLiquidGlassThemeToDom(theme.id, get().glassMaterial, theme, DEFAULT_UI_CUSTOMIZATION);
       },
 
       setGlassMaterial: (partial) => {
         const next = { ...get().glassMaterial, ...partial };
         set({ glassMaterial: next });
-        applyLiquidGlassThemeToDom(get().themeId, next, get().activeTheme);
+        applyLiquidGlassThemeToDom(get().themeId, next, get().activeTheme, get().customization);
       },
 
       resetGlassMaterial: () => {
         set({ glassMaterial: DEFAULT_GLASS_MATERIAL });
-        applyLiquidGlassThemeToDom(get().themeId, DEFAULT_GLASS_MATERIAL, get().activeTheme);
+        applyLiquidGlassThemeToDom(get().themeId, DEFAULT_GLASS_MATERIAL, get().activeTheme, get().customization);
       },
 
       setAccentPreset: (accentPreset) => {
@@ -867,7 +985,18 @@ export const useThemeStore = create<ThemeState>()(
 
       setCustomAccentHex: (customAccentHex) => {
         set({ customAccentHex, accentPreset: 'custom' });
-        applyLiquidGlassThemeToDom(get().themeId, get().glassMaterial, get().activeTheme);
+        applyLiquidGlassThemeToDom(get().themeId, get().glassMaterial, get().activeTheme, get().customization);
+      },
+
+      customizeUi: (partial) => {
+        const customization = { ...get().customization, ...partial };
+        set({ customization, hasCustomization: hasUiCustomization(customization) });
+        applyLiquidGlassThemeToDom(get().themeId, get().glassMaterial, get().activeTheme, customization);
+      },
+
+      resetCustomization: () => {
+        set({ customization: DEFAULT_UI_CUSTOMIZATION, hasCustomization: false });
+        applyLiquidGlassThemeToDom(get().themeId, get().glassMaterial, get().activeTheme, DEFAULT_UI_CUSTOMIZATION);
       },
 
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
@@ -875,8 +1004,8 @@ export const useThemeStore = create<ThemeState>()(
       setInstallRoot: (installRoot) => set({ installRoot }),
 
       syncCssVariables: () => {
-        const { themeId, glassMaterial, activeTheme } = get();
-        applyLiquidGlassThemeToDom(themeId, glassMaterial, activeTheme);
+        const { themeId, glassMaterial, activeTheme, customization } = get();
+        applyLiquidGlassThemeToDom(themeId, glassMaterial, activeTheme, customization);
       },
     }),
     {
@@ -887,6 +1016,7 @@ export const useThemeStore = create<ThemeState>()(
             state.themeId ?? 'neutral-gray',
             state.glassMaterial ?? DEFAULT_GLASS_MATERIAL,
             state.activeTheme ?? LIQUID_GLASS_THEMES['neutral-gray'],
+            state.customization ?? DEFAULT_UI_CUSTOMIZATION,
           );
         }
       },

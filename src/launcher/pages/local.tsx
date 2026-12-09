@@ -30,6 +30,7 @@ import { useLauncherStore } from '../store';
 import {
   EmptyState,
   GameCard,
+  InterfaceCustomizer,
   LoadingScreen,
   PageHeader,
   PlatformBadge,
@@ -1006,7 +1007,7 @@ export function SettingsPage() {
 
       <section className="liquid-glass-panel rounded-2xl border border-white/12 bg-white/[0.04] p-5">
         <h2 className="text-sm font-semibold text-ink-primary">Apparence</h2>
-        <p className="mt-1 text-xs text-ink-secondary">Huit thèmes, appliqués instantanément et conservés sur cet appareil.</p>
+        <p className="mt-1 text-xs text-ink-secondary">Huit thèmes, personnalisables et conservés sur cet appareil.</p>
         <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
           <div>
             <ThemeSwitcher />
@@ -1018,6 +1019,8 @@ export function SettingsPage() {
             ))}
           </div>
         </div>
+
+        <InterfaceCustomizer />
       </section>
 
       <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
