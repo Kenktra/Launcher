@@ -41,7 +41,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const switchAccount = useLauncherStore((state) => state.switchAccount);
 
   return (
-    <div className="flex h-full flex-col">
+    <div data-screen="chrome" className="flex h-full flex-col">
       <div className="flex items-center gap-2.5 px-4 pb-5 pt-5">
         <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-accent text-accent-contrast shadow-lg">
           <Gamepad2 className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
@@ -130,21 +130,17 @@ export function LauncherShell() {
   const locked = useLauncherStore((state) => state.locked);
   const settings = useLauncherStore((state) => state.settings);
   const bootstrap = useLauncherStore((state) => state.bootstrap);
-  const themeId = useThemeStore((state) => state.themeId);
-  const setThemeId = useThemeStore((state) => state.setThemeId);
   const syncCssVariables = useThemeStore((state) => state.syncCssVariables);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const location = useLocation();
+  const screenKey =
+    location.pathname === '/'
+      ? 'home'
+      : location.pathname.slice(1).replace(/[^a-z0-9-]/gi, '-') || 'home';
 
   useEffect(() => {
     if (!ready) void bootstrap();
   }, [ready, bootstrap]);
-
-  useEffect(() => {
-    if (settings.themeId && settings.themeId !== themeId) {
-      setThemeId(settings.themeId);
-    }
-  }, [settings.themeId, themeId, setThemeId]);
 
   useEffect(() => {
     syncCssVariables();
@@ -187,7 +183,10 @@ export function LauncherShell() {
         <SidebarContent />
       </aside>
 
-      <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-white/10 bg-base/70 px-4 py-3 backdrop-blur-xl lg:hidden">
+      <header
+        data-screen="chrome-header"
+        className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-white/10 bg-base/70 px-4 py-3 backdrop-blur-xl lg:hidden"
+      >
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
@@ -213,7 +212,10 @@ export function LauncherShell() {
             onClick={() => setDrawerOpen(false)}
             aria-label="Fermer le menu"
           />
-          <div className="absolute inset-y-0 left-0 w-[min(86vw,18rem)] border-r border-white/12 bg-base/95 shadow-2xl">
+          <div
+            data-screen="chrome-drawer"
+            className="absolute inset-y-0 left-0 w-[min(86vw,18rem)] border-r border-white/12 bg-base/95 shadow-2xl"
+          >
             <button
               type="button"
               onClick={() => setDrawerOpen(false)}
@@ -228,7 +230,10 @@ export function LauncherShell() {
       ) : null}
 
       <main className="relative z-10 min-h-dvh lg:pl-64">
-        <div className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <div
+          data-screen={screenKey}
+          className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
+        >
           <Outlet />
         </div>
       </main>

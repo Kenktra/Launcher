@@ -878,6 +878,8 @@ interface ThemeState {
   loadAppearance: () => Promise<AppearancePayloadDto | null>;
   selectTheme: (themeId: string) => Promise<void>;
   setThemeId: (themeId: string) => void;
+  applyThemeSelection: (themeId: string, customization: UiCustomization) => void;
+  setCustomization: (customization: UiCustomization) => void;
   setGlassMaterial: (partial: Partial<LiquidGlassMaterialConfig>) => void;
   resetGlassMaterial: () => void;
   setAccentPreset: (preset: AccentPresetKey) => void;
@@ -944,6 +946,26 @@ export const useThemeStore = create<ThemeState>()(
           hasCustomization: false,
         });
         applyLiquidGlassThemeToDom(theme.id, get().glassMaterial, theme, DEFAULT_UI_CUSTOMIZATION);
+      },
+
+      applyThemeSelection: (themeId, customization) => {
+        const next =
+          get().availableThemes.find((theme) => theme.id === themeId) ??
+          LIQUID_GLASS_THEMES[themeId] ??
+          LIQUID_GLASS_THEMES['neutral-gray'];
+        set({
+          themeId: next.id,
+          activeTheme: next,
+          customAccentHex: customization.accent ?? next.accentPrimary,
+          customization,
+          hasCustomization: hasUiCustomization(customization),
+        });
+        applyLiquidGlassThemeToDom(next.id, get().glassMaterial, next, customization);
+      },
+
+      setCustomization: (customization) => {
+        set({ customization, hasCustomization: hasUiCustomization(customization) });
+        applyLiquidGlassThemeToDom(get().themeId, get().glassMaterial, get().activeTheme, customization);
       },
 
       setGlassMaterial: (partial) => {

@@ -11,10 +11,12 @@ import {
   Trash2,
 } from 'lucide-react';
 import { CoverImage } from '@/components/ui/CoverImage';
+import { ConfirmDialog } from '@/components/ui/ModalDialog';
 import { isTauriRuntime } from '@/config/env';
 import { useLauncherStore } from './store';
 import { bridge } from './bridge';
-import { useThemeStore, LIQUID_GLASS_THEME_LIST } from '@/stores/themeStore';
+import { useThemeStore, LIQUID_GLASS_THEMES, LIQUID_GLASS_THEME_LIST } from '@/stores/themeStore';
+import { useCustomizerStore } from './customizer/store';
 import type { LocalGame, Palette, Platform } from './types';
 
 export const PLATFORM_LABELS: Record<Platform, string> = {
@@ -223,6 +225,7 @@ export function GameCard({
   return (
     <div
       ref={cardRef}
+      data-game-id={game.id}
       className="game-card liquid-glass-panel group relative flex flex-col overflow-hidden rounded-2xl border border-white/12 bg-surface/80"
       style={
         {
@@ -306,11 +309,13 @@ export function GameCard({
 export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
   const themeId = useThemeStore((state) => state.themeId);
   const activeTheme = useThemeStore((state) => state.activeTheme);
-  const setThemeId = useThemeStore((state) => state.setThemeId);
-  const customized = useThemeStore((state) => state.hasCustomization);
-  const resetCustomization = useThemeStore((state) => state.resetCustomization);
+  const account = useCustomizerStore((state) => state.accounts[state.activeAccount]);
+  const selectTheme = useCustomizerStore((state) => state.selectTheme);
+  const resetTheme = useCustomizerStore((state) => state.resetTheme);
+  const isThemeModified = useCustomizerStore((state) => state.isThemeModified);
   const saveSettings = useLauncherStore((state) => state.saveSettings);
   const [open, setOpen] = useState(false);
+  const [resetTarget, setResetTarget] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -321,91 +326,155 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
     return () => document.removeEventListener('mousedown', close);
   }, []);
 
-  const choose = (nextId: string) => {
-    if (nextId === themeId && customized) {
-      resetCustomization();
+  const customThemes = account?.customThemes ?? [];
+  const selectedThemeId = account?.selectedThemeId ?? themeId;
+  const activeCustom = customThemes.find((theme) => theme.id === selectedThemeId);
+  const activeName = activeCustom?.name ?? activeTheme.name;
+  const activeSwatches = activeCustom
+    ? LIQUID_GLASS_THEMES[activeCustom.baseThemeId]?.previewSwatches ?? activeTheme.previewSwatches
+    : activeTheme.previewSwatches;
+  const activeModified = !activeCustom && isThemeModified(selectedThemeId);
+
+  const entries = [
+    ...LIQUID_GLASS_THEME_LIST.map((theme) => ({
+      id: theme.id,
+      name: theme.name,
+      subtitle: theme.subtitle,
+      badge: theme.badge,
+      swatches: theme.previewSwatches,
+      custom: false,
+    })),
+    ...customThemes.map((theme) => ({
+      id: theme.id,
+      name: theme.name,
+      subtitle: 'Thème personnel',
+      badge: 'Perso',
+      swatches: LIQUID_GLASS_THEMES[theme.baseThemeId]?.previewSwatches ?? activeTheme.previewSwatches,
+      custom: true,
+    })),
+  ];
+
+  const choose = (entry: (typeof entries)[number]) => {
+    if (!entry.custom && entry.id === selectedThemeId && isThemeModified(entry.id)) {
+      setResetTarget(entry.id);
       setOpen(false);
       return;
     }
-    setThemeId(nextId);
+    selectTheme(entry.id);
     setOpen(false);
-    void saveSettings({ themeId: nextId });
+    const baseThemeId = entry.custom
+      ? customThemes.find((theme) => theme.id === entry.id)?.baseThemeId ?? themeId
+      : entry.id;
+    void saveSettings({ themeId: baseThemeId });
   };
 
-  return (
-    <div className="relative" ref={rootRef}>
-      <button
-        type="button"
-        onClick={() => setOpen((current) => !current)}
-        className={`flex w-full items-center justify-between gap-2 rounded-lg border bg-white/[0.04] px-3 py-2 text-left transition-colors hover:bg-white/[0.08] ${
-          customized ? 'border-accent/60 ring-1 ring-accent/40' : 'border-white/10'
-        } ${compact ? 'text-xs' : 'text-sm'}`}
-        aria-haspopup="listbox"
-        aria-expanded={open}
-      >
-        <span className="flex min-w-0 items-center gap-2">
-          <span
-            className="h-4 w-4 shrink-0 rounded-full border border-white/30"
-            style={{
-              background: `linear-gradient(135deg, ${activeTheme.previewSwatches[0]}, ${activeTheme.previewSwatches[1]}, ${activeTheme.previewSwatches[2]})`,
-            }}
-          />
-          <span className="truncate text-ink-primary">{activeTheme.name}</span>
-          {customized ? (
-            <span className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-accent">
-              Modifié
-            </span>
-          ) : null}
-        </span>
-        <ChevronDown className={`h-4 w-4 shrink-0 text-ink-muted transition-transform ${open ? 'rotate-180' : ''}`} strokeWidth={1.8} aria-hidden="true" />
-      </button>
+  const confirmReset = () => {
+    if (resetTarget) resetTheme(resetTarget);
+    setResetTarget(null);
+  };
+  const resetName = entries.find((entry) => entry.id === resetTarget)?.name ?? activeName;
 
-      {open ? (
-        <div
-          role="listbox"
-          aria-label="Thèmes"
-          className={`absolute left-0 z-50 max-h-80 w-72 overflow-y-auto rounded-xl border border-white/14 bg-base/95 p-1.5 shadow-2xl backdrop-blur-xl ${
-            compact ? 'bottom-full mb-2' : 'top-full mt-2'
-          }`}
+  return (
+    <>
+      <div className="relative" ref={rootRef}>
+        <button
+          type="button"
+          onClick={() => setOpen((current) => !current)}
+          className={`flex w-full items-center justify-between gap-2 rounded-lg border bg-white/[0.04] px-3 py-2 text-left transition-colors hover:bg-white/[0.08] ${
+            activeModified || activeCustom ? 'border-accent/60 ring-1 ring-accent/40' : 'border-white/10'
+          } ${compact ? 'text-xs' : 'text-sm'}`}
+          aria-haspopup="listbox"
+          aria-expanded={open}
         >
-          {LIQUID_GLASS_THEME_LIST.map((theme) => (
-            <button
-              key={theme.id}
-              type="button"
-              role="option"
-              aria-selected={theme.id === themeId}
-              onClick={() => choose(theme.id)}
-              className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors ${
-                theme.id === themeId ? 'bg-white/[0.12]' : 'hover:bg-white/[0.06]'
-              } ${theme.id === themeId && customized ? 'ring-1 ring-inset ring-accent/80' : ''}`}
-            >
-              <span
-                className="h-7 w-7 shrink-0 rounded-lg border border-white/20"
-                style={{
-                  background: `linear-gradient(135deg, ${theme.previewSwatches[0]}, ${theme.previewSwatches[1]}, ${theme.previewSwatches[2]})`,
-                }}
-              />
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-xs font-medium text-ink-primary">{theme.name}</span>
-                <span className="block truncate text-[10px] text-ink-muted">{theme.subtitle}</span>
+          <span className="flex min-w-0 items-center gap-2">
+            <span
+              className="h-4 w-4 shrink-0 rounded-full border border-white/30"
+              style={{
+                background: `linear-gradient(135deg, ${activeSwatches[0]}, ${activeSwatches[1]}, ${activeSwatches[2]})`,
+              }}
+            />
+            <span className="truncate text-ink-primary">{activeName}</span>
+            {activeModified ? (
+              <span className="shrink-0 rounded bg-accent/15 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-accent">
+                Modifié
               </span>
-              {theme.id === themeId && customized ? (
-                <span
-                  title="Clique sur ce thème pour revenir aux valeurs par défaut"
-                  className="shrink-0 rounded border border-accent/50 bg-accent/15 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-accent"
+            ) : activeCustom ? (
+              <span className="shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-ink-secondary">
+                Perso
+              </span>
+            ) : null}
+          </span>
+          <ChevronDown className={`h-4 w-4 shrink-0 text-ink-muted transition-transform ${open ? 'rotate-180' : ''}`} strokeWidth={1.8} aria-hidden="true" />
+        </button>
+
+        {open ? (
+          <div
+            role="listbox"
+            aria-label="Thèmes"
+            className={`absolute left-0 z-50 max-h-80 w-72 overflow-y-auto rounded-xl border border-white/14 bg-base/95 p-1.5 shadow-2xl backdrop-blur-xl ${
+              compact ? 'bottom-full mb-2' : 'top-full mt-2'
+            }`}
+          >
+            {entries.map((entry) => {
+              const selected = entry.id === selectedThemeId;
+              const modified = !entry.custom && isThemeModified(entry.id);
+              return (
+                <button
+                  key={entry.id}
+                  type="button"
+                  role="option"
+                  aria-selected={selected}
+                  onClick={() => choose(entry)}
+                  className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors ${
+                    selected ? 'bg-white/[0.12]' : 'hover:bg-white/[0.06]'
+                  } ${selected && (modified || entry.custom) ? 'ring-1 ring-inset ring-accent/80' : ''}`}
                 >
-                  Modifié
-                </span>
-              ) : theme.badge ? (
-                <span className="shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-ink-secondary">
-                  {theme.badge}
-                </span>
-              ) : null}
-            </button>
-          ))}
-        </div>
-      ) : null}
-    </div>
+                  <span
+                    className="h-7 w-7 shrink-0 rounded-lg border border-white/20"
+                    style={{
+                      background: `linear-gradient(135deg, ${entry.swatches[0]}, ${entry.swatches[1]}, ${entry.swatches[2]})`,
+                    }}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-xs font-medium text-ink-primary">{entry.name}</span>
+                    <span className="block truncate text-[10px] text-ink-muted">{entry.subtitle}</span>
+                  </span>
+                  {modified ? (
+                    <span
+                      title="Clique sur ce thème pour revenir aux valeurs par défaut"
+                      className="shrink-0 rounded border border-accent/50 bg-accent/15 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-accent"
+                    >
+                      Modifié
+                    </span>
+                  ) : entry.custom ? (
+                    <span className="shrink-0 rounded border border-white/15 bg-white/10 px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide text-ink-secondary">
+                      Perso
+                    </span>
+                  ) : entry.badge ? (
+                    <span className="shrink-0 rounded bg-white/10 px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-ink-secondary">
+                      {entry.badge}
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
+      </div>
+
+      <ConfirmDialog
+        open={resetTarget !== null}
+        onClose={() => setResetTarget(null)}
+        onConfirm={confirmReset}
+        title="Revenir au style de base ?"
+        description={`Les couleurs et la disposition modifiées de « ${resetName} » seront effacées.`}
+        confirmLabel="Oui, réinitialiser"
+      >
+        <p className="text-xs leading-relaxed text-ink-secondary">
+          Le thème de base revient, sans tes changements personnels.
+        </p>
+      </ConfirmDialog>
+    </>
   );
 }
 
@@ -434,6 +503,9 @@ export function InterfaceCustomizer() {
           </p>
           <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
             Couleurs, bordures, arrondis et espacements. Le thème choisi reste la base.
+          </p>
+          <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">
+            Pour déplacer et styler chaque élément, utilise le bouton « Modifier » en bas de l’écran.
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
@@ -552,7 +624,7 @@ export function InterfaceCustomizer() {
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-[11px] leading-relaxed text-ink-muted">
-              Clique sur le thème actif dans la liste pour revenir au défaut. Tout est enregistré sur cet appareil.
+              Clique sur le thème actif dans la liste pour revenir au style de base. Une confirmation s’affiche. Les réglages restent sur ce compte local.
             </p>
             <button
               type="button"
@@ -561,7 +633,7 @@ export function InterfaceCustomizer() {
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/14 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-ink-primary hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
-              Réinitialiser
+              Réinitialiser les couleurs
             </button>
           </div>
         </div>

@@ -68,7 +68,7 @@ export function WelcomePage() {
 
   if (!ready) {
     return (
-      <div className="relative min-h-dvh bg-canvas text-ink-primary">
+      <div data-screen="welcome" className="relative min-h-dvh bg-canvas text-ink-primary">
         <LiquidGlassBackground />
         <LoadingScreen label="Préparation de l’espace local…" />
       </div>
@@ -104,7 +104,7 @@ export function WelcomePage() {
   };
 
   return (
-    <div className="relative min-h-dvh overflow-hidden bg-canvas text-ink-primary">
+    <div data-screen="welcome" className="relative min-h-dvh overflow-hidden bg-canvas text-ink-primary">
       <LiquidGlassBackground />
       <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-4 py-6 sm:px-8">
         <header className="flex items-center justify-between gap-3">
@@ -270,7 +270,7 @@ export function LoginPage() {
 
   if (!ready) {
     return (
-      <div className="relative min-h-dvh bg-canvas text-ink-primary">
+      <div data-screen="login" className="relative min-h-dvh bg-canvas text-ink-primary">
         <LiquidGlassBackground />
         <LoadingScreen label="Ouverture de ta bibliothèque…" />
       </div>
@@ -298,7 +298,7 @@ export function LoginPage() {
   };
 
   return (
-    <div className="relative min-h-dvh overflow-hidden bg-canvas text-ink-primary">
+    <div data-screen="login" className="relative min-h-dvh overflow-hidden bg-canvas text-ink-primary">
       <LiquidGlassBackground />
       <div className="relative z-10 flex min-h-dvh items-center justify-center px-4 py-8">
         <div className="w-full max-w-md">
@@ -1097,7 +1097,9 @@ export function SettingsPage() {
 
       <section className="liquid-glass-panel rounded-2xl border border-white/12 bg-white/[0.04] p-5">
         <h2 className="text-sm font-semibold text-ink-primary">Apparence</h2>
-        <p className="mt-1 text-xs text-ink-secondary">Huit thèmes, personnalisables et conservés sur cet appareil.</p>
+        <p className="mt-1 text-xs text-ink-secondary">
+          Neuf thèmes de base, plus tes thèmes personnels. Les modifications restent sur ce compte local.
+        </p>
         <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
           <div>
             <ThemeSwitcher />

@@ -86,6 +86,20 @@ dialog::backdrop {
   background: rgba(var(--accent-primary-rgb, 215, 219, 224), 0.32);
 }
 
+/* Éditeur visuel : pas de sélection de texte ni de transitions pendant le glisser. */
+html.ui-editor-active {
+  user-select: none;
+}
+
+html.ui-editor-active [data-editor-ui] {
+  user-select: text;
+}
+
+html.ui-editor-active * {
+  transition-duration: 0ms !important;
+  animation-duration: 0ms !important;
+}
+
 /* Personnalisation de l'interface (Réglages → Apparence). */
 :root {
   --ui-border-color: rgba(255, 255, 255, 0.12);

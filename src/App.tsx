@@ -1,5 +1,6 @@
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { LauncherShell } from './launcher/AppShell';
+import { VisualEditor } from './launcher/customizer/VisualEditor';
 import {
   AddGamePage,
   HomePage,
@@ -26,6 +27,7 @@ export default function App() {
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      <VisualEditor />
     </HashRouter>
   );
 }
