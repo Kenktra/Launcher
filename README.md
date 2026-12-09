@@ -21,9 +21,9 @@ Dernière version publiée : **[github.com/Kenktra/Launcher/releases/latest](htt
 
 Les fichiers `SHA256SUMS.txt` sont joints à chaque release.
 
-> La CI crée une release **brouillon**. Les liens ci-dessus fonctionnent après
-> publication de cette release depuis l’onglet **Releases** du dépôt. Si la page
-> est vide, lancez le workflow `Release installers` dans **Actions**.
+> La CI publie la release automatiquement (workflow `Release installers`).
+> Si la page est vide, lancez ce workflow depuis l’onglet **Actions** ; les
+> liens ci-dessus fonctionnent dès que la release est créée.
 
 Les binaires ne sont pas signés : SmartScreen (Windows) et Gatekeeper (macOS)
 affichent un avertissement au premier lancement.

@@ -108,8 +108,10 @@ bash scripts/checksums.sh target/release/bundle SHA256SUMS.txt
 
 ## CI — `.github/workflows/release.yml`
 
-Déclencheurs : tag `v*` ou `workflow_dispatch`. La release créée est un
-**brouillon** ; elle doit être relue avant publication. Le CLI est invoqué de
+Déclencheurs : tag `v*` ou `workflow_dispatch`. La release est **publiée
+automatiquement** (tag `v<version>`) pour que les liens stables du `README.md`
+fonctionnent. Une APK Android manquante n’empêche pas la publication des
+installeurs desktop. Le CLI est invoqué de
 façon cohérente avec `bunx @tauri-apps/cli` (dont le binaire est `tauri`)
 plutôt qu'avec `tauri-action`, afin que le chemin local et le chemin CI soient
 identiques.
@@ -119,7 +121,7 @@ identiques.
 | `desktop` | Ubuntu 22.04, Windows, macOS | NSIS/MSI, AppImage/deb/rpm, dmg |
 | `android` | Ubuntu | APK debug-signé (sideload) |
 | `ios-scaffold` | macOS | projet Xcode généré, best effort, non bloquant |
-| `release` | Ubuntu | noms stables + `SHA256SUMS.txt` + draft release |
+| `release` | Ubuntu | noms stables + `SHA256SUMS.txt` + release publiée |
 
 Les artefacts desktop sont collectés dans `target/release/bundle` ou
 `apps/desktop/src-tauri/target/release/bundle`, y compris la cible macOS
