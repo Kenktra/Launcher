@@ -32,6 +32,7 @@ pub fn run() {
             commands::launcher_list_accounts,
             commands::launcher_login,
             commands::launcher_login_account,
+            commands::launcher_open_release,
             commands::launcher_get_settings,
             commands::launcher_set_settings,
         ])

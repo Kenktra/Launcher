@@ -5,6 +5,8 @@ import {
   ArrowRight,
   Check,
   Compass,
+  Download,
+  ExternalLink,
   FolderOpen,
   Gamepad2,
   HardDrive,
@@ -14,6 +16,7 @@ import {
   LogIn,
   PlusCircle,
   Radar,
+  RefreshCw,
   Settings,
   ShieldCheck,
   Sparkles,
@@ -29,6 +32,7 @@ import { APP_VERSION, isTauriRuntime } from '@/config/env';
 import { useThemeStore } from '@/stores/themeStore';
 import { bridge } from '../bridge';
 import { useLauncherStore } from '../store';
+import { checkForUpdates, type UpdateCheck } from '../updater';
 import {
   EmptyState,
   GameCard,
@@ -1069,7 +1073,24 @@ export function SettingsPage() {
   const lock = useLauncherStore((state) => state.lock);
   const switchAccount = useLauncherStore((state) => state.switchAccount);
   const saveSettings = useLauncherStore((state) => state.saveSettings);
+  const platform = useLauncherStore((state) => state.platform);
   const activeTheme = useThemeStore((state) => state.activeTheme);
+  const [update, setUpdate] = useState<UpdateCheck | null>(null);
+  const [updateBusy, setUpdateBusy] = useState(false);
+  const [updateError, setUpdateError] = useState<string | null>(null);
+
+  const searchUpdates = async () => {
+    setUpdateBusy(true);
+    setUpdateError(null);
+    try {
+      setUpdate(await checkForUpdates(platform));
+    } catch (error) {
+      setUpdateError(error instanceof Error ? error.message : 'Recherche impossible.');
+    } finally {
+      setUpdateBusy(false);
+    }
+  };
+
   return (
     <div className="max-w-3xl">
       <PageHeader title="Réglages" description="Apparence, confidentialité et données locales. Tout est enregistré sur cet appareil." />
@@ -1177,6 +1198,97 @@ export function SettingsPage() {
             Ajouter un compte
           </Link>
         </div>
+      </section>
+
+      <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
+        <h2 className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
+          <RefreshCw className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+          Mises à jour
+        </h2>
+        <p className="mt-1 text-xs text-ink-secondary">
+          Cherche les nouveautés publiées sur GitHub. L’application n’envoie aucune donnée personnelle.
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void searchUpdates()}
+            disabled={updateBusy}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-accent-contrast transition-opacity hover:opacity-90 disabled:opacity-50"
+          >
+            {updateBusy ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={1.8} aria-hidden="true" />
+            ) : (
+              <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+            )}
+            Rechercher une mise à jour
+          </button>
+          <span className="text-[11px] text-ink-muted">Version actuelle : v{APP_VERSION}</span>
+        </div>
+
+        {updateError ? (
+          <p className="mt-3 rounded-lg border border-red-300/20 bg-red-300/10 px-3 py-2 text-xs text-red-200">
+            {updateError}{' '}
+            <button
+              type="button"
+              onClick={() => void bridge.openExternal('https://github.com/Kenktra/Launcher/releases')}
+              className="underline underline-offset-2 hover:text-red-100"
+            >
+              Ouvrir la page GitHub
+            </button>
+          </p>
+        ) : null}
+
+        {update ? (
+          <div className="mt-3 space-y-3">
+            <div
+              className={`rounded-lg border px-3 py-2 text-xs ${
+                update.updateAvailable
+                  ? 'border-amber-300/25 bg-amber-300/10 text-amber-100'
+                  : 'border-emerald-300/20 bg-emerald-300/10 text-emerald-100'
+              }`}
+            >
+              {update.updateAvailable
+                ? `Nouvelle version ${update.latestVersion} disponible. Tu as la version ${update.currentVersion}.`
+                : `Tu as la dernière version (v${update.currentVersion}).`}
+            </div>
+            <div className="rounded-lg border border-white/10 bg-black/15 p-3">
+              <p className="text-[10px] font-semibold uppercase tracking-widest text-ink-muted">
+                {update.name}
+                {update.publishedAt
+                  ? ` · ${new Date(update.publishedAt).toLocaleDateString('fr-FR', { dateStyle: 'long' })}`
+                  : ''}
+              </p>
+              <pre className="mt-2 max-h-56 overflow-y-auto whitespace-pre-wrap break-words font-sans text-[11px] leading-relaxed text-ink-secondary">
+                {update.notes || 'Aucune note de version publiée.'}
+              </pre>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {update.downloadUrl ? (
+                <button
+                  type="button"
+                  onClick={() => update.downloadUrl && void bridge.openExternal(update.downloadUrl)}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/14 bg-white/[0.06] px-3 py-2 text-xs font-medium text-ink-primary hover:bg-white/[0.1]"
+                >
+                  <Download className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+                  Télécharger pour cet appareil
+                </button>
+              ) : null}
+              <button
+                type="button"
+                onClick={() => void bridge.openExternal(update.releaseUrl)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/14 bg-white/[0.04] px-3 py-2 text-xs font-medium text-ink-secondary hover:bg-white/[0.08] hover:text-ink-primary"
+              >
+                <ExternalLink className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+                Page GitHub
+              </button>
+            </div>
+            {update.updateAvailable ? (
+              <p className="text-[11px] leading-relaxed text-ink-muted">
+                La mise à jour se télécharge depuis GitHub. Ouvre le fichier pour l’installer sur cet appareil.
+              </p>
+            ) : null}
+          </div>
+        ) : null}
       </section>
 
       <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">

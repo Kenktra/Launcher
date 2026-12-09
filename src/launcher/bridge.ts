@@ -363,6 +363,14 @@ export const bridge = {
     return call<AppSettings>('launcher_set_settings', { settings });
   },
 
+  async openExternal(url: string): Promise<void> {
+    if (!isTauriRuntime()) {
+      window.open(url, '_blank', 'noopener,noreferrer');
+      return;
+    }
+    return call<void>('launcher_open_release', { url });
+  },
+
   async pickGameFile(): Promise<string | null> {
     if (!isTauriRuntime()) return null;
     try {

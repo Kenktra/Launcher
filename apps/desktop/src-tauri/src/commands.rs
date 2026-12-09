@@ -731,6 +731,59 @@ pub fn launcher_login_account(
     login_with_password(&db, &pseudo, &password)
 }
 
+#[cfg(target_os = "windows")]
+#[tauri::command]
+pub fn launcher_open_release(url: String) -> Result<(), String> {
+    let url = url.trim();
+    if !is_release_url(url) {
+        return Err("Lien non autorisé.".to_string());
+    }
+    std::process::Command::new("cmd")
+        .args(["/C", "start", "", url])
+        .spawn()
+        .map_err(err)?;
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+#[tauri::command]
+pub fn launcher_open_release(url: String) -> Result<(), String> {
+    let url = url.trim();
+    if !is_release_url(url) {
+        return Err("Lien non autorisé.".to_string());
+    }
+    std::process::Command::new("open")
+        .arg(url)
+        .spawn()
+        .map_err(err)?;
+    Ok(())
+}
+
+#[cfg(all(unix, not(any(target_os = "macos", target_os = "android", target_os = "ios"))))]
+#[tauri::command]
+pub fn launcher_open_release(url: String) -> Result<(), String> {
+    let url = url.trim();
+    if !is_release_url(url) {
+        return Err("Lien non autorisé.".to_string());
+    }
+    std::process::Command::new("xdg-open")
+        .arg(url)
+        .spawn()
+        .map_err(err)?;
+    Ok(())
+}
+
+#[cfg(any(target_os = "android", target_os = "ios"))]
+#[tauri::command]
+pub fn launcher_open_release(_url: String) -> Result<(), String> {
+    Err("L’ouverture de la page GitHub n’est pas disponible sur cet appareil.".to_string())
+}
+
+fn is_release_url(url: &str) -> bool {
+    url.starts_with("https://github.com/Kenktra/Launcher/releases")
+        && !url.chars().any(|character| character.is_whitespace() || character.is_control())
+}
+
 #[tauri::command]
 pub fn launcher_get_settings(state: State<'_, LauncherState>) -> Result<SettingsFile, String> {
     let db = db_lock(&state)?;
