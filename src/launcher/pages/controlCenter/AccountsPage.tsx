@@ -13,6 +13,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useLauncherStore } from '@/launcher/store';
+import { isLocalSuperAdmin } from '@/launcher/localAdmin';
 import { useAccountPreferences } from '@/launcher/accountPreferences';
 import { useCustomizerStore } from '@/launcher/customizer/store';
 import { resolveEffectiveTheme } from '@/launcher/controlCenter/effectiveTheme';
@@ -177,7 +178,9 @@ export function ControlCenterAccountsPage() {
                     <p className="truncate text-xs text-ink-muted">@{selected.pseudo}</p>
                   </div>
                   <div className="ml-auto flex flex-wrap gap-1.5">
-                    <StatusPill tone="local">Compte local</StatusPill>
+                    <StatusPill tone={isLocalSuperAdmin(selected) ? 'local' : 'neutral'}>
+                      {isLocalSuperAdmin(selected) ? 'Super administrateur local' : 'Compte local'}
+                    </StatusPill>
                     {profile?.pseudo === selected.pseudo ? <StatusPill tone="local">Connecté</StatusPill> : null}
                   </div>
                 </div>
@@ -192,8 +195,12 @@ export function ControlCenterAccountsPage() {
                   />
                   <ReadOnlyField
                     label="Rôle local"
-                    value="Compte local"
-                    hint="Il ne s’agit pas d’un rôle serveur."
+                    value={isLocalSuperAdmin(selected) ? 'Super administrateur local' : 'Compte local'}
+                    hint={
+                      isLocalSuperAdmin(selected)
+                        ? 'Rôle enregistré sur cet appareil. Aucune permission serveur.'
+                        : 'Il ne s’agit pas d’un rôle serveur.'
+                    }
                   />
                 </dl>
               </Panel>

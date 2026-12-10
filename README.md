@@ -44,6 +44,8 @@ affichent un avertissement au premier lancement.
 - **Temps de jeu** : mesuré à la fin du processus quand le lanceur peut l’attendre.
 - **Compte local** : pseudo et mot de passe vérifiés sur l’ordinateur. Aucun e-mail,
 aucun serveur, aucun appel réseau.
+- **Super administrateur local** : compte provisoire `superadmin` / `superadmin`,
+créé sur l’appareil. Voir [`docs/LOCAL_ADMIN.md`](docs/LOCAL_ADMIN.md).
 - **Neuf thèmes** Liquid Glass / neutres, favoris, recherche, tri, couvertures de secours.
 - **100 % hors ligne** : la bibliothèque et le compte restent sur l’appareil.
 

@@ -40,10 +40,13 @@ export interface ScanGame {
   metadata: Record<string, unknown>;
 }
 
+export type LocalRole = 'player' | 'super-admin';
+
 export interface LocalProfile {
   pseudo: string;
   displayName: string;
   createdAt: string;
+  role?: LocalRole;
 }
 
 export type HoverEdge = 'fade' | 'pixels';

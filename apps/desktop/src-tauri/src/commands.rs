@@ -17,6 +17,16 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, State};
 
+const LOCAL_ADMIN_PSEUDO: &str = "superadmin";
+const LOCAL_ADMIN_DISPLAY_NAME: &str = "Super administrateur";
+const LOCAL_ADMIN_PASSWORD: &str = "superadmin";
+const SUPER_ADMIN_ROLE: &str = "super-admin";
+const PLAYER_ROLE: &str = "player";
+
+fn player_role() -> String {
+    PLAYER_ROLE.to_string()
+}
+
 pub struct LauncherState {
     pub db: Arc<Mutex<Database>>,
     pub scan_cancel: Mutex<Arc<AtomicBool>>,
@@ -103,6 +113,8 @@ pub struct LocalProfileFile {
     pub pseudo: String,
     pub display_name: String,
     pub created_at: String,
+    #[serde(default = "player_role")]
+    pub role: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -111,6 +123,8 @@ pub struct LocalAccountFile {
     pub pseudo: String,
     pub display_name: String,
     pub created_at: String,
+    #[serde(default = "player_role")]
+    pub role: String,
     pub password: PasswordRecord,
 }
 
@@ -120,6 +134,7 @@ pub struct AccountView {
     pub pseudo: String,
     pub display_name: String,
     pub created_at: String,
+    pub role: String,
 }
 
 impl From<&LocalAccountFile> for AccountView {
@@ -128,6 +143,7 @@ impl From<&LocalAccountFile> for AccountView {
             pseudo: account.pseudo.clone(),
             display_name: account.display_name.clone(),
             created_at: account.created_at.clone(),
+            role: account.role.clone(),
         }
     }
 }
@@ -298,6 +314,7 @@ fn read_accounts(db: &Database) -> Vec<LocalAccountFile> {
             pseudo: profile.pseudo,
             display_name: profile.display_name,
             created_at: profile.created_at,
+            role: profile.role,
             password,
         }],
         _ => Vec::new(),
@@ -325,7 +342,33 @@ fn account_profile(account: &LocalAccountFile) -> LocalProfileFile {
         pseudo: account.pseudo.clone(),
         display_name: account.display_name.clone(),
         created_at: account.created_at.clone(),
+        role: account.role.clone(),
     }
+}
+
+fn ensure_local_admin_account(db: &Database) -> Result<(), String> {
+    let mut accounts = read_accounts(db);
+    if accounts
+        .iter()
+        .any(|account| account.pseudo.eq_ignore_ascii_case(LOCAL_ADMIN_PSEUDO))
+    {
+        return Ok(());
+    }
+    let profile = LocalProfileFile {
+        pseudo: LOCAL_ADMIN_PSEUDO.to_string(),
+        display_name: LOCAL_ADMIN_DISPLAY_NAME.to_string(),
+        created_at: now(),
+        role: SUPER_ADMIN_ROLE.to_string(),
+    };
+    let record = hash_password(LOCAL_ADMIN_PASSWORD).map_err(err)?;
+    accounts.push(LocalAccountFile {
+        pseudo: profile.pseudo.clone(),
+        display_name: profile.display_name.clone(),
+        created_at: profile.created_at.clone(),
+        role: profile.role.clone(),
+        password: record,
+    });
+    save_accounts(db, &accounts)
 }
 
 fn login_with_password(
@@ -333,6 +376,9 @@ fn login_with_password(
     pseudo: &str,
     password: &str,
 ) -> Result<LocalProfileFile, String> {
+    if pseudo.trim().eq_ignore_ascii_case(LOCAL_ADMIN_PSEUDO) {
+        ensure_local_admin_account(db)?;
+    }
     let accounts = read_accounts(db);
     if accounts.is_empty() {
         return Err("Aucun compte local sur cet ordinateur.".to_string());
@@ -352,12 +398,9 @@ fn login_with_password(
 #[tauri::command]
 pub fn launcher_bootstrap(state: State<'_, LauncherState>) -> Result<BootstrapView, String> {
     let db = db_lock(&state)?;
+    ensure_local_admin_account(&db)?;
     let accounts = read_accounts(&db);
-    let profile = if accounts.is_empty() {
-        None
-    } else {
-        read_profile(&db).or_else(|| accounts.first().map(account_profile))
-    };
+    let profile = read_profile(&db);
     Ok(BootstrapView {
         platform: Platform::current().as_str().to_string(),
         device_id: db.device_id().map_err(err)?,
@@ -692,12 +735,14 @@ pub fn launcher_set_profile(
             display_name.trim().to_string()
         },
         created_at: now(),
+        role: PLAYER_ROLE.to_string(),
     };
     let record = hash_password(&password).map_err(err)?;
     accounts.push(LocalAccountFile {
         pseudo: profile.pseudo.clone(),
         display_name: profile.display_name.clone(),
         created_at: profile.created_at.clone(),
+        role: profile.role.clone(),
         password: record,
     });
     save_accounts(&db, &accounts)?;

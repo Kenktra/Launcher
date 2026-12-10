@@ -1,6 +1,11 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
 import { isTauriRuntime } from '@/config/env';
+import {
+  LOCAL_ADMIN_DISPLAY_NAME,
+  LOCAL_ADMIN_PASSWORD,
+  LOCAL_ADMIN_PSEUDO,
+} from './localAdmin';
 import type {
   AddGameInput,
   AppSettings,
@@ -124,10 +129,21 @@ function saveBrowserGames(games: LocalGame[]): void {
 
 function browserAccounts(): BrowserAccount[] {
   const stored = readStorage<BrowserAccount[]>(LS_ACCOUNTS, []);
-  if (stored.length > 0) return stored;
-  const profile = readStorage<LocalProfile | null>(LS_PROFILE, null);
-  const password = readStorage<BrowserPasswordRecord | null>(LS_PASSWORD, null);
-  return profile && password ? [{ profile, password }] : [];
+  const accounts =
+    stored.length > 0
+      ? stored
+      : (() => {
+          const profile = readStorage<LocalProfile | null>(LS_PROFILE, null);
+          const password = readStorage<BrowserPasswordRecord | null>(LS_PASSWORD, null);
+          return profile && password ? [{ profile, password }] : [];
+        })();
+  return accounts.map((account) => ({
+    ...account,
+    profile: {
+      ...account.profile,
+      role: account.profile.role === 'super-admin' ? 'super-admin' : 'player',
+    },
+  }));
 }
 
 function saveBrowserAccounts(accounts: BrowserAccount[]): void {
@@ -135,14 +151,38 @@ function saveBrowserAccounts(accounts: BrowserAccount[]): void {
 }
 
 function activeBrowserProfile(): LocalProfile | null {
-  return (
-    readStorage<LocalProfile | null>(LS_PROFILE, null) ??
-    browserAccounts()[0]?.profile ??
-    null
-  );
+  const profile = readStorage<LocalProfile | null>(LS_PROFILE, null);
+  if (!profile) return null;
+  return { ...profile, role: profile.role === 'super-admin' ? 'super-admin' : 'player' };
 }
 
-function browserBootstrap(): Bootstrap {
+async function ensureBrowserSuperAdmin(): Promise<void> {
+  const accounts = browserAccounts();
+  if (accounts.some((account) => account.profile.pseudo.toLowerCase() === LOCAL_ADMIN_PSEUDO)) {
+    return;
+  }
+  try {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const profile: LocalProfile = {
+      pseudo: LOCAL_ADMIN_PSEUDO,
+      displayName: LOCAL_ADMIN_DISPLAY_NAME,
+      createdAt: new Date().toISOString(),
+      role: 'super-admin',
+    };
+    const record: BrowserPasswordRecord = {
+      salt: bytesToHex(salt),
+      hash: await deriveBrowserPassword(LOCAL_ADMIN_PASSWORD, salt, BROWSER_PASSWORD_ITERATIONS),
+      iterations: BROWSER_PASSWORD_ITERATIONS,
+    };
+    saveBrowserAccounts([...accounts, { profile, password: record }]);
+  } catch {
+    // WebCrypto peut être indisponible dans un aperçu sans contexte sécurisé.
+    // Le compte sera alors créé à la première connexion si le navigateur le permet.
+  }
+}
+
+async function browserBootstrap(): Promise<Bootstrap> {
+  await ensureBrowserSuperAdmin();
   return {
     platform: detectBrowserPlatform(),
     deviceId: 'navigateur',
@@ -317,6 +357,7 @@ export const bridge = {
         pseudo: cleanPseudo,
         displayName: displayName.trim() || cleanPseudo,
         createdAt: new Date().toISOString(),
+        role: 'player',
       };
       writeStorage(LS_PROFILE, profile);
       saveBrowserAccounts([...accounts, { profile, password: record }]);
@@ -332,6 +373,9 @@ export const bridge = {
 
   async login(pseudo: string, password: string): Promise<LocalProfile> {
     if (!isTauriRuntime()) {
+      if (pseudo.trim().toLowerCase() === LOCAL_ADMIN_PSEUDO) {
+        await ensureBrowserSuperAdmin();
+      }
       const account = browserAccounts().find(
         (item) => item.profile.pseudo.toLowerCase() === pseudo.trim().toLowerCase(),
       );

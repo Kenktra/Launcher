@@ -234,6 +234,15 @@ export function WelcomePage() {
               </button>
             </form>
 
+            {!adding ? (
+              <p className="mt-4 text-center text-[11px] text-ink-muted">
+                Déjà un compte local ?{' '}
+                <Link to="/login" className="font-medium text-ink-secondary underline underline-offset-2 hover:text-ink-primary">
+                  Se connecter
+                </Link>
+              </p>
+            ) : null}
+
             <div className="mt-5 rounded-lg border border-white/10 bg-black/15 p-3">
               <p className="flex items-center gap-1.5 text-[11px] font-medium text-ink-secondary">
                 <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
@@ -279,11 +288,15 @@ export function LoginPage() {
     );
   }
 
-  if (!profile) return <Navigate to="/welcome" replace />;
-  if (!locked) return <Navigate to="/" replace />;
+  const availableAccounts = accounts.length > 0 ? accounts : profile ? [profile] : [];
+  if (availableAccounts.length === 0) return <Navigate to="/welcome" replace />;
+  if (profile && !locked) return <Navigate to="/" replace />;
 
-  const selectedPseudo = picked ?? profile.pseudo;
-  const selected = accounts.find((account) => account.pseudo === selectedPseudo) ?? profile;
+  const selectedPseudo = picked ?? profile?.pseudo ?? availableAccounts[0].pseudo;
+  const selected =
+    availableAccounts.find((account) => account.pseudo === selectedPseudo) ??
+    profile ??
+    availableAccounts[0];
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -325,13 +338,13 @@ export function LoginPage() {
               <p className="mt-1 text-sm text-ink-secondary">@{selected.pseudo} · compte local</p>
             </div>
 
-            {accounts.length > 0 ? (
+            {availableAccounts.length > 0 ? (
               <div className="mb-4">
                 <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-widest text-ink-muted">
                   Choisir un compte
                 </p>
                 <div className="grid gap-1.5">
-                  {accounts.map((account) => {
+                  {availableAccounts.map((account) => {
                     const active = account.pseudo === selectedPseudo;
                     return (
                       <button
@@ -395,6 +408,10 @@ export function LoginPage() {
                 Se connecter
               </button>
             </form>
+
+            <p className="mt-3 text-center text-[11px] text-ink-muted">
+              Compte d’administration local : <strong className="text-ink-secondary">@superadmin</strong>
+            </p>
 
             <div className="mt-4 border-t border-white/10 pt-4">
               <Link

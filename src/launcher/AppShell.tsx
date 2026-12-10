@@ -18,6 +18,7 @@ import { LiquidGlassBackground } from '@/components/ui/LiquidGlassBackground';
 import { ToastViewport } from '@/components/ui/ToastViewport';
 import { useThemeStore } from '@/stores/themeStore';
 import { useLauncherStore } from './store';
+import { isLocalSuperAdmin } from './localAdmin';
 import { LoadingScreen, ThemeSwitcher } from './components';
 import { HoverRippleProvider } from './hoverRipple';
 import { useAccountPreferences } from './accountPreferences';
@@ -121,7 +122,9 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
             <span className="block truncate text-xs font-medium text-ink-primary">
               {profile?.displayName ?? 'Profil local'}
             </span>
-            <span className="block truncate text-[10px] text-ink-muted">Hors ligne · cet appareil</span>
+            <span className="block truncate text-[10px] text-ink-muted">
+              {isLocalSuperAdmin(profile) ? 'Super administrateur local' : 'Hors ligne · cet appareil'}
+            </span>
           </span>
           <div className="ml-auto flex shrink-0 items-center gap-1">
             <button

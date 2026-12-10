@@ -17,7 +17,9 @@ import {
   Users,
 } from 'lucide-react';
 import { SERVER_FEATURE_PAGES, type ServerFeatureId } from '@/launcher/controlCenter/featurePages';
-import { PreviewBadge, ServerPendingNotice } from './components';
+import { useLauncherStore } from '@/launcher/store';
+import { isLocalSuperAdmin } from '@/launcher/localAdmin';
+import { PreviewBadge, ServerPendingNotice, StatusPill } from './components';
 
 const FEATURE_ICONS: Record<ServerFeatureId, typeof LayoutDashboard> = {
   publishing: Upload,
@@ -46,6 +48,7 @@ const TABS = [
 ];
 
 export function ControlCenterLayout() {
+  const profile = useLauncherStore((state) => state.profile);
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -55,12 +58,16 @@ export function ControlCenterLayout() {
               Administration de la plateforme
             </p>
             <PreviewBadge />
+            {isLocalSuperAdmin(profile) ? (
+              <StatusPill tone="local">Super administrateur local</StatusPill>
+            ) : null}
           </div>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink-primary">Centre de contrôle</h1>
           <p className="mt-1 max-w-3xl text-sm leading-relaxed text-ink-secondary">
             La gestion des modules, des thèmes, des comptes, du catalogue et des règles de plateforme est
             prévue pour le serveur central. Cette page montre ce qui existe réellement sur cet appareil et
-            marque le reste comme en attente.
+            marque le reste comme en attente. Le rôle super administrateur est enregistré localement : il ne
+            remplace pas une vérification serveur.
           </p>
         </div>
         <div className="flex items-center gap-2 rounded-xl border border-white/12 bg-white/[0.03] px-3 py-2">

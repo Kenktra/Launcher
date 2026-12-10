@@ -177,8 +177,9 @@ export function ControlCenterOverviewPage() {
                 <p className="text-sm font-semibold text-amber-50">Non connecté</p>
               </div>
               <p className="mt-2 text-xs leading-relaxed text-amber-100/75">
-                Les pages administratives restent ouvertes localement en lecture seule. Aucune permission
-                d’administration n’est revendiquée et aucune action n’est exécutée à la place d’un serveur.
+                Les pages administratives restent ouvertes localement en lecture seule. Le rôle super
+                administrateur est enregistré sur cet appareil, ne donne aucune permission serveur et
+                n’exécute aucune action à la place d’un serveur.
               </p>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
