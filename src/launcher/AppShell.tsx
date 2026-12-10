@@ -11,6 +11,7 @@ import {
   PlusCircle,
   Server,
   Settings,
+  TrendingUp,
   Users,
   X,
 } from 'lucide-react';
@@ -23,6 +24,7 @@ import { LoadingScreen, ThemeSwitcher } from './components';
 import { HoverRippleProvider } from './hoverRipple';
 import { useAccountPreferences } from './accountPreferences';
 import { useEffectiveReducedMotion } from './useEffectiveReducedMotion';
+import { GuideMascot } from './mascot/GuideMascot';
 import { APP_DISPLAY_VERSION, HOST_TEST_BUILD } from '@/config/env';
 
 const NAV_SECTIONS = [
@@ -37,7 +39,10 @@ const NAV_SECTIONS = [
   },
   {
     label: 'Plateforme',
-    items: [{ to: '/control-center', label: 'Centre de contrôle', icon: Gauge }],
+    items: [
+      { to: '/progress', label: 'Ma progression', icon: TrendingUp },
+      { to: '/control-center', label: 'Centre de contrôle', icon: Gauge },
+    ],
   },
   {
     label: 'Système',
@@ -279,6 +284,7 @@ export function LauncherShell() {
       </main>
 
       {inAppNotifications ? <ToastViewport /> : null}
+      <GuideMascot />
       </HoverRippleProvider>
     </div>
   );

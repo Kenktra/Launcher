@@ -91,6 +91,8 @@ pub struct SettingsFile {
     pub hover_duration: u32,
     pub hover_edge: String,
     pub hover_exit: String,
+    pub hover_fluidity: u32,
+    pub hover_irregularity: u32,
 }
 
 impl Default for SettingsFile {
@@ -103,6 +105,8 @@ impl Default for SettingsFile {
             hover_duration: 700,
             hover_edge: "fade".to_string(),
             hover_exit: "shrink".to_string(),
+            hover_fluidity: 65,
+            hover_irregularity: 32,
         }
     }
 }

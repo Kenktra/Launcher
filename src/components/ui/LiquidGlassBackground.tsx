@@ -11,6 +11,7 @@ export const LiquidGlassBackground = memo(function LiquidGlassBackground() {
   return (
     <div
       aria-hidden="true"
+      data-liquid-background
       className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none bg-canvas transition-colors duration-500"
     >
       {/* Fond atmosphérique profond piloté par le thème actif */}

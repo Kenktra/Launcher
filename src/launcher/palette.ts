@@ -1,12 +1,5 @@
+import { hslToRgb } from './hoverTheme';
 import type { Palette } from './types';
-
-export function paletteToRgb(color: number[] | undefined): string {
-  if (!color || color.length < 3) return 'D7DBE0';
-  return color
-    .slice(0, 3)
-    .map((channel) => Math.max(0, Math.min(255, Math.round(channel))))
-    .join(', ');
-}
 
 function hashString(value: string): number {
   let hash = 0;
@@ -14,49 +7,6 @@ function hashString(value: string): number {
     hash = (hash * 31 + value.charCodeAt(index)) >>> 0;
   }
   return hash;
-}
-
-function hslToRgb(hue: number, saturation: number, lightness: number): number[] {
-  const s = saturation / 100;
-  const l = lightness / 100;
-  const chroma = (1 - Math.abs(2 * l - 1)) * s;
-  const normalizedHue = (((hue % 360) + 360) % 360) / 60;
-  const second = chroma * (1 - Math.abs((normalizedHue % 2) - 1));
-  let red = 0;
-  let green = 0;
-  let blue = 0;
-  if (normalizedHue < 1) [red, green, blue] = [chroma, second, 0];
-  else if (normalizedHue < 2) [red, green, blue] = [second, chroma, 0];
-  else if (normalizedHue < 3) [red, green, blue] = [0, chroma, second];
-  else if (normalizedHue < 4) [red, green, blue] = [0, second, chroma];
-  else if (normalizedHue < 5) [red, green, blue] = [second, 0, chroma];
-  else [red, green, blue] = [chroma, 0, second];
-  const match = l - chroma / 2;
-  return [red, green, blue].map((channel) => Math.round((channel + match) * 255));
-}
-
-function rgbToHsl(color: number[]): [number, number, number] {
-  const red = (color[0] ?? 0) / 255;
-  const green = (color[1] ?? 0) / 255;
-  const blue = (color[2] ?? 0) / 255;
-  const max = Math.max(red, green, blue);
-  const min = Math.min(red, green, blue);
-  const lightness = (max + min) / 2;
-  if (max === min) return [0, 0, lightness * 100];
-  const delta = max - min;
-  const saturation = lightness > 0.5 ? delta / (2 - max - min) : delta / (max + min);
-  let hue = 0;
-  if (max === red) hue = (green - blue) / delta + (green < blue ? 6 : 0);
-  else if (max === green) hue = (blue - red) / delta + 2;
-  else hue = (red - green) / delta + 4;
-  return [hue * 60, saturation * 100, lightness * 100];
-}
-
-/** Garde la teinte de la jaquette, mais borde sa luminosité pour la teinte de survol. */
-export function tintColor(color: number[] | undefined): number[] {
-  if (!color || color.length < 3) return [112, 120, 130];
-  const [hue, saturation, lightness] = rgbToHsl(color);
-  return hslToRgb(hue, saturation, Math.min(52, Math.max(28, lightness)));
 }
 
 /** Palette déterministe de la jaquette de secours, sans lire de fichier. */
@@ -76,14 +26,88 @@ export function fallbackPalette(title: string): Palette {
   };
 }
 
-export function paletteColors(palette: Palette): {
-  primary: number[];
-  secondary: number[];
-  tertiary: number[];
-} {
-  return {
-    primary: palette.dominant,
-    secondary: palette.colors?.[2] ?? palette.dominant,
-    tertiary: palette.colors?.[1] ?? palette.colors?.[2] ?? palette.dominant,
-  };
+const COVER_PALETTE_CACHE = new Map<string, Promise<Palette>>();
+const MAX_COVER_CACHE = 24;
+const SAMPLE_SIZE = 48;
+
+function distance(first: number[], second: number[]): number {
+  const red = (first[0] ?? 0) - (second[0] ?? 0);
+  const green = (first[1] ?? 0) - (second[1] ?? 0);
+  const blue = (first[2] ?? 0) - (second[2] ?? 0);
+  return Math.sqrt(red * red + green * green + blue * blue);
+}
+
+async function extractCoverPalette(src: string): Promise<Palette> {
+  if (!src) return fallbackPalette('Jeu');
+  if (typeof document === 'undefined' || typeof Image === 'undefined') {
+    return fallbackPalette(src);
+  }
+
+  const image = new Image();
+  image.crossOrigin = 'anonymous';
+  image.decoding = 'async';
+  await new Promise<void>((resolve, reject) => {
+    image.onload = () => resolve();
+    image.onerror = () => reject(new Error('Jaquette illisible.'));
+    image.src = src;
+  });
+
+  const canvas = document.createElement('canvas');
+  canvas.width = SAMPLE_SIZE;
+  canvas.height = SAMPLE_SIZE;
+  const context = canvas.getContext('2d', { willReadFrequently: true });
+  if (!context) throw new Error('Canvas indisponible.');
+  context.drawImage(image, 0, 0, SAMPLE_SIZE, SAMPLE_SIZE);
+  const pixels = context.getImageData(0, 0, SAMPLE_SIZE, SAMPLE_SIZE).data;
+
+  // Histogramme quantifié : chaque canal est réduit à 16 niveaux. La couleur
+  // la plus fréquente reste la principale, les suivantes sont écartées pour
+  // garder trois teintes réellement distinctes.
+  const buckets = new Map<number, { count: number; red: number; green: number; blue: number }>();
+  for (let index = 0; index < pixels.length; index += 4) {
+    if (pixels[index + 3] < 32) continue;
+    const red = pixels[index];
+    const green = pixels[index + 1];
+    const blue = pixels[index + 2];
+    const key = ((red >> 4) << 8) | ((green >> 4) << 4) | (blue >> 4);
+    const bucket = buckets.get(key);
+    if (bucket) {
+      bucket.count += 1;
+      bucket.red += red;
+      bucket.green += green;
+      bucket.blue += blue;
+    } else {
+      buckets.set(key, { count: 1, red, green, blue });
+    }
+  }
+
+  const ranked = [...buckets.values()].sort((first, second) => second.count - first.count);
+  const colors: number[][] = [];
+  for (const bucket of ranked.slice(0, 80)) {
+    const color = [
+      Math.round(bucket.red / bucket.count),
+      Math.round(bucket.green / bucket.count),
+      Math.round(bucket.blue / bucket.count),
+    ];
+    if (colors.some((existing) => distance(existing, color) < 28)) continue;
+    colors.push(color);
+    if (colors.length >= 5) break;
+  }
+
+  if (colors.length === 0) return fallbackPalette(src);
+  return { colors, dominant: colors[0] };
+}
+
+/** Palette lue dans la jaquette côté navigateur, mise en cache par source. */
+export function coverPalette(src: string): Promise<Palette> {
+  const key = src || 'Jeu';
+  const cached = COVER_PALETTE_CACHE.get(key);
+  if (cached) return cached;
+  const promise = extractCoverPalette(src).catch(() => fallbackPalette(key));
+  COVER_PALETTE_CACHE.set(key, promise);
+  if (COVER_PALETTE_CACHE.size > MAX_COVER_CACHE) {
+    const oldest = COVER_PALETTE_CACHE.keys().next().value;
+    if (oldest) COVER_PALETTE_CACHE.delete(oldest);
+  }
+  return promise;
 }

@@ -197,7 +197,7 @@ export function ControlCenterSystemPage() {
               <div>
                 <p className="text-xs font-medium text-ink-primary">Modules sans exécution de code</p>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-ink-secondary">
-                  Un module futur reste une métadonnée inactive. L’enregistrer ne charge ni ne lance de code
+                  Un module futur reste une définition sans page. L’enregistrer ne charge ni ne lance de code
                   arbitraire ; son activation demandera une implémentation revue.
                 </p>
               </div>

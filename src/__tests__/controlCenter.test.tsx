@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { beforeEach, describe, expect, it } from 'vitest';
 import App from '@/App';
 import { useLauncherStore } from '@/launcher/store';
@@ -12,6 +12,7 @@ import { DEFAULT_UI_CUSTOMIZATION } from '@/stores/themeStore';
 import { useToastStore } from '@/stores/toastStore';
 import {
   CONTROL_MODULES,
+  MODULE_DATA_PREVIEWS,
   PLANNED_PERMISSIONS,
   PLANNED_ROLES,
   SERVER_CAPABILITIES,
@@ -21,6 +22,8 @@ import { SERVER_FEATURE_PAGES } from '@/launcher/controlCenter/featurePages';
 import { useEffectiveReducedMotion } from '@/launcher/useEffectiveReducedMotion';
 import { ControlCenterOverviewPage } from '@/launcher/pages/controlCenter/OverviewPage';
 import { ControlCenterModulesPage } from '@/launcher/pages/controlCenter/ModulesPage';
+import { ControlCenterModulePage } from '@/launcher/pages/controlCenter/ModulePage';
+import { ProgressPage } from '@/launcher/pages/progress';
 import { ControlCenterThemesPage } from '@/launcher/pages/controlCenter/ThemesPage';
 import { ControlCenterAccountsPage } from '@/launcher/pages/controlCenter/AccountsPage';
 import { ControlCenterPreferencesPage } from '@/launcher/pages/controlCenter/PreferencesPage';
@@ -152,23 +155,74 @@ describe('Centre de contrôle', () => {
     expect(useAccountPreferencesStore.getState().byAccount.alex).toBeUndefined();
   });
 
-  it('affiche les modules comme métadonnées inactives sans contrôle d’activation', () => {
+  it('ouvre tous les modules et indique leur source de données', () => {
     render(
       <MemoryRouter>
         <ControlCenterModulesPage />
       </MemoryRouter>,
     );
 
-    expect(screen.getByText('Métadonnées inactives')).toBeInTheDocument();
+    expect(screen.getByText('19 modules actifs')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Bibliothèque', level: 3 })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Activer le module/i })).toBeDisabled();
+    expect(screen.getByRole('link', { name: /Ouvrir la page du module/i })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Activer le module/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+    expect(screen.queryByText('Non livré')).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Rechercher un module'), {
       target: { value: 'messagerie' },
     });
     expect(screen.getByText(/1 module affiché sur 19/i)).toBeInTheDocument();
-    expect(screen.getByText('Messagerie')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Messagerie/i }));
+    expect(screen.getAllByText('Données serveur').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('link', { name: /Ouvrir la page du module/i })).toBeInTheDocument();
+  });
+
+  it('affiche un tableau vide et indisponible sur une page de module web', () => {
+    render(
+      <MemoryRouter initialEntries={['/control-center/modules/friends']}>
+        <Routes>
+          <Route path="/control-center/modules/:moduleId" element={<ControlCenterModulePage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Amis' })).toBeInTheDocument();
+    expect(screen.getByText('Module actif · serveur')).toBeInTheDocument();
+    expect(screen.getByText('Impossible de récupérer les données')).toBeInTheDocument();
+    expect(screen.getByText('Compte')).toBeInTheDocument();
+    expect(screen.getByText('Serveur central non connecté')).toBeInTheDocument();
+  });
+
+  it('affiche les vraies statistiques locales sur une page de module', () => {
+    render(
+      <MemoryRouter initialEntries={['/control-center/modules/statistics']}>
+        <Routes>
+          <Route path="/control-center/modules/:moduleId" element={<ControlCenterModulePage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Statistiques' })).toBeInTheDocument();
+    expect(screen.getByText('Module actif · local')).toBeInTheDocument();
+    expect(screen.getByText('Test Game')).toBeInTheDocument();
+    expect(screen.getAllByText('1 h 02').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByText('Réel · local')).toBeInTheDocument();
+    expect(screen.queryByText('Impossible de récupérer les données')).not.toBeInTheDocument();
+  });
+
+  it('calcule la barre d’XP avec le temps de jeu local', () => {
+    render(
+      <MemoryRouter>
+        <ProgressPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Ma progression' })).toBeInTheDocument();
+    expect(screen.getByText('72 XP au total')).toBeInTheDocument();
+    expect(screen.getByText('Niveau 1 · Débutant')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '72');
+    expect(screen.getByText('Test Game')).toBeInTheDocument();
   });
 
   it('sélectionne et duplique un thème pour le compte local', () => {
@@ -325,8 +379,14 @@ describe('Centre de contrôle', () => {
     expect(screen.getByText('Anciens contrôles non réintroduits')).toBeInTheDocument();
   });
 
-  it('conserve un plan de modules et de rôles cohérent et inactif', () => {
-    expect(CONTROL_MODULES.every((module) => !module.enabled)).toBe(true);
+  it('conserve un plan de modules et de rôles cohérent', () => {
+    expect(CONTROL_MODULES.every((module) => module.enabled)).toBe(true);
+    expect(CONTROL_MODULES.every((module) => MODULE_DATA_PREVIEWS[module.id])).toBe(true);
+    expect(
+      CONTROL_MODULES.every(
+        (module) => module.availability === 'local' || module.availability === 'reference',
+      ),
+    ).toBe(true);
     const ids = new Set(CONTROL_MODULES.map((module) => module.id));
     for (const module of CONTROL_MODULES) {
       for (const dependency of module.dependencies) {

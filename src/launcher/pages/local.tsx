@@ -9,6 +9,7 @@ import {
   ExternalLink,
   FolderOpen,
   Gamepad2,
+  Glasses,
   HardDrive,
   Image as ImageIcon,
   Loader2,
@@ -32,6 +33,8 @@ import { APP_DISPLAY_VERSION, HOST_TEST_BUILD, isTauriRuntime } from '@/config/e
 import { useThemeStore } from '@/stores/themeStore';
 import { bridge } from '../bridge';
 import { useLauncherStore } from '../store';
+import { useAccountPreferences, useAccountPreferencesStore } from '../accountPreferences';
+import { useGuideStore } from '../mascot/guideStore';
 import { checkForUpdates, type UpdateCheck } from '../updater';
 import {
   EmptyState,
@@ -494,7 +497,7 @@ export function HomePage() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div data-guide="home-stats" className="grid gap-3 sm:grid-cols-3">
         <StatCard label="Jeux" value={String(games.length)} detail={`${favorites} favori(s)`} icon={<Gamepad2 className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />} />
         <StatCard label="Temps de jeu" value={formatDuration(totalPlaytime)} detail="Cumulé sur cet appareil" icon={<Timer className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />} />
         <StatCard
@@ -660,7 +663,10 @@ export function LibraryPage() {
         </p>
       </div>
 
-      <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div
+        data-guide="library-controls"
+        className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center"
+      >
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
@@ -802,8 +808,11 @@ export function AddGamePage() {
         description="Le fichier, les arguments et la jaquette restent strictement locaux."
       />
 
-      <form onSubmit={(event) => void submit(event)} className="liquid-glass-panel space-y-5 rounded-2xl border border-white/12 bg-white/[0.045] p-5 sm:p-6">
-        <div>
+      <form
+        onSubmit={(event) => void submit(event)}
+        className="liquid-glass-panel space-y-5 rounded-2xl border border-white/12 bg-white/[0.045] p-5 sm:p-6"
+      >
+        <div data-guide="add-file">
           <label className="block">
             <span className="mb-1.5 block text-xs font-medium text-ink-secondary">Fichier ou dossier du jeu</span>
             <div className="flex gap-2">
@@ -994,7 +1003,10 @@ export function KnownPage() {
         </div>
       ) : null}
 
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div
+        data-guide="known-controls"
+        className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center"
+      >
         <div className="flex flex-wrap gap-1.5">
           {SCAN_TABS.map((tab) => (
             <button
@@ -1101,6 +1113,9 @@ function ScanRow({ game, onAction }: { game: ScanGame; onAction: (action: 'accep
 export function SettingsPage() {
   const settings = useLauncherStore((state) => state.settings);
   const profile = useLauncherStore((state) => state.profile);
+  const accountPreferences = useAccountPreferences(profile?.pseudo);
+  const updateAccountPreferences = useAccountPreferencesStore((state) => state.update);
+  const startTour = useGuideStore((state) => state.startTour);
   const accounts = useLauncherStore((state) => state.accounts);
   const lock = useLauncherStore((state) => state.lock);
   const switchAccount = useLauncherStore((state) => state.switchAccount);
@@ -1113,6 +1128,8 @@ export function SettingsPage() {
   const hoverDuration = settings.hoverDuration ?? 700;
   const hoverEdge = settings.hoverEdge ?? 'fade';
   const hoverExit = settings.hoverExit ?? 'shrink';
+  const hoverFluidity = settings.hoverFluidity ?? 65;
+  const hoverIrregularity = settings.hoverIrregularity ?? 32;
   const [durationDraft, setDurationDraft] = useState<number | null>(null);
   const durationTimer = useRef<number | null>(null);
   const shownDuration = durationDraft ?? hoverDuration;
@@ -1190,20 +1207,74 @@ export function SettingsPage() {
         </div>
       </section>
 
+      <section
+        data-guide="settings-guide"
+        className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5"
+      >
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
+              <Glasses className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+              Compagnon Nester
+            </h2>
+            <p className="mt-1 max-w-xl text-xs leading-relaxed text-ink-secondary">
+              Nester est un petit guide chic. Il se présente une fois, puis il t’explique
+              l’application à sa façon. Clique sur lui pour le faire partir ; reviens ici pour le
+              rappeler.
+            </p>
+          </div>
+          <label className="flex shrink-0 items-center gap-2 rounded-lg border border-white/12 bg-black/15 px-3 py-2 text-xs text-ink-secondary">
+            <input
+              type="checkbox"
+              checked={accountPreferences.guide.enabled}
+              onChange={(event) => {
+                if (profile) {
+                  updateAccountPreferences(profile.pseudo, {
+                    guide: { enabled: event.target.checked },
+                  });
+                }
+              }}
+              className="h-4 w-4 accent-[var(--accent-primary)]"
+            />
+            Activer Nester
+          </label>
+        </div>
+        <div className="mt-3 flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              if (profile) {
+                updateAccountPreferences(profile.pseudo, { guide: { enabled: true } });
+              }
+              startTour();
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/14 bg-white/[0.05] px-3 py-2 text-xs font-medium text-ink-primary hover:bg-white/[0.09]"
+          >
+            <Sparkles className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
+            Revoir la visite
+          </button>
+          <span className="text-[11px] text-ink-muted">
+            {accountPreferences.guide.enabled
+              ? 'Nester est actif.'
+              : 'Nester est rangé. La visite reste disponible.'}
+          </span>
+        </div>
+      </section>
+
       <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
           <Sparkles className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
           Survol des jeux
         </h2>
         <p className="mt-1 text-xs text-ink-secondary">
-          Au survol, un rond de couleur part du centre de la jaquette et teinte uniquement les
-          pixels qu’il recouvre. Plus il grandit, plus l’interface change de couleur ; les jaquettes
-          gardent leurs vraies couleurs.
+          Au survol, une onde part du centre de la jaquette et recolore les éléments de
+          l’interface un par un, du plus proche au plus lointain. Les couleurs viennent de la
+          jaquette ; elle-même garde ses vraies couleurs.
         </p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <label className="block sm:col-span-2">
             <span className="mb-1.5 flex items-center justify-between gap-2 text-xs font-medium text-ink-secondary">
-              Durée du rond
+              Durée de l’onde
               <span className="text-[10px] text-ink-muted">{shownDuration} ms</span>
             </span>
             <input
@@ -1222,11 +1293,11 @@ export function SettingsPage() {
                 }, 250);
               }}
               className="w-full accent-[var(--accent-primary)]"
-              aria-label="Durée de la teinte de survol"
+              aria-label="Durée de l’onde de survol"
             />
           </label>
           <label className="block">
-            <span className="mb-1.5 block text-xs font-medium text-ink-secondary">Bord du rond</span>
+            <span className="mb-1.5 block text-xs font-medium text-ink-secondary">Bord de l’onde</span>
             <select
               value={hoverEdge}
               onChange={(event) =>
@@ -1253,11 +1324,48 @@ export function SettingsPage() {
               <option value="wipe">Balayer sur le côté</option>
             </select>
           </label>
+          <label className="block">
+            <span className="mb-1.5 flex items-center justify-between gap-2 text-xs font-medium text-ink-secondary">
+              Fluidité
+              <span className="text-[10px] text-ink-muted">{hoverFluidity} %</span>
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={hoverFluidity}
+              onChange={(event) =>
+                void saveSettings({ hoverFluidity: Number(event.target.value) })
+              }
+              className="w-full accent-[var(--accent-primary)]"
+              aria-label="Fluidité de l’onde de survol"
+            />
+          </label>
+          <label className="block">
+            <span className="mb-1.5 flex items-center justify-between gap-2 text-xs font-medium text-ink-secondary">
+              Irrégularité du front
+              <span className="text-[10px] text-ink-muted">{hoverIrregularity} %</span>
+            </span>
+            <input
+              type="range"
+              min={0}
+              max={100}
+              step={5}
+              value={hoverIrregularity}
+              onChange={(event) =>
+                void saveSettings({ hoverIrregularity: Number(event.target.value) })
+              }
+              className="w-full accent-[var(--accent-primary)]"
+              aria-label="Irrégularité du front de l’onde"
+            />
+          </label>
         </div>
         <p className="mt-3 text-[11px] leading-relaxed text-ink-muted">
-          Le rond se referme vers le centre : chaque pixel reprend sa couleur dès que le rond le
-          quitte. L’effet s’arrête quand « Réduire les animations » est actif. Le clavier déclenche
-          le même effet.
+          Chaque survol ajoute une onde : la plus récente passe au-dessus, les précédentes
+          continuent. Dès que le pointeur quitte toutes les cartes, les ondes en cours s’inversent
+          depuis leur avancement. L’effet s’arrête quand « Réduire les animations » est actif ; le
+          clavier déclenche le même effet.
         </p>
       </section>
 

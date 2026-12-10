@@ -75,6 +75,62 @@
     inset 0 -1px 0.5px 0 var(--theme-rim-bottom);
 }
 
+/* Les variables de thème sont des couleurs enregistrées : la Web Animations
+   API peut ainsi les interpoler localement sur chaque élément, sans voile. */
+@property --bg-canvas { syntax: '<color>'; inherits: true; initial-value: #0a0c10; }
+@property --bg-base { syntax: '<color>'; inherits: true; initial-value: rgba(19, 22, 29, 0.72); }
+@property --bg-surface { syntax: '<color>'; inherits: true; initial-value: rgba(30, 35, 45, 0.56); }
+@property --bg-elevated { syntax: '<color>'; inherits: true; initial-value: rgba(46, 52, 66, 0.64); }
+@property --bg-hover { syntax: '<color>'; inherits: true; initial-value: rgba(64, 72, 90, 0.72); }
+@property --border-subtle { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.12); }
+@property --border-strong { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.24); }
+@property --theme-rim-top { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.42); }
+@property --theme-rim-side { syntax: '<color>'; inherits: true; initial-value: rgba(228, 232, 240, 0.22); }
+@property --theme-rim-bottom { syntax: '<color>'; inherits: true; initial-value: rgba(148, 163, 184, 0.16); }
+@property --theme-specular-glow { syntax: '<color>'; inherits: true; initial-value: rgba(241, 245, 249, 0.22); }
+@property --theme-caustic-highlight { syntax: '<color>'; inherits: true; initial-value: rgba(226, 232, 240, 0.14); }
+@property --theme-ambient-shadow { syntax: '<color>'; inherits: true; initial-value: rgba(4, 6, 10, 0.68); }
+@property --theme-elevated-shadow { syntax: '<color>'; inherits: true; initial-value: rgba(203, 213, 225, 0.14); }
+@property --text-primary { syntax: '<color>'; inherits: true; initial-value: #f4f6fa; }
+@property --text-secondary { syntax: '<color>'; inherits: true; initial-value: #a8b1c2; }
+@property --text-muted { syntax: '<color>'; inherits: true; initial-value: #6e778a; }
+@property --accent-primary { syntax: '<color>'; inherits: true; initial-value: #e4e8f0; }
+@property --accent-hover { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+@property --accent-soft { syntax: '<color>'; inherits: true; initial-value: rgba(228, 232, 240, 0.16); }
+@property --accent-secondary { syntax: '<color>'; inherits: true; initial-value: #b0b8c9; }
+@property --accent-secondary-hover { syntax: '<color>'; inherits: true; initial-value: #f4f6fa; }
+@property --accent-contrast { syntax: '<color>'; inherits: true; initial-value: #0a0c10; }
+@property --wave-deep-start { syntax: '<color>'; inherits: true; initial-value: #12151c; }
+@property --wave-deep-mid { syntax: '<color>'; inherits: true; initial-value: #212632; }
+@property --wave-deep-end { syntax: '<color>'; inherits: true; initial-value: #0c0e13; }
+@property --wave-mid-start { syntax: '<color>'; inherits: true; initial-value: #282e3d; }
+@property --wave-mid-center { syntax: '<color>'; inherits: true; initial-value: #4a5368; }
+@property --wave-mid-end { syntax: '<color>'; inherits: true; initial-value: #161a22; }
+@property --wave-crest-primary { syntax: '<color>'; inherits: true; initial-value: #f1f5f9; }
+@property --wave-crest-secondary { syntax: '<color>'; inherits: true; initial-value: #94a3b8; }
+@property --orb-primary { syntax: '<color>'; inherits: true; initial-value: rgba(226, 232, 240, 0.24); }
+@property --orb-secondary { syntax: '<color>'; inherits: true; initial-value: rgba(148, 163, 184, 0.18); }
+@property --orb-tertiary { syntax: '<color>'; inherits: true; initial-value: rgba(100, 116, 139, 0.22); }
+@property --chart-primary { syntax: '<color>'; inherits: true; initial-value: #e2e8f0; }
+@property --chart-secondary { syntax: '<color>'; inherits: true; initial-value: #94a3b8; }
+@property --chart-tertiary { syntax: '<color>'; inherits: true; initial-value: #64748b; }
+@property --color-canvas { syntax: '<color>'; inherits: true; initial-value: #0a0c10; }
+@property --color-base { syntax: '<color>'; inherits: true; initial-value: rgba(19, 22, 29, 0.72); }
+@property --color-surface { syntax: '<color>'; inherits: true; initial-value: rgba(30, 35, 45, 0.56); }
+@property --color-elevated { syntax: '<color>'; inherits: true; initial-value: rgba(46, 52, 66, 0.64); }
+@property --color-surface-hover { syntax: '<color>'; inherits: true; initial-value: rgba(64, 72, 90, 0.72); }
+@property --color-border-subtle { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.12); }
+@property --color-border-strong { syntax: '<color>'; inherits: true; initial-value: rgba(255, 255, 255, 0.24); }
+@property --color-ink-primary { syntax: '<color>'; inherits: true; initial-value: #f4f6fa; }
+@property --color-ink-secondary { syntax: '<color>'; inherits: true; initial-value: #a8b1c2; }
+@property --color-ink-muted { syntax: '<color>'; inherits: true; initial-value: #6e778a; }
+@property --color-accent { syntax: '<color>'; inherits: true; initial-value: #e4e8f0; }
+@property --color-accent-hover { syntax: '<color>'; inherits: true; initial-value: #ffffff; }
+@property --color-accent-soft { syntax: '<color>'; inherits: true; initial-value: rgba(228, 232, 240, 0.16); }
+@property --color-accent-secondary { syntax: '<color>'; inherits: true; initial-value: #b0b8c9; }
+@property --color-accent-secondary-hover { syntax: '<color>'; inherits: true; initial-value: #f4f6fa; }
+@property --color-accent-contrast { syntax: '<color>'; inherits: true; initial-value: #0a0c10; }
+
 @theme {
   --color-canvas: var(--bg-canvas);
   --color-base: var(--bg-base);

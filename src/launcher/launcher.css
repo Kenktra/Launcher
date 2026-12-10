@@ -1,6 +1,5 @@
 /* Effets locaux de la bibliothèque : légers, désactivables, sans dépendance. */
 .game-card {
-  --game-accent: 215, 219, 224;
   position: relative;
   isolation: isolate;
   transition:
@@ -11,9 +10,9 @@
 
 .game-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(var(--game-accent), 0.34);
+  border-color: color-mix(in srgb, var(--accent-primary) 34%, transparent);
   box-shadow:
-    0 12px 30px -18px rgba(var(--game-accent), 0.38),
+    0 12px 30px -18px color-mix(in srgb, var(--accent-primary) 38%, transparent),
     0 4px 14px rgba(0, 0, 0, 0.28);
 }
 
@@ -65,7 +64,7 @@ dialog::backdrop {
 }
 
 ::selection {
-  background: rgba(var(--accent-primary-rgb, 215, 219, 224), 0.32);
+  background: color-mix(in srgb, var(--accent-primary) 32%, transparent);
 }
 
 /* Éditeur visuel : pas de sélection de texte ni de transitions pendant le glisser. */
@@ -100,4 +99,181 @@ html.ui-editor-active * {
 [data-ui-radius='true'] .liquid-glass-panel,
 [data-ui-radius='true'] .game-card {
   border-radius: var(--ui-radius) !important;
+}
+
+/* Nester, le compagnon de visite : animations locales et désactivables. */
+.nester-character {
+  display: block;
+  width: 112px;
+  height: 149px;
+  overflow: visible;
+}
+
+.nester-art {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: nester-bob 4.2s ease-in-out infinite;
+}
+
+.nester-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nester-blink 5.6s ease-in-out infinite;
+}
+
+.nester-glint {
+  animation: nester-glint 5.6s ease-in-out infinite;
+}
+
+.nester-arm--wave {
+  transform-box: fill-box;
+  transform-origin: 15% 85%;
+  animation: nester-wave 3.4s ease-in-out infinite;
+}
+
+.nester-character.is-walking .nester-art {
+  animation-name: nester-walk-bob;
+  animation-duration: 0.42s;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+.nester-character.is-walking .nester-leg {
+  transform-box: fill-box;
+  transform-origin: 50% 6%;
+  animation: nester-step 0.42s ease-in-out infinite;
+}
+
+.nester-character.is-walking .nester-leg--right {
+  animation-delay: -0.21s;
+}
+
+.nester-character.is-leaving {
+  animation: nester-leave 0.48s ease-in forwards;
+}
+
+.nester-spotlight {
+  box-shadow:
+    0 0 0 9999px rgba(3, 7, 12, 0.72),
+    0 0 0 1px rgba(216, 181, 106, 0.65),
+    0 0 36px 4px rgba(216, 181, 106, 0.22);
+  transition:
+    left 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    top 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nester-spotlight-pulse {
+  animation: nester-pulse 2.6s ease-in-out infinite;
+}
+
+.nester-bubble-in {
+  animation: nester-bubble 0.28s ease-out;
+}
+
+.nester-hover {
+  transition: transform 220ms ease;
+}
+
+.nester-hover:hover {
+  transform: scale(1.04);
+}
+
+@keyframes nester-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes nester-walk-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(1deg);
+  }
+}
+
+@keyframes nester-step {
+  0%,
+  100% {
+    transform: rotate(4deg);
+  }
+  50% {
+    transform: rotate(-8deg);
+  }
+}
+
+@keyframes nester-blink {
+  0%,
+  90%,
+  100% {
+    transform: scaleY(1);
+  }
+  93%,
+  96% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes nester-glint {
+  0%,
+  78%,
+  100% {
+    opacity: 0;
+  }
+  83%,
+  88% {
+    opacity: 0.9;
+  }
+}
+
+@keyframes nester-wave {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes nester-leave {
+  0% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(18px) scale(0.86);
+    opacity: 0;
+  }
+}
+
+@keyframes nester-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.012);
+  }
+}
+
+@keyframes nester-bubble {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }

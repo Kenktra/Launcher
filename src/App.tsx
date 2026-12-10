@@ -3,6 +3,7 @@ import { HOST_TEST_BUILD } from './config/env';
 import { LauncherShell } from './launcher/AppShell';
 import { VisualEditor } from './launcher/customizer/VisualEditor';
 import { HostTestPage } from './launcher/pages/host';
+import { ProgressPage } from './launcher/pages/progress';
 import {
   AddGamePage,
   HomePage,
@@ -15,6 +16,7 @@ import {
 import { ControlCenterLayout } from './launcher/pages/controlCenter/ControlCenterLayout';
 import { ControlCenterOverviewPage } from './launcher/pages/controlCenter/OverviewPage';
 import { ControlCenterModulesPage } from './launcher/pages/controlCenter/ModulesPage';
+import { ControlCenterModulePage } from './launcher/pages/controlCenter/ModulePage';
 import { ControlCenterThemesPage } from './launcher/pages/controlCenter/ThemesPage';
 import { ControlCenterAccountsPage } from './launcher/pages/controlCenter/AccountsPage';
 import { ControlCenterPreferencesPage } from './launcher/pages/controlCenter/PreferencesPage';
@@ -33,12 +35,14 @@ export default function App() {
           <Route index element={<HomePage />} />
           <Route path="library" element={<LibraryPage />} />
           <Route path="add" element={<AddGamePage />} />
+          <Route path="progress" element={<ProgressPage />} />
           <Route path="known" element={<KnownPage />} />
           {HOST_TEST_BUILD ? <Route path="host-test" element={<HostTestPage />} /> : null}
           <Route path="settings" element={<SettingsPage />} />
           <Route path="control-center" element={<ControlCenterLayout />}>
             <Route index element={<ControlCenterOverviewPage />} />
             <Route path="modules" element={<ControlCenterModulesPage />} />
+            <Route path="modules/:moduleId" element={<ControlCenterModulePage />} />
             <Route path="themes" element={<ControlCenterThemesPage />} />
             <Route path="accounts" element={<ControlCenterAccountsPage />} />
             <Route path="preferences" element={<ControlCenterPreferencesPage />} />

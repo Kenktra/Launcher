@@ -6,6 +6,7 @@ import {
   LOCAL_ADMIN_PASSWORD,
   LOCAL_ADMIN_PSEUDO,
 } from './localAdmin';
+import { coverPalette, fallbackPalette } from './palette';
 import type {
   AddGameInput,
   AppSettings,
@@ -37,6 +38,8 @@ const DEFAULT_SETTINGS: AppSettings = {
   hoverDuration: 700,
   hoverEdge: 'fade',
   hoverExit: 'shrink',
+  hoverFluidity: 65,
+  hoverIrregularity: 32,
 };
 
 function readStorage<T>(key: string, fallback: T): T {
@@ -322,18 +325,8 @@ export const bridge = {
   },
 
   async getPalette(path: string): Promise<Palette> {
-    if (!isTauriRuntime() || !path) {
-      return {
-        colors: [
-          [120, 150, 220],
-          [80, 100, 170],
-          [200, 150, 220],
-          [50, 70, 120],
-          [230, 230, 250],
-        ],
-        dominant: [90, 120, 190],
-      };
-    }
+    if (!isTauriRuntime()) return coverPalette(path);
+    if (!path) return fallbackPalette('Jeu');
     return call<Palette>('launcher_get_palette', { path });
   },
 

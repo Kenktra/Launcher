@@ -22,6 +22,8 @@ const DEFAULT_SETTINGS: AppSettings = {
   hoverDuration: 700,
   hoverEdge: 'fade',
   hoverExit: 'shrink',
+  hoverFluidity: 65,
+  hoverIrregularity: 32,
 };
 
 function messageOf(error: unknown): string {

@@ -86,6 +86,7 @@ export function ControlCenterLayout() {
       </ServerPendingNotice>
 
       <nav
+        data-guide="control-center-tabs"
         aria-label="Sections du centre de contrôle"
         className="flex flex-wrap gap-1 rounded-xl border border-white/10 bg-black/15 p-1"
       >

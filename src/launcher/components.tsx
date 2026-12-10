@@ -12,7 +12,6 @@ import {
 } from 'lucide-react';
 import { CoverImage } from '@/components/ui/CoverImage';
 import { ConfirmDialog } from '@/components/ui/ModalDialog';
-import { isTauriRuntime } from '@/config/env';
 import { useLauncherStore } from './store';
 import { useGameHoverRipple } from './hoverRipple';
 import { useEffectiveReducedMotion } from './useEffectiveReducedMotion';
@@ -80,9 +79,29 @@ export function GameCard({
   const rippleRef = useRef(ripple);
   const reducedMotion = useEffectiveReducedMotion();
   const [palette, setPalette] = useState<Palette | null>(null);
+  const paletteRequestRef = useRef<Promise<Palette> | null>(null);
 
+  // La palette est préparée dès le montage : la première vague doit déjà
+  // utiliser les couleurs de la jaquette, pas une palette de secours.
   useEffect(() => {
     setPalette(null);
+    paletteRequestRef.current = null;
+    if (!game.coverUrl) return;
+    let alive = true;
+    const request = bridge.getPalette(game.coverUrl);
+    paletteRequestRef.current = request;
+    void request
+      .then((value) => {
+        if (!alive) return;
+        setPalette(value);
+        if (paletteRequestRef.current === request) paletteRequestRef.current = null;
+      })
+      .catch(() => {
+        if (alive && paletteRequestRef.current === request) paletteRequestRef.current = null;
+      });
+    return () => {
+      alive = false;
+    };
   }, [game.coverUrl]);
 
   useEffect(() => {
@@ -104,9 +123,10 @@ export function GameCard({
     const preview = palette ?? fallbackPalette(game.title);
     if (!palette) setPalette(preview);
     tokenRef.current = ripple.start(coverRef.current, preview);
-    if (palette || !game.coverUrl || !isTauriRuntime()) return;
-    void bridge
-      .getPalette(game.coverUrl)
+    if (palette || !game.coverUrl) return;
+    const request = paletteRequestRef.current ?? bridge.getPalette(game.coverUrl);
+    paletteRequestRef.current = request;
+    void request
       .then((value) => {
         setPalette(value);
         if (tokenRef.current) ripple.update(tokenRef.current, value);
@@ -255,9 +275,6 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
   const selectedThemeId = account?.selectedThemeId ?? themeId;
   const activeCustom = customThemes.find((theme) => theme.id === selectedThemeId);
   const activeName = activeCustom?.name ?? activeTheme.name;
-  const activeSwatches = activeCustom
-    ? LIQUID_GLASS_THEMES[activeCustom.baseThemeId]?.previewSwatches ?? activeTheme.previewSwatches
-    : activeTheme.previewSwatches;
   const activeModified = !activeCustom && isThemeModified(selectedThemeId);
 
   const entries = [
@@ -315,7 +332,8 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
             <span
               className="h-4 w-4 shrink-0 rounded-full border border-white/30"
               style={{
-                background: `linear-gradient(135deg, ${activeSwatches[0]}, ${activeSwatches[1]}, ${activeSwatches[2]})`,
+                background:
+                  'linear-gradient(135deg, var(--accent-primary), var(--accent-secondary), var(--accent-primary))',
               }}
             />
             <span className="truncate text-ink-primary">{activeName}</span>

@@ -46,22 +46,17 @@ const CATEGORY_ICONS: Record<ModuleCategory, LucideIcon> = {
 
 const AVAILABILITY_META: Record<
   ModuleAvailability,
-  { label: string; detail: string; tone: 'local' | 'neutral' | 'danger' }
+  { label: string; detail: string; tone: 'local' | 'neutral' }
 > = {
   local: {
-    label: 'Page locale',
-    detail: 'Une page de ce launcher natif existe déjà.',
+    label: 'Données locales',
+    detail: 'Calculées avec les données réelles de cet appareil.',
     tone: 'local',
   },
   reference: {
-    label: 'Référence web',
-    detail: "Fonctionnalité de l'ancienne plateforme, absente de ce launcher natif.",
+    label: 'Données serveur',
+    detail: 'Page accessible ; ses données viendront du serveur central.',
     tone: 'neutral',
-  },
-  planned: {
-    label: 'Non livré',
-    detail: "Fonctionnalité jamais livrée, à développer avant toute activation.",
-    tone: 'danger',
   },
 };
 
@@ -74,9 +69,8 @@ const SCOPE_LABELS: Record<ControlModuleDefinition['scope'], string> = {
 
 const AVAILABILITY_FILTERS: { value: ModuleAvailability | 'all'; label: string }[] = [
   { value: 'all', label: 'Toutes' },
-  { value: 'local', label: 'Page locale' },
-  { value: 'reference', label: 'Référence web' },
-  { value: 'planned', label: 'Non livré' },
+  { value: 'local', label: 'Données locales' },
+  { value: 'reference', label: 'Données serveur' },
 ];
 
 function configEntries(module: ControlModuleDefinition): [string, string][] {
@@ -104,7 +98,8 @@ export function ControlCenterModulesPage() {
   const [selectedId, setSelectedId] = useState<string>('library');
 
   const modules = CONTROL_MODULES;
-  const inactiveCount = modules.filter((module) => !module.enabled).length;
+  const activeCount = modules.filter((module) => module.enabled).length;
+  const localCount = modules.filter((module) => module.availability === 'local').length;
   const localPageCount = modules.filter((module) => module.localRoute !== null).length;
 
   const filtered = useMemo(() => {
@@ -134,16 +129,16 @@ export function ControlCenterModulesPage() {
     <div className="space-y-5">
       <ControlPageHeader
         title="Modules"
-        description="Registre des modules de la plateforme. Toutes les entrées sont des métadonnées inactives : aucun module n'est chargé ni exécuté par cette page."
+        description="Registre des modules de la plateforme. Tous les modules ont une page. Les modules locaux affichent les données réelles de cet appareil. Les modules serveur affichent leurs tableaux vides tant que le serveur central n’existe pas."
         aside={
           <>
-            <StatusPill tone="pending">Métadonnées inactives</StatusPill>
+            <StatusPill tone="local">{activeCount} modules actifs</StatusPill>
             <PreviewBadge />
           </>
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div data-guide="modules-header" className="grid gap-3 sm:grid-cols-3">
         <div className="rounded-xl border border-white/10 bg-black/15 px-4 py-3">
           <p className="text-[10px] font-semibold uppercase tracking-widest text-ink-muted">Enregistrés</p>
           <p className="mt-1 text-xl font-semibold text-ink-primary">{modules.length}</p>
@@ -151,19 +146,22 @@ export function ControlCenterModulesPage() {
         </div>
         <div className="rounded-xl border border-white/10 bg-black/15 px-4 py-3">
           <p className="text-[10px] font-semibold uppercase tracking-widest text-ink-muted">Actifs</p>
-          <p className="mt-1 text-xl font-semibold text-ink-primary">0</p>
-          <p className="text-[11px] text-ink-muted">{inactiveCount} modules restent inactifs.</p>
+          <p className="mt-1 text-xl font-semibold text-ink-primary">{activeCount}</p>
+          <p className="text-[11px] text-ink-muted">Toutes les pages sont accessibles.</p>
         </div>
         <div className="rounded-xl border border-white/10 bg-black/15 px-4 py-3">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-ink-muted">Pages locales</p>
-          <p className="mt-1 text-xl font-semibold text-ink-primary">{localPageCount}</p>
-          <p className="text-[11px] text-ink-muted">Pages natives réellement accessibles.</p>
+          <p className="text-[10px] font-semibold uppercase tracking-widest text-ink-muted">Données locales</p>
+          <p className="mt-1 text-xl font-semibold text-ink-primary">{localCount}</p>
+          <p className="text-[11px] text-ink-muted">
+            {localPageCount} page{localPageCount > 1 ? 's' : ''} native{localPageCount > 1 ? 's' : ''}.
+          </p>
         </div>
       </div>
 
-      <ServerPendingNotice compact title="Activation et configuration : serveur central requis">
-        L'activation, la portée, les rôles autorisés, les dépendances et l'historique seront décidés et appliqués
-        par le serveur. En attendant, cette page présente les définitions et refuse toute action d'activation.
+      <ServerPendingNotice compact title="Tous les modules sont accessibles">
+        Les modules locaux calculent leurs valeurs avec les jeux, le profil et les réglages de cet appareil.
+        Les modules web affichent un tableau vide, car le serveur central n’est pas connecté. Aucune valeur
+        serveur n’est inventée.
       </ServerPendingNotice>
 
       <section aria-labelledby="module-filtres" className="space-y-3">
@@ -316,7 +314,7 @@ export function ControlCenterModulesPage() {
                           <span className="flex flex-wrap items-center gap-2">
                             <span className="text-sm font-semibold text-ink-primary">{module.name}</span>
                             <span className="font-mono text-[10px] text-ink-muted">{module.id}</span>
-                            <StatusPill tone="neutral">Inactif</StatusPill>
+                            <StatusPill tone="local">Actif</StatusPill>
                           </span>
                           <span className="mt-1 block text-xs leading-relaxed text-ink-secondary">
                             {module.description}
@@ -360,7 +358,7 @@ export function ControlCenterModulesPage() {
                 {selected.name}
               </h3>
             </div>
-            <StatusPill tone="pending">Inactif</StatusPill>
+            <StatusPill tone="local">Actif</StatusPill>
           </div>
           <p className="mt-2 text-xs leading-relaxed text-ink-secondary">{selected.description}</p>
 
@@ -372,9 +370,18 @@ export function ControlCenterModulesPage() {
 
           <dl className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
             <ReadOnlyField
-              label="État d'activation"
-              value="Inactif"
-              hint="Aucune activation locale n'est possible."
+              label="État du module"
+              value="Actif"
+              hint="La page du module est accessible dans le launcher."
+            />
+            <ReadOnlyField
+              label="Source des données"
+              value={selected.availability === 'local' ? 'Locale' : 'Serveur central'}
+              hint={
+                selected.availability === 'local'
+                  ? 'Données réelles de cet appareil.'
+                  : 'Serveur non connecté : les tableaux restent vides.'
+              }
             />
             <ReadOnlyField
               label="Portée prévue"
@@ -460,14 +467,21 @@ export function ControlCenterModulesPage() {
               Actions serveur
             </p>
             <div className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-1">
-              <PendingAction label="Activer le module" />
+              <Link
+                to={`/control-center/modules/${selected.id}`}
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-accent-contrast transition-opacity hover:opacity-90"
+              >
+                Ouvrir la page du module
+                <ArrowUpRight className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+              </Link>
               <PendingAction label="Configurer la portée et les rôles" />
               <PendingAction label="Masquer dans la navigation" />
             </div>
             <div className="mt-3 space-y-2">
               <InfoLine>
-                Enregistrer une définition de module ne charge aucun code. Le serveur vérifiera la permission,
-                la portée, les dépendances et l'état d'activation avant d'exposer la route.
+                Tous les modules sont actifs. Les modules locaux affichent de vraies données de cet appareil.
+                Les modules serveur affichent un tableau vide et la mention « impossible de récupérer » tant
+                que le serveur central n’existe pas.
               </InfoLine>
               <SecurityLine>
                 Aucun ancien contrôle d'accès simulé n'est réutilisé ici. Les actions resteront refusées tant que
@@ -487,8 +501,8 @@ export function ControlCenterModulesPage() {
             <div>
               <h3 className="text-sm font-semibold text-ink-primary">Enregistrer un futur module</h3>
               <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-                Un futur module sera ajouté comme métadonnée inactive : nom, description, portée, permissions et
-                dépendances. Aucun code arbitraire ne sera chargé pour l'activer.
+                Un futur module sera ajouté comme définition sans page : nom, description, portée, permissions
+                et dépendances. Aucun code arbitraire ne sera chargé.
               </p>
             </div>
           </div>

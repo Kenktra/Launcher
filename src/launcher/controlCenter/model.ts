@@ -14,7 +14,7 @@ export type ModuleCategory =
   | 'Système'
   | 'Personnalisation';
 
-export type ModuleAvailability = 'local' | 'reference' | 'planned';
+export type ModuleAvailability = 'local' | 'reference';
 
 export type ModuleScope = 'public' | 'role' | 'user' | 'private';
 
@@ -34,11 +34,12 @@ export interface ControlModuleDefinition {
 }
 
 /**
- * Les modules futurs sont enregistrés inactifs, comme métadonnées.
- * `availability` décrit uniquement ce qui existe déjà localement :
+ * `availability` décrit ce que le module peut réellement faire :
  * - local : une page de ce launcher natif rend déjà un service réel ;
- * - reference : fonctionnalité présente dans l'ancienne plateforme web ;
- * - planned : fonctionnalité jamais livrée, à développer avant activation.
+ * - reference : la page du module existe, mais ses données viennent du serveur.
+ *
+ * Tous les modules sont actifs : chacun ouvre une page. Un module serveur
+ * affiche ses tableaux vides tant que le serveur central n'existe pas.
  */
 export const CONTROL_MODULES: ControlModuleDefinition[] = [
   {
@@ -50,7 +51,7 @@ export const CONTROL_MODULES: ControlModuleDefinition[] = [
     localRoute: '/library',
     availability: 'local',
     scope: 'public',
-    enabled: false,
+    enabled: true,
     permissions: ['library.read'],
     dependencies: [],
     config: { defaultView: 'grid', showInstalledFirst: true },
@@ -64,7 +65,7 @@ export const CONTROL_MODULES: ControlModuleDefinition[] = [
     localRoute: null,
     availability: 'reference',
     scope: 'public',
-    enabled: false,
+    enabled: true,
     permissions: ['catalog.read'],
     dependencies: [],
     config: {},
@@ -72,13 +73,13 @@ export const CONTROL_MODULES: ControlModuleDefinition[] = [
   {
     id: 'statistics',
     name: 'Statistiques',
-    description: 'Temps de jeu, sessions, séries temporelles et répartition par jeu.',
+    description: 'Temps de jeu, dernière activité et répartition par jeu.',
     version: '1.0.0',
     category: 'Progression',
-    localRoute: null,
-    availability: 'reference',
+    localRoute: '/progress',
+    availability: 'local',
     scope: 'user',
-    enabled: false,
+    enabled: true,
     permissions: ['statistics.read'],
     dependencies: [],
     config: {},
@@ -86,13 +87,13 @@ export const CONTROL_MODULES: ControlModuleDefinition[] = [
   {
     id: 'profile',
     name: 'Profil joueur',
-    description: 'Profil public, bio, avatar et préférences visibles.',
+    description: 'Pseudo, nom affiché, rôle et préférences de ce compte local.',
     version: '1.0.0',
     category: 'Progression',
     localRoute: null,
-    availability: 'reference',
+    availability: 'local',
     scope: 'public',
-    enabled: false,
+    enabled: true,
     permissions: ['profile.edit'],
     dependencies: [],
     config: {},
@@ -100,13 +101,13 @@ export const CONTROL_MODULES: ControlModuleDefinition[] = [
   {
     id: 'achievements',
     name: 'Badges et succès',
-    description: 'Succès débloqués, badges et découvertes.',
+    description: 'Succès débloqués à partir des faits enregistrés sur cet appareil.',
     version: '1.0.0',
     category: 'Progression',
-    localRoute: null,
-    availability: 'reference',
+    localRoute: '/progress',
+    availability: 'local',
     scope: 'user',
-    enabled: false,
+    enabled: true,
     permissions: ['achievements.read'],
     dependencies: ['statistics'],
     config: {},
@@ -114,13 +115,13 @@ export const CONTROL_MODULES: ControlModuleDefinition[] = [
   {
     id: 'xp-levels',
     name: 'XP et niveaux',
-    description: 'Progression XP, niveau et titre du joueur.',
+    description: 'Progression XP, niveau et titre du joueur, calculés en local.',
     version: '1.0.0',
     category: 'Progression',
-    localRoute: null,
-    availability: 'planned',
+    localRoute: '/progress',
+    availability: 'local',
     scope: 'user',
-    enabled: false,
+    enabled: true,
     permissions: ['statistics.read'],
     dependencies: ['statistics'],
     config: {},
@@ -134,7 +135,7 @@ export const CONTROL_MODULES: ControlModuleDefinition[] = [
     localRoute: null,
     availability: 'reference',
     scope: 'user',
-    enabled: false,
+    enabled: true,
     permissions: ['friends.read'],
     dependencies: ['profile'],
     config: {},
@@ -146,9 +147,9 @@ export const CONTROL_MODULES: ControlModuleDefinition[] = [
     version: '1.0.0',
     category: 'Social',
     localRoute: null,
-    availability: 'planned',
+    availability: 'reference',
     scope: 'user',
-    enabled: false,
+    enabled: true,
     permissions: ['friends.read'],
     dependencies: ['friends'],
     config: {},
@@ -162,7 +163,7 @@ export const CONTROL_MODULES: ControlModuleDefinition[] = [
     localRoute: null,
     availability: 'reference',
     scope: 'public',
-    enabled: false,
+    enabled: true,
     permissions: ['studios.read'],
     dependencies: [],
     config: {},
@@ -176,7 +177,7 @@ export const CONTROL_MODULES: ControlModuleDefinition[] = [
     localRoute: null,
     availability: 'reference',
     scope: 'role',
-    enabled: false,
+    enabled: true,
     permissions: ['developer.publish'],
     dependencies: ['studios'],
     config: {},
@@ -190,7 +191,7 @@ export const CONTROL_MODULES: ControlModuleDefinition[] = [
     localRoute: null,
     availability: 'reference',
     scope: 'user',
-    enabled: false,
+    enabled: true,
     permissions: ['games.download'],
     dependencies: [],
     config: { maxConcurrent: 3 },
@@ -204,7 +205,7 @@ export const CONTROL_MODULES: ControlModuleDefinition[] = [
     localRoute: null,
     availability: 'reference',
     scope: 'user',
-    enabled: false,
+    enabled: true,
     permissions: ['notifications.read'],
     dependencies: [],
     config: {},
@@ -212,13 +213,13 @@ export const CONTROL_MODULES: ControlModuleDefinition[] = [
   {
     id: 'messaging',
     name: 'Messagerie',
-    description: 'Messagerie privée entre membres. Le module doit être développé et validé avant activation.',
-    version: '0.0.0',
+    description: 'Messagerie privée entre membres. Un autre membre connecté est nécessaire.',
+    version: '1.0.0',
     category: 'Social',
     localRoute: null,
-    availability: 'planned',
+    availability: 'reference',
     scope: 'user',
-    enabled: false,
+    enabled: true,
     permissions: ['messages.read'],
     dependencies: ['profile'],
     config: {},
@@ -226,13 +227,13 @@ export const CONTROL_MODULES: ControlModuleDefinition[] = [
   {
     id: 'collections',
     name: 'Collections',
-    description: 'Collections personnelles de jeux et catégories intelligentes.',
+    description: 'Groupes calculés avec les jeux réellement enregistrés sur cet appareil.',
     version: '1.0.0',
     category: 'Catalogue',
     localRoute: null,
-    availability: 'reference',
+    availability: 'local',
     scope: 'user',
-    enabled: false,
+    enabled: true,
     permissions: ['library.read'],
     dependencies: ['library'],
     config: {},
@@ -246,7 +247,7 @@ export const CONTROL_MODULES: ControlModuleDefinition[] = [
     localRoute: '/library',
     availability: 'local',
     scope: 'user',
-    enabled: false,
+    enabled: true,
     permissions: ['library.read'],
     dependencies: ['library'],
     config: {},
@@ -254,13 +255,13 @@ export const CONTROL_MODULES: ControlModuleDefinition[] = [
   {
     id: 'leaderboard',
     name: 'Classements',
-    description: 'Classement global des joueurs. Le module doit être développé et validé avant activation.',
-    version: '0.0.0',
+    description: 'Classement global des joueurs. Il faut d’autres comptes en ligne pour comparer.',
+    version: '1.0.0',
     category: 'Social',
     localRoute: null,
-    availability: 'planned',
+    availability: 'reference',
     scope: 'public',
-    enabled: false,
+    enabled: true,
     permissions: ['leaderboard.read'],
     dependencies: ['statistics'],
     config: {},
@@ -268,13 +269,13 @@ export const CONTROL_MODULES: ControlModuleDefinition[] = [
   {
     id: 'play-history',
     name: 'Historique de jeu',
-    description: 'Sessions passées, corrections et reprise d’activité.',
+    description: 'Derniers lancements et temps cumulé, enregistrés sur cet appareil.',
     version: '1.0.0',
     category: 'Progression',
-    localRoute: null,
-    availability: 'reference',
+    localRoute: '/progress',
+    availability: 'local',
     scope: 'user',
-    enabled: false,
+    enabled: true,
     permissions: ['statistics.read'],
     dependencies: ['statistics'],
     config: {},
@@ -288,7 +289,7 @@ export const CONTROL_MODULES: ControlModuleDefinition[] = [
     localRoute: null,
     availability: 'reference',
     scope: 'public',
-    enabled: false,
+    enabled: true,
     permissions: ['community.read'],
     dependencies: [],
     config: {},
@@ -302,12 +303,120 @@ export const CONTROL_MODULES: ControlModuleDefinition[] = [
     localRoute: '/settings',
     availability: 'local',
     scope: 'user',
-    enabled: false,
+    enabled: true,
     permissions: ['preferences.edit'],
     dependencies: [],
     config: {},
   },
 ];
+
+export interface ModuleDataPreview {
+  tableTitle: string;
+  description: string;
+  columns: string[];
+}
+
+/**
+ * Forme réelle des tableaux de chaque module web. Les colonnes sont affichées
+ * sans aucune ligne inventée tant que le serveur central n'est pas connecté.
+ */
+export const MODULE_DATA_PREVIEWS: Record<string, ModuleDataPreview> = {
+  library: {
+    tableTitle: 'Jeux de cet appareil',
+    description: 'Données locales réellement enregistrées.',
+    columns: ['Jeu', 'Plateforme', 'Temps de jeu', 'Favori'],
+  },
+  discover: {
+    tableTitle: 'Jeux à découvrir',
+    description: 'Sélection éditoriale du catalogue public.',
+    columns: ['Jeu', 'Studio', 'Genre', 'Date de sortie'],
+  },
+  statistics: {
+    tableTitle: 'Temps de jeu par jeu',
+    description: 'Temps et dernière activité réellement enregistrés sur cet appareil.',
+    columns: ['Jeu', 'Temps de jeu', 'Dernière activité', 'Favori'],
+  },
+  profile: {
+    tableTitle: 'Profil local',
+    description: 'Champs réellement enregistrés sur cet appareil.',
+    columns: ['Champ', 'Valeur', 'Visibilité'],
+  },
+  achievements: {
+    tableTitle: 'Succès locaux',
+    description: 'Succès calculés avec les faits enregistrés sur cet appareil.',
+    columns: ['Succès', 'Condition', 'État', 'Progression'],
+  },
+  'xp-levels': {
+    tableTitle: 'Progression XP',
+    description: 'Niveau, XP et titre calculés avec les données de cet appareil.',
+    columns: ['Niveau', 'XP', 'Titre', 'Progression'],
+  },
+  'friend-activity': {
+    tableTitle: 'Activité des amis',
+    description: 'Flux d’activité sociale reçu du serveur central.',
+    columns: ['Ami', 'Jeu', 'Activité', 'Date'],
+  },
+  messaging: {
+    tableTitle: 'Conversations',
+    description: 'Messages privés reçus du serveur central.',
+    columns: ['Conversation', 'Dernier message', 'Non lus', 'Date'],
+  },
+  leaderboard: {
+    tableTitle: 'Classement global',
+    description: 'Classement calculé par le serveur central.',
+    columns: ['Rang', 'Joueur', 'Niveau', 'XP'],
+  },
+  friends: {
+    tableTitle: 'Liste d’amis',
+    description: 'Comptes amis et état de leur activité.',
+    columns: ['Compte', 'Statut', 'Dernière activité'],
+  },
+  studios: {
+    tableTitle: 'Studios',
+    description: 'Studios enregistrés et état de vérification.',
+    columns: ['Studio', 'Propriétaire', 'Jeux publiés', 'Vérification'],
+  },
+  publishing: {
+    tableTitle: 'Versions en revue',
+    description: 'Builds soumis au workflow de publication.',
+    columns: ['Jeu', 'Version', 'Statut', 'Soumis le'],
+  },
+  downloads: {
+    tableTitle: 'File de téléchargement',
+    description: 'Builds en attente, en cours ou terminés.',
+    columns: ['Build', 'Taille', 'État', 'Date'],
+  },
+  notifications: {
+    tableTitle: 'Notifications',
+    description: 'Messages de plateforme et de publication.',
+    columns: ['Date', 'Type', 'Message', 'Lu'],
+  },
+  collections: {
+    tableTitle: 'Collections',
+    description: 'Collections personnelles et leur visibilité.',
+    columns: ['Collection', 'Jeux', 'Visibilité', 'Modifiée le'],
+  },
+  favorites: {
+    tableTitle: 'Favoris',
+    description: 'Jeux favoris réellement enregistrés sur cet appareil.',
+    columns: ['Jeu', 'Plateforme', 'Temps de jeu', 'Favori'],
+  },
+  'play-history': {
+    tableTitle: 'Historique de jeu',
+    description: 'Derniers lancements et temps cumulé, enregistrés sur cet appareil.',
+    columns: ['Jeu', 'Plateforme', 'Dernier lancement', 'Temps cumulé'],
+  },
+  community: {
+    tableTitle: 'Pages communautaires',
+    description: 'Pages communauté et profils de développeurs.',
+    columns: ['Page', 'Auteur', 'Abonnés', 'Mise à jour'],
+  },
+  customization: {
+    tableTitle: 'Préférences d’affichage',
+    description: 'Réglages et thème réellement appliqués à ce compte.',
+    columns: ['Élément', 'Valeur', 'Compte'],
+  },
+};
 
 export const MODULE_CATEGORIES: ModuleCategory[] = [
   'Catalogue',
@@ -601,7 +710,7 @@ export const SERVER_CAPABILITIES: ServerCapability[] = [
   {
     id: 'ecosystem',
     title: 'Gouvernance & écosystème',
-    description: 'Modules inactifs, clients API, portées et versions du contrat.',
+    description: 'Définitions de modules, clients API, portées et versions du contrat.',
     page: '/control-center/ecosystem',
   },
 ];

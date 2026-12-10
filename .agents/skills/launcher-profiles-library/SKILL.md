@@ -74,7 +74,8 @@ Contrat prévu pour le serveur (non implémenté) :
 - Un ajout ou retrait administratif est visible par le joueur et produit une entrée d'audit.
 - Le retrait d'un titre préserve ses statistiques et ses données de jeu.
 - Un build **téléchargé** n'est pas une **installation sur l'appareil**. Ne jamais afficher « installé » sans inventaire local fiable.
-- Les modules futurs restent des métadonnées inactives ; leur enregistrement ne charge ni n'exécute de code.
+- Les modules futurs restent des définitions sans page ; leur enregistrement ne charge ni n'exécute de code.
+- Les modules livrés (page locale ou aperçu serveur) ont une page accessible. Les tableaux des modules serveur restent vides et affichent « impossible de récupérer » tant que le serveur n'existe pas.
 
 ## 4. Arguments de lancement
 
@@ -96,6 +97,6 @@ Contrat prévu pour le serveur (non implémenté) :
 ## 6. Vérification
 
 - `bun run lint`, `bun run build`, `bun run test:ui`, `bun run version:check`.
-- Tests ciblés : `src/__tests__/controlCenter.test.tsx` (préférences par compte, pages, modules inactifs, métriques serveur indisponibles, routes, bibliothèque locale).
+- Tests ciblés : `src/__tests__/controlCenter.test.tsx` (préférences par compte, pages, modules actifs et non livrés, métriques serveur indisponibles, routes, bibliothèque locale).
 - Vérifier manuellement qu'un second compte n'hérite pas des préférences du premier.
 - Vérifier qu'aucune page n'affiche un nombre serveur inventé et qu'aucun bouton d'administration ne prétend agir sans serveur.

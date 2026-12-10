@@ -15,6 +15,10 @@ export interface AccountPreferences {
   notifications: {
     inApp: boolean;
   };
+  guide: {
+    enabled: boolean;
+    introSeen: boolean;
+  };
   updatedAt: string;
 }
 
@@ -22,13 +26,15 @@ export const DEFAULT_ACCOUNT_PREFERENCES: AccountPreferences = Object.freeze({
   compactNavigation: false,
   reducedMotion: false,
   notifications: Object.freeze({ inApp: true }),
+  guide: Object.freeze({ enabled: true, introSeen: false }),
   updatedAt: '',
 });
 
 export type AccountPreferencesPatch = Partial<
-  Omit<AccountPreferences, 'notifications' | 'updatedAt'>
+  Omit<AccountPreferences, 'notifications' | 'guide' | 'updatedAt'>
 > & {
   notifications?: Partial<AccountPreferences['notifications']>;
+  guide?: Partial<AccountPreferences['guide']>;
 };
 
 interface AccountPreferencesState {
@@ -55,6 +61,10 @@ export function resolveAccountPreferences(
     notifications: {
       inApp: value?.notifications?.inApp !== false,
     },
+    guide: {
+      enabled: value?.guide?.enabled !== false,
+      introSeen: value?.guide?.introSeen === true,
+    },
     updatedAt: typeof value?.updatedAt === 'string' ? value.updatedAt : '',
   };
 }
@@ -80,6 +90,16 @@ export const useAccountPreferencesStore = create<AccountPreferencesState>()(
                 patch.notifications?.inApp === undefined
                   ? current.notifications.inApp
                   : patch.notifications.inApp,
+            },
+            guide: {
+              enabled:
+                patch.guide?.enabled === undefined
+                  ? current.guide.enabled
+                  : patch.guide.enabled,
+              introSeen:
+                patch.guide?.introSeen === undefined
+                  ? current.guide.introSeen
+                  : patch.guide.introSeen,
             },
             updatedAt: new Date().toISOString(),
           };

@@ -60,6 +60,8 @@ export interface AppSettings {
   hoverDuration: number;
   hoverEdge: HoverEdge;
   hoverExit: HoverExit;
+  hoverFluidity: number;
+  hoverIrregularity: number;
 }
 
 export interface Bootstrap {

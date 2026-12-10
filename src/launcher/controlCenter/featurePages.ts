@@ -371,7 +371,7 @@ export const SERVER_FEATURE_PAGES: ServerFeatureDefinition[] = [
     label: 'Écosystème',
     title: 'Gouvernance & écosystème',
     description:
-      'Modules enregistrés, clients API et versions du contrat. Les modules restent des métadonnées inactives tant que le serveur ne les valide pas.',
+      'Modules enregistrés, clients API et versions du contrat. Les modules restent des définitions sans exécution tant que le serveur ne les valide pas.',
     permission: 'modules.manage',
     permissionLabel: 'Gérer les modules',
     summary:
@@ -383,7 +383,7 @@ export const SERVER_FEATURE_PAGES: ServerFeatureDefinition[] = [
       { label: 'Dernière revue', detail: 'Date de la dernière revue de compatibilité.' },
     ],
     actions: [
-      { label: 'Enregistrer un module', detail: 'Ajoute un module inactif après validation de son manifeste.' },
+      { label: 'Enregistrer un module', detail: 'Ajoute une définition de module après validation de son manifeste.' },
       { label: 'Révoquer un client', detail: 'Invalide immédiatement les jetons d’une application.' },
       { label: 'Publier un contrat', detail: 'Diffuse une version compatible du contrat partagé.' },
     ],

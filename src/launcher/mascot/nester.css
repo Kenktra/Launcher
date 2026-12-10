@@ -1,0 +1,402 @@
+/* Nester : dessin au trait, aplats travaillés et animation 2D. */
+
+.nstr-flip {
+  display: block;
+  transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  width: 120px;
+  height: 168px;
+  transform-origin: 50% 86%;
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nstr-character {
+  display: block;
+  width: 120px;
+  height: 168px;
+  overflow: visible;
+}
+
+.nstr-art {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: nstr-idle 5.4s ease-in-out infinite;
+}
+
+.nstr-part--torso {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: nstr-breath 3.9s ease-in-out infinite;
+}
+
+.nstr-part--head {
+  transform-box: fill-box;
+  transform-origin: 50% 92%;
+  animation: nstr-head 6.1s ease-in-out infinite;
+}
+
+.nstr-part--hat {
+  transform-box: fill-box;
+  transform-origin: 50% 92%;
+  animation: nstr-hat 4.7s ease-in-out infinite;
+}
+
+.nstr-part--tie {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: nstr-tie 3.5s ease-in-out infinite;
+}
+
+.nstr-part--tail2 {
+  animation-delay: -1.2s;
+}
+
+.nstr-part--chain {
+  transform-box: fill-box;
+  transform-origin: 30% 0%;
+  animation: nstr-chain 4.3s ease-in-out infinite;
+}
+
+.nstr-part--racket {
+  transform-box: fill-box;
+  transform-origin: 92% 94%;
+  animation: nstr-racket 4.8s ease-in-out infinite;
+}
+
+.nstr-eye {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: nstr-blink 6.2s ease-in-out infinite;
+}
+
+.nstr-pupil {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nstr-character.is-pointing .nstr-pupil {
+  transform: translateX(2px);
+}
+
+.nstr-glint {
+  opacity: 0;
+  animation: nstr-glint 5.3s ease-in-out infinite;
+}
+
+.nstr-arm {
+  transition:
+    opacity 140ms ease,
+    transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nstr-arm--rest {
+  transform-box: fill-box;
+  transform-origin: 8% 8%;
+}
+
+.nstr-arm--wave {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: 10% 90%;
+}
+
+.nstr-arm--point {
+  opacity: 0;
+  transform-box: view-box;
+  transform-origin: 97px 101px;
+}
+
+.nstr-character.is-waving .nstr-arm--rest,
+.nstr-character.is-pointing .nstr-arm--rest {
+  opacity: 0;
+}
+
+.nstr-character.is-waving .nstr-arm--wave {
+  opacity: 1;
+  animation: nstr-wave 1.15s ease-in-out infinite;
+}
+
+.nstr-character.is-pointing .nstr-arm--point {
+  opacity: 1;
+}
+
+.nstr-mouth--open {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.nstr-character.is-talking .nstr-mouth--closed {
+  opacity: 0;
+}
+
+.nstr-character.is-talking .nstr-mouth--open {
+  opacity: 1;
+  animation: nstr-talk 0.32s ease-in-out infinite alternate;
+}
+
+.nstr-character.is-walking .nstr-art {
+  animation: nstr-walk-bob 0.46s ease-in-out infinite;
+}
+
+.nstr-character.is-walking .nstr-part--head {
+  animation: nstr-walk-head 0.46s ease-in-out infinite;
+}
+
+.nstr-character.is-walking .nstr-part--hat {
+  animation: nstr-walk-hat 0.46s ease-in-out infinite;
+}
+
+.nstr-character.is-walking .nstr-part--tie {
+  animation: nstr-walk-tie 0.46s ease-in-out infinite;
+}
+
+.nstr-character.is-walking .nstr-part--racket {
+  animation: nstr-walk-racket 0.46s ease-in-out infinite;
+}
+
+.nstr-character.is-walking .nstr-leg--back {
+  animation: nstr-step 0.46s ease-in-out infinite;
+}
+
+.nstr-character.is-walking .nstr-leg--front {
+  animation: nstr-step 0.46s ease-in-out infinite;
+  animation-delay: -0.23s;
+}
+
+.nstr-character.is-walking .nstr-arm--rest {
+  animation: nstr-arm-swing 0.46s ease-in-out infinite;
+}
+
+.nstr-leg {
+  transform-box: fill-box;
+  transform-origin: 50% 5%;
+}
+
+.nstr-character.is-leaving {
+  animation: nstr-leave 0.86s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.nstr-character.is-leaving .nstr-part--hat {
+  animation: nstr-tip 0.6s ease-in-out;
+}
+
+.nstr-character.is-leaving .nstr-part--torso {
+  animation: nstr-bow 0.84s ease-in-out;
+}
+
+@keyframes nstr-idle {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-0.3deg);
+  }
+  50% {
+    transform: translateY(-1.5px) rotate(0.4deg);
+  }
+}
+
+@keyframes nstr-head {
+  0%,
+  100% {
+    transform: rotate(-0.8deg) translateY(0);
+  }
+  50% {
+    transform: rotate(1.1deg) translateY(0.4px);
+  }
+}
+
+@keyframes nstr-hat {
+  0%,
+  100% {
+    transform: rotate(-0.8deg);
+  }
+  50% {
+    transform: rotate(1.2deg);
+  }
+}
+
+@keyframes nstr-breath {
+  0%,
+  100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(1.012);
+  }
+}
+
+@keyframes nstr-blink {
+  0%,
+  91%,
+  97%,
+  100% {
+    transform: scaleY(1);
+  }
+  93%,
+  95% {
+    transform: scaleY(0.08);
+  }
+}
+
+@keyframes nstr-glint {
+  0%,
+  76%,
+  92%,
+  100% {
+    opacity: 0;
+  }
+  80%,
+  87% {
+    opacity: 0.95;
+  }
+}
+
+@keyframes nstr-tie {
+  0%,
+  100% {
+    transform: rotate(-1.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+
+@keyframes nstr-chain {
+  0%,
+  100% {
+    transform: rotate(-1deg);
+  }
+  50% {
+    transform: rotate(1.2deg);
+  }
+}
+
+@keyframes nstr-racket {
+  0%,
+  100% {
+    transform: rotate(-0.8deg);
+  }
+  50% {
+    transform: rotate(1deg);
+  }
+}
+
+@keyframes nstr-talk {
+  0% {
+    transform: scaleY(0.35);
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes nstr-wave {
+  0%,
+  100% {
+    transform: rotate(-5deg);
+  }
+  50% {
+    transform: rotate(9deg);
+  }
+}
+
+@keyframes nstr-step {
+  0%,
+  100% {
+    transform: rotate(10deg);
+  }
+  50% {
+    transform: rotate(-12deg);
+  }
+}
+
+@keyframes nstr-arm-swing {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes nstr-walk-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.2deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(0.8deg);
+  }
+}
+
+@keyframes nstr-walk-head {
+  0%,
+  100% {
+    transform: rotate(1.2deg);
+  }
+  50% {
+    transform: rotate(-1.4deg);
+  }
+}
+
+@keyframes nstr-walk-hat {
+  0%,
+  100% {
+    transform: rotate(2deg);
+  }
+  50% {
+    transform: rotate(-2.5deg);
+  }
+}
+
+@keyframes nstr-walk-tie {
+  0%,
+  100% {
+    transform: rotate(4deg);
+  }
+  50% {
+    transform: rotate(-5deg);
+  }
+}
+
+@keyframes nstr-walk-racket {
+  0%,
+  100% {
+    transform: rotate(2deg);
+  }
+  50% {
+    transform: rotate(-2.5deg);
+  }
+}
+
+@keyframes nstr-leave {
+  0% {
+    transform: translateY(0) scale(1) rotate(0);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(16px) scale(0.9) rotate(3deg);
+    opacity: 0;
+  }
+}
+
+@keyframes nstr-tip {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  40% {
+    transform: rotate(-14deg) translateY(-3px);
+  }
+}
+
+@keyframes nstr-bow {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  45% {
+    transform: rotate(5deg);
+  }
+}

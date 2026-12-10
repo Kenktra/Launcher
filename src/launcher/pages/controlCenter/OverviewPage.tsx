@@ -75,6 +75,7 @@ export function ControlCenterOverviewPage() {
     0,
   );
   const localModules = CONTROL_MODULES.filter((module) => module.localRoute !== null).length;
+  const activeModules = CONTROL_MODULES.filter((module) => module.enabled).length;
 
   return (
     <div className="space-y-5">
@@ -185,7 +186,9 @@ export function ControlCenterOverviewPage() {
             <div className="mt-3 grid grid-cols-2 gap-2">
               <div className="rounded-lg border border-white/10 bg-black/15 px-3 py-2">
                 <p className="text-[10px] uppercase tracking-widest text-ink-muted">Modules actifs</p>
-                <p className="mt-1 text-sm font-semibold text-ink-muted">0 / {CONTROL_MODULES.length}</p>
+                <p className="mt-1 text-sm font-semibold text-ink-primary">
+                  {activeModules} / {CONTROL_MODULES.length}
+                </p>
               </div>
               <div className="rounded-lg border border-white/10 bg-black/15 px-3 py-2">
                 <p className="text-[10px] uppercase tracking-widest text-ink-muted">Pages locales</p>
