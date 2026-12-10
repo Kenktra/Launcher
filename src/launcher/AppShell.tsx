@@ -11,6 +11,7 @@ import {
   PlusCircle,
   Server,
   Settings,
+  Sparkles,
   TrendingUp,
   Users,
   X,
@@ -26,6 +27,8 @@ import { useAccountPreferences } from './accountPreferences';
 import { useEffectiveReducedMotion } from './useEffectiveReducedMotion';
 import { GuideMascot } from './mascot/GuideMascot';
 import { APP_DISPLAY_VERSION, HOST_TEST_BUILD } from '@/config/env';
+import { STUDIO_APPS, useStudioStore } from '@/studio/store';
+import { STUDIO_ICONS } from '@/studio/icons';
 
 const NAV_SECTIONS = [
   {
@@ -62,6 +65,17 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const profile = useLauncherStore((state) => state.profile);
   const lock = useLauncherStore((state) => state.lock);
   const switchAccount = useLauncherStore((state) => state.switchAccount);
+  const installedStudio = useStudioStore((state) => state.installed);
+  const studioItems = [
+    { to: '/studio', label: 'Studio', icon: Sparkles, end: false },
+    ...STUDIO_APPS.filter((app) => installedStudio[app.id]).map((app) => ({
+      to: app.route,
+      label: app.shortName,
+      icon: STUDIO_ICONS[app.id],
+      end: false,
+    })),
+  ];
+  const sections = [NAV_SECTIONS[0], { label: 'Studio', items: studioItems }, ...NAV_SECTIONS.slice(1)];
 
   return (
     <div data-screen="chrome" className="flex h-full flex-col">
@@ -85,7 +99,7 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       </div>
 
       <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
-        {NAV_SECTIONS.map((section) => (
+        {sections.map((section) => (
           <div key={section.label}>
             <p className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-ink-muted">
               {section.label}

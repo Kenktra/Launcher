@@ -1,6 +1,11 @@
+import { lazy, Suspense, type ReactNode } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { HOST_TEST_BUILD } from './config/env';
 import { LauncherShell } from './launcher/AppShell';
+import { LoadingScreen } from './launcher/components';
+import { StudioGuard } from './studio/StudioShell';
+import { StudioPage } from './studio/StudioPage';
+import type { StudioAppId } from './studio/store';
 import { VisualEditor } from './launcher/customizer/VisualEditor';
 import { HostTestPage } from './launcher/pages/host';
 import { ProgressPage } from './launcher/pages/progress';
@@ -25,6 +30,27 @@ import { ControlCenterServerFeaturePage } from './launcher/pages/controlCenter/S
 import { SERVER_FEATURE_PAGES } from './launcher/controlCenter/featurePages';
 import './launcher/launcher.css';
 
+const ModelStudioPage = lazy(() =>
+  import('./studio/model/ModelStudioPage').then((module) => ({ default: module.ModelStudioPage })),
+);
+const PhotoStudioPage = lazy(() =>
+  import('./studio/photo/PhotoStudioPage').then((module) => ({ default: module.PhotoStudioPage })),
+);
+const VideoStudioPage = lazy(() =>
+  import('./studio/video/VideoStudioPage').then((module) => ({ default: module.VideoStudioPage })),
+);
+const CodeStudioPage = lazy(() =>
+  import('./studio/code/CodeStudioPage').then((module) => ({ default: module.CodeStudioPage })),
+);
+
+function StudioToolRoute({ appId, children }: { appId: StudioAppId; children: ReactNode }) {
+  return (
+    <StudioGuard appId={appId}>
+      <Suspense fallback={<LoadingScreen label="Ouverture de l’outil…" />}>{children}</Suspense>
+    </StudioGuard>
+  );
+}
+
 export default function App() {
   return (
     <HashRouter>
@@ -37,6 +63,39 @@ export default function App() {
           <Route path="add" element={<AddGamePage />} />
           <Route path="progress" element={<ProgressPage />} />
           <Route path="known" element={<KnownPage />} />
+          <Route path="studio" element={<StudioPage />} />
+          <Route
+            path="studio/model"
+            element={
+              <StudioToolRoute appId="model">
+                <ModelStudioPage />
+              </StudioToolRoute>
+            }
+          />
+          <Route
+            path="studio/photo"
+            element={
+              <StudioToolRoute appId="photo">
+                <PhotoStudioPage />
+              </StudioToolRoute>
+            }
+          />
+          <Route
+            path="studio/video"
+            element={
+              <StudioToolRoute appId="video">
+                <VideoStudioPage />
+              </StudioToolRoute>
+            }
+          />
+          <Route
+            path="studio/code"
+            element={
+              <StudioToolRoute appId="code">
+                <CodeStudioPage />
+              </StudioToolRoute>
+            }
+          />
           {HOST_TEST_BUILD ? <Route path="host-test" element={<HostTestPage />} /> : null}
           <Route path="settings" element={<SettingsPage />} />
           <Route path="control-center" element={<ControlCenterLayout />}>
