@@ -12,6 +12,15 @@ import {
   SettingsPage,
   WelcomePage,
 } from './launcher/pages/local';
+import { ControlCenterLayout } from './launcher/pages/controlCenter/ControlCenterLayout';
+import { ControlCenterOverviewPage } from './launcher/pages/controlCenter/OverviewPage';
+import { ControlCenterModulesPage } from './launcher/pages/controlCenter/ModulesPage';
+import { ControlCenterThemesPage } from './launcher/pages/controlCenter/ThemesPage';
+import { ControlCenterAccountsPage } from './launcher/pages/controlCenter/AccountsPage';
+import { ControlCenterPreferencesPage } from './launcher/pages/controlCenter/PreferencesPage';
+import { ControlCenterSystemPage } from './launcher/pages/controlCenter/SystemPage';
+import { ControlCenterServerFeaturePage } from './launcher/pages/controlCenter/ServerFeaturePage';
+import { SERVER_FEATURE_PAGES } from './launcher/controlCenter/featurePages';
 import './launcher/launcher.css';
 
 export default function App() {
@@ -27,6 +36,21 @@ export default function App() {
           <Route path="known" element={<KnownPage />} />
           {HOST_TEST_BUILD ? <Route path="host-test" element={<HostTestPage />} /> : null}
           <Route path="settings" element={<SettingsPage />} />
+          <Route path="control-center" element={<ControlCenterLayout />}>
+            <Route index element={<ControlCenterOverviewPage />} />
+            <Route path="modules" element={<ControlCenterModulesPage />} />
+            <Route path="themes" element={<ControlCenterThemesPage />} />
+            <Route path="accounts" element={<ControlCenterAccountsPage />} />
+            <Route path="preferences" element={<ControlCenterPreferencesPage />} />
+            <Route path="system" element={<ControlCenterSystemPage />} />
+            {SERVER_FEATURE_PAGES.map((feature) => (
+              <Route
+                key={feature.id}
+                path={feature.id}
+                element={<ControlCenterServerFeaturePage featureId={feature.id} />}
+              />
+            ))}
+          </Route>
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

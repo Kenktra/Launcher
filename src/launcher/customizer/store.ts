@@ -71,6 +71,7 @@ interface CustomizerState {
   undo: () => void;
   redo: () => void;
   selectTheme: (themeId: string) => void;
+  duplicateTheme: (themeId: string, name?: string) => string | null;
   resetTheme: (themeId: string) => void;
   hasThemeOverrides: (themeId: string) => boolean;
   isThemeModified: (themeId: string) => boolean;
@@ -341,6 +342,68 @@ export const useCustomizerStore = create<CustomizerState>()(
         useThemeStore
           .getState()
           .applyThemeSelection(custom ? custom.baseThemeId : themeId, ui);
+      },
+
+      duplicateTheme: (themeId, name) => {
+        const state = get();
+        const account = state.accounts[state.activeAccount];
+        if (!account) return null;
+
+        const sourceCustom = account.customThemes.find((theme) => theme.id === themeId);
+        const sourceTheme = useThemeStore
+          .getState()
+          .availableThemes.find((theme) => theme.id === themeId);
+        const baseThemeId = sourceCustom?.baseThemeId ?? (sourceTheme ? themeId : account.selectedThemeId);
+        const baseUi =
+          sourceCustom?.ui ??
+          account.baseUi?.[themeId] ??
+          (account.selectedThemeId === themeId ? account.ui : DEFAULT_UI_CUSTOMIZATION) ??
+          DEFAULT_UI_CUSTOMIZATION;
+        const sourceName = sourceCustom?.name ?? sourceTheme?.name ?? 'Thème';
+        const requested = (name ?? `${sourceName} (copie)`).trim() || `${sourceName} (copie)`;
+        let uniqueName = requested;
+        let suffix = 2;
+        while (
+          account.customThemes.some(
+            (theme) => theme.name.toLowerCase() === uniqueName.toLowerCase(),
+          )
+        ) {
+          uniqueName = `${requested} ${suffix}`;
+          suffix += 1;
+        }
+
+        const id = `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+        const duplicate: CustomTheme = {
+          id,
+          name: uniqueName,
+          baseThemeId,
+          createdAt: new Date().toISOString(),
+          ui: baseUi,
+          overrides: cloneOverrides(
+            sourceCustom?.overrides ?? account.baseOverrides[themeId] ?? {},
+          ),
+        };
+        const nextAccount: AccountThemeState = {
+          ...account,
+          selectedThemeId: id,
+          ui: baseUi,
+          customThemes: [...account.customThemes, duplicate],
+        };
+        set({
+          accounts: { ...state.accounts, [state.activeAccount]: nextAccount },
+          editing: false,
+          draft: null,
+          undoStack: [],
+          redoStack: [],
+          selectedKey: null,
+        });
+        useThemeStore.getState().applyThemeSelection(baseThemeId, baseUi);
+        useToastStore.getState().pushToast({
+          tone: 'success',
+          title: 'Thème dupliqué',
+          description: `${uniqueName} est maintenant sélectionné pour ce compte local.`,
+        });
+        return id;
       },
 
       resetTheme: (themeId) => {

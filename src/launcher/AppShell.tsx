@@ -3,6 +3,7 @@ import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import {
   Compass,
   Gamepad2,
+  Gauge,
   Home,
   Library,
   Lock,
@@ -19,6 +20,8 @@ import { useThemeStore } from '@/stores/themeStore';
 import { useLauncherStore } from './store';
 import { LoadingScreen, ThemeSwitcher } from './components';
 import { HoverRippleProvider } from './hoverRipple';
+import { useAccountPreferences } from './accountPreferences';
+import { useEffectiveReducedMotion } from './useEffectiveReducedMotion';
 import { APP_DISPLAY_VERSION, HOST_TEST_BUILD } from '@/config/env';
 
 const NAV_SECTIONS = [
@@ -30,6 +33,10 @@ const NAV_SECTIONS = [
       { to: '/add', label: 'Ajouter un jeu', icon: PlusCircle },
       { to: '/known', label: 'Connus', icon: Compass },
     ],
+  },
+  {
+    label: 'Plateforme',
+    items: [{ to: '/control-center', label: 'Centre de contrôle', icon: Gauge }],
   },
   {
     label: 'Système',
@@ -152,6 +159,10 @@ export function LauncherShell() {
   const settings = useLauncherStore((state) => state.settings);
   const bootstrap = useLauncherStore((state) => state.bootstrap);
   const syncCssVariables = useThemeStore((state) => state.syncCssVariables);
+  const accountPreferences = useAccountPreferences(profile?.pseudo);
+  const compactNavigation = accountPreferences.compactNavigation;
+  const reducedMotion = useEffectiveReducedMotion();
+  const inAppNotifications = accountPreferences.notifications.inApp;
   const [drawerOpen, setDrawerOpen] = useState(false);
   const location = useLocation();
   const screenKey =
@@ -168,12 +179,12 @@ export function LauncherShell() {
   }, [syncCssVariables]);
 
   useEffect(() => {
-    document.documentElement.classList.toggle('reduce-motion', Boolean(settings.reducedMotion));
+    document.documentElement.classList.toggle('reduce-motion', Boolean(reducedMotion));
     document.documentElement.classList.toggle('performance-mode', Boolean(settings.performanceMode));
     return () => {
       document.documentElement.classList.remove('reduce-motion', 'performance-mode');
     };
-  }, [settings.reducedMotion, settings.performanceMode]);
+  }, [reducedMotion, settings.performanceMode]);
 
   useEffect(() => {
     setDrawerOpen(false);
@@ -201,7 +212,11 @@ export function LauncherShell() {
       <LiquidGlassBackground />
       <HoverRippleProvider>
 
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-white/10 bg-base/70 backdrop-blur-2xl lg:block">
+      <aside
+        className={`fixed inset-y-0 left-0 z-30 hidden border-r border-white/10 bg-base/70 backdrop-blur-2xl lg:block ${
+          compactNavigation ? 'lg:w-56' : 'lg:w-64'
+        }`}
+      >
         <SidebarContent />
       </aside>
 
@@ -251,7 +266,7 @@ export function LauncherShell() {
         </div>
       ) : null}
 
-      <main className="relative z-10 min-h-dvh lg:pl-64">
+      <main className={`relative z-10 min-h-dvh ${compactNavigation ? 'lg:pl-56' : 'lg:pl-64'}`}>
         <div
           data-screen={screenKey}
           className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
@@ -260,7 +275,7 @@ export function LauncherShell() {
         </div>
       </main>
 
-      <ToastViewport />
+      {inAppNotifications ? <ToastViewport /> : null}
       </HoverRippleProvider>
     </div>
   );

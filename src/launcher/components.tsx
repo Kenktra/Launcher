@@ -15,6 +15,7 @@ import { ConfirmDialog } from '@/components/ui/ModalDialog';
 import { isTauriRuntime } from '@/config/env';
 import { useLauncherStore } from './store';
 import { useGameHoverRipple } from './hoverRipple';
+import { useEffectiveReducedMotion } from './useEffectiveReducedMotion';
 import { bridge } from './bridge';
 import { fallbackPalette } from './palette';
 import { useThemeStore, LIQUID_GLASS_THEMES, LIQUID_GLASS_THEME_LIST } from '@/stores/themeStore';
@@ -77,7 +78,7 @@ export function GameCard({
   const tokenRef = useRef(0);
   const ripple = useGameHoverRipple();
   const rippleRef = useRef(ripple);
-  const reducedMotion = useLauncherStore((state) => state.settings.reducedMotion);
+  const reducedMotion = useEffectiveReducedMotion();
   const [palette, setPalette] = useState<Palette | null>(null);
 
   useEffect(() => {

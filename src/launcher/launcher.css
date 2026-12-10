@@ -30,6 +30,25 @@
   transform: none;
 }
 
+/* La préférence par compte applique la même règle que prefers-reduced-motion. */
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+.reduce-motion .liquid-wave-layer-1,
+.reduce-motion .liquid-wave-layer-2,
+.reduce-motion .liquid-wave-layer-3,
+.reduce-motion .liquid-wave-layer-4,
+.reduce-motion .liquid-wave-orb-slow,
+.reduce-motion .liquid-wave-orb-reverse {
+  animation: none !important;
+}
+
 .performance-mode .liquid-wave-orb-slow,
 .performance-mode .liquid-wave-orb-reverse,
 .performance-mode .liquid-wave-layer-1,

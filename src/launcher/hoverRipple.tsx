@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useLauncherStore } from './store';
+import { useEffectiveReducedMotion } from './useEffectiveReducedMotion';
 import { paletteColors, paletteToRgb, tintColor } from './palette';
 import type { HoverEdge, HoverExit, Palette } from './types';
 
@@ -86,7 +87,7 @@ function colorOf(color: number[] | undefined, fallback: number[]): string {
 }
 
 export function HoverRippleProvider({ children }: { children: ReactNode }) {
-  const reducedMotion = useLauncherStore((state) => state.settings.reducedMotion);
+  const reducedMotion = useEffectiveReducedMotion();
   const duration = useLauncherStore((state) => state.settings.hoverDuration) ?? 700;
   const edge = (useLauncherStore((state) => state.settings.hoverEdge) ?? 'fade') as HoverEdge;
   const exit = (useLauncherStore((state) => state.settings.hoverExit) ?? 'shrink') as HoverExit;

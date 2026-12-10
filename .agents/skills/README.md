@@ -24,6 +24,15 @@ Chaque Skill a été lu avant installation. Aucun script, binaire, `evals/` ou
 | `javascript-testing-patterns` | Tests | Tests unitaires/intégration Vitest, AAA, cas d'erreur |
 | `e2e-testing-patterns` | Tests | Parcours Playwright, sélecteurs stables, indépendance des tests |
 
+## Skills internes du launcher
+
+Ces documents décrivent l'état réel du launcher natif, pas une fonctionnalité visible.
+
+| Skill | Domaine | À charger quand… |
+|---|---|---|
+| `launcher-system-architecture` | Architecture launcher | Concevoir le plan de contrôle et les manifestes |
+| `launcher-profiles-library` | Profils, bibliothèque, migrations, arguments | Modifier les comptes, les préférences, la bibliothèque ou le centre de contrôle |
+
 ## Règles transverses retenues
 
 1. **Valider à la frontière, faire confiance à l'intérieur** : toute route API

@@ -635,6 +635,14 @@ export function LibraryPage() {
         }
       />
 
+      <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-amber-300/15 bg-amber-300/[0.05] px-3.5 py-3">
+        <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-200/80" strokeWidth={1.8} aria-hidden="true" />
+        <p className="text-[11px] leading-relaxed text-ink-secondary">
+          Les jeux issus des collections, des ajouts administratifs et des builds téléchargés apparaîtront avec le
+          serveur central. Un téléchargement ne sera jamais présenté comme une installation sur cet appareil.
+        </p>
+      </div>
+
       <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center">
         <input
           value={query}
