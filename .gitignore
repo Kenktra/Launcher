@@ -22,3 +22,4 @@ apps/desktop/src-tauri/gen/
 # Installateurs et captures de vérification locales
 public/releases/
 artifacts/
+/*.png
