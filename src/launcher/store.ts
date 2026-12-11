@@ -13,6 +13,7 @@ import type {
   ScanSummary,
 } from './types';
 import { useToastStore } from '@/stores/toastStore';
+import { usePreferencesStore } from './preferences';
 
 const DEFAULT_SETTINGS: AppSettings = {
   themeId: 'neutral-gray',
@@ -244,9 +245,35 @@ export const useLauncherStore = create<LauncherState>((set, get) => ({
 
   startScan: async () => {
     if (get().scanning) return;
+    const preferences = usePreferencesStore.getState().preferences;
+    const lastScan = preferences.data.scanLog[0];
+    const cacheFresh =
+      preferences.scan.useCache &&
+      lastScan &&
+      Date.now() - new Date(lastScan.at).getTime() < 5 * 60 * 1000;
     set({ scanning: true, scanSummary: null, scanProgress: null, scanFilter: 'all' });
+    if (cacheFresh) {
+      await get().refreshScan('all');
+      set({ scanning: false });
+      useToastStore.getState().pushToast({
+        tone: 'info',
+        title: 'Scan récent réutilisé',
+        description: 'Le dernier scan a moins de 5 minutes. Tu peux relancer un scan complet quand tu veux.',
+      });
+      return;
+    }
     try {
-      const summary = await bridge.startScan({ includeHome: false, timeoutSec: 120 });
+      const summary = await bridge.startScan({
+        includeHome: preferences.scan.includeHome,
+        timeoutSec: Math.min(600, Math.max(30, preferences.scan.timeoutSec)),
+        roots: preferences.scan.extraFolders.length > 0 ? preferences.scan.extraFolders : undefined,
+      });
+      usePreferencesStore.getState().addScanLog({
+        scanned: summary.scanned,
+        candidates: summary.candidates,
+        errors: summary.errors,
+        durationMs: summary.durationMs,
+      });
       set({ scanning: false, scanSummary: summary });
       await get().refreshScan('all');
       useToastStore.getState().pushToast({

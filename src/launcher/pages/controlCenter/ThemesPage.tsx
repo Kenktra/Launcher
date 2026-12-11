@@ -6,6 +6,7 @@ import {
   Globe,
   Lock,
   Palette,
+  Plus,
   Search,
   Shield,
   Users,
@@ -20,6 +21,7 @@ import {
   useThemeStore,
   type LiquidGlassThemeDefinition,
 } from '@/stores/themeStore';
+import { ThemePromptDialog } from '@/launcher/customizer/ThemePromptDialog';
 import { THEME_PRIORITY, THEME_SCOPES } from '@/launcher/controlCenter/model';
 import { resolveEffectiveTheme } from '@/launcher/controlCenter/effectiveTheme';
 import {
@@ -94,11 +96,24 @@ export function ControlCenterThemesPage() {
   const account = accounts[activeAccount];
   const selectAccountTheme = useCustomizerStore((state) => state.selectTheme);
   const duplicateTheme = useCustomizerStore((state) => state.duplicateTheme);
+  const dedsecUnlocked = useCustomizerStore((state) => state.dedsecUnlocked);
 
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<ThemeFilter>('all');
+  const [creatorOpen, setCreatorOpen] = useState(false);
 
   const selectedThemeId = account?.selectedThemeId ?? currentThemeId;
+  const visibleThemes = useMemo(
+    () =>
+      availableThemes.filter(
+        (theme) =>
+          theme.id !== 'dedsec' ||
+          dedsecUnlocked ||
+          currentThemeId === 'dedsec' ||
+          selectedThemeId === 'dedsec',
+      ),
+    [availableThemes, dedsecUnlocked, currentThemeId, selectedThemeId],
+  );
   const effectiveTheme = resolveEffectiveTheme(account, activeTheme);
   const selectedCustom = effectiveTheme.customTheme;
   const effectiveDefinition = effectiveTheme.baseTheme;
@@ -108,7 +123,7 @@ export function ControlCenterThemesPage() {
 
   const builtinCards = useMemo<ThemeCardModel[]>(
     () =>
-      availableThemes.map((theme) => ({
+      visibleThemes.map((theme) => ({
         key: `builtin:${theme.id}`,
         id: theme.id,
         kind: 'builtin',
@@ -121,7 +136,7 @@ export function ControlCenterThemesPage() {
         baseThemeId: theme.id,
         baseName: theme.name,
       })),
-    [availableThemes],
+    [visibleThemes],
   );
 
   const customCards = useMemo<ThemeCardModel[]>(() => {
@@ -212,7 +227,7 @@ export function ControlCenterThemesPage() {
         description="Neutral Gray est le thème par défaut. Les thèmes Liquid Glass sont conservés avec leurs réglages de verre et de reflets. La sélection et la duplication sont réelles pour ce compte local ; la publication et les portées attendent le serveur."
         aside={
           <>
-            <StatusPill tone="local">{availableThemes.length} thèmes intégrés</StatusPill>
+            <StatusPill tone="local">{visibleThemes.length} thèmes intégrés</StatusPill>
             <StatusPill tone="pending">Publication serveur en attente</StatusPill>
           </>
         }
@@ -304,6 +319,14 @@ export function ControlCenterThemesPage() {
         actions={
           <>
             <StatusPill tone="local">{counts.custom} personnel(s)</StatusPill>
+            <button
+              type="button"
+              onClick={() => setCreatorOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-2.5 py-1.5 text-[11px] font-semibold text-accent-contrast transition-opacity hover:opacity-90"
+            >
+              <Plus className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+              Créer un thème
+            </button>
             <Link
               to="/settings"
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary"
@@ -627,15 +650,18 @@ export function ControlCenterThemesPage() {
               s’appliquer aux thèmes en verre.
             </p>
           </div>
-          <Link
-            to="/settings"
+          <button
+            type="button"
+            onClick={() => setCreatorOpen(true)}
             className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-accent px-3 py-2 text-xs font-semibold text-accent-contrast transition-opacity hover:opacity-90"
           >
             <Palette className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
-            Ouvrir l’éditeur local
-          </Link>
+            Créer un thème
+          </button>
         </div>
       </Panel>
+
+      <ThemePromptDialog open={creatorOpen} onClose={() => setCreatorOpen(false)} />
     </div>
   );
 }

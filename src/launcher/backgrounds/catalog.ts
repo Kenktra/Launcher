@@ -160,6 +160,14 @@ export const BACKGROUND_OPTIONS: BackgroundOption[] = [
 export const DEFAULT_BACKGROUND_ID = 'waves';
 export const BACKGROUND_IDS = new Set(BACKGROUND_OPTIONS.map((option) => option.id));
 
+/** Le fond DedSec reste caché tant que l’easter egg n’est pas débloqué. */
+export const SECRET_BACKGROUND_ID = 'dedsec';
+
+export function visibleBackgroundOptions(dedsecUnlocked: boolean): BackgroundOption[] {
+  if (dedsecUnlocked) return BACKGROUND_OPTIONS;
+  return BACKGROUND_OPTIONS.filter((option) => option.id !== SECRET_BACKGROUND_ID);
+}
+
 /** Anciens fonds remplacés par la nouvelle galerie, avec leur équivalent le plus proche. */
 const LEGACY_BACKGROUND_IDS: Record<string, string> = {
   mesh: 'aurora',

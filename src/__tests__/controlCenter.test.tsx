@@ -221,7 +221,9 @@ describe('Centre de contrôle', () => {
     expect(screen.getByRole('heading', { name: 'Ma progression' })).toBeInTheDocument();
     expect(screen.getByText('72 XP au total')).toBeInTheDocument();
     expect(screen.getByText('Niveau 1 · Débutant')).toBeInTheDocument();
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '72');
+    expect(
+      screen.getByRole('progressbar', { name: /Progression vers le niveau/i }),
+    ).toHaveAttribute('aria-valuenow', '72');
     expect(screen.getByText('Test Game')).toBeInTheDocument();
   });
 

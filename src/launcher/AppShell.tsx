@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity,
   Award,
@@ -13,6 +13,7 @@ import {
   Menu,
   MessageSquare,
   PlusCircle,
+  Search,
   Server,
   Settings,
   Sparkles,
@@ -34,9 +35,32 @@ import { useAccountPreferences } from './accountPreferences';
 import { useEffectiveReducedMotion } from './useEffectiveReducedMotion';
 import { GuideMascot } from './mascot/GuideMascot';
 import { computeProfileBadges, ProfileBadgeList } from './profileBadges';
+import { DedSecEasterEgg } from './easterEgg';
+import { CommandPalette } from './CommandPalette';
+import { LaunchCountdownHost } from './LaunchCountdown';
+import { LoungeOverlay } from './LoungeOverlay';
+import { usePreferences } from './preferences';
 import { APP_DISPLAY_VERSION, HOST_TEST_BUILD } from '@/config/env';
 import { STUDIO_APPS, useStudioStore } from '@/studio/store';
 import { STUDIO_ICONS } from '@/studio/icons';
+
+const SHELL_STYLES = `
+:root { --ui-motion-factor: 1; --ui-bg-intensity: 0.65; }
+.liquid-wave-layer-1 { animation-duration: calc(22s * var(--ui-motion-factor)) !important; }
+.liquid-wave-layer-2 { animation-duration: calc(28s * var(--ui-motion-factor)) !important; }
+.liquid-wave-layer-3 { animation-duration: calc(25s * var(--ui-motion-factor)) !important; }
+.liquid-wave-layer-4 { animation-duration: calc(32s * var(--ui-motion-factor)) !important; }
+html.high-contrast { --text-secondary: #dbe4f0 !important; --text-muted: #c3cede !important; --border-subtle: rgba(255,255,255,0.32) !important; }
+html.no-focus-ring :where(a, button, input, select, textarea, summary):focus-visible { outline: none !important; box-shadow: none !important; }
+html.underline-links main a[href] { text-decoration: underline; text-underline-offset: 3px; }
+html.large-hit-areas main button, html.large-hit-areas aside button, html.large-hit-areas main a[role='button'] { min-height: 44px; min-width: 44px; }
+html.reduce-flashing .liquid-wave-layer-1, html.reduce-flashing .liquid-wave-layer-2, html.reduce-flashing .liquid-wave-layer-3, html.reduce-flashing .liquid-wave-layer-4 { animation: none !important; }
+html.rounded-off :where(.liquid-glass-panel, .liquid-glass-card, .game-card, button, input, select, textarea) { border-radius: 0 !important; }
+html.eco-mode .liquid-glass-panel, html.eco-mode .liquid-glass-card, html.eco-mode .glass-panel, html.eco-mode .glass-card { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+html.eco-mode .liquid-wave-layer-1, html.eco-mode .liquid-wave-layer-2, html.eco-mode .liquid-wave-layer-3, html.eco-mode .liquid-wave-layer-4 { animation: none !important; }
+html.no-reactive-bg .liquid-wave-layer-1, html.no-reactive-bg .liquid-wave-layer-2, html.no-reactive-bg .liquid-wave-layer-3, html.no-reactive-bg .liquid-wave-layer-4 { animation-duration: calc(44s * var(--ui-motion-factor)) !important; }
+html.mini-mode .app-sidebar-label { font-size: 0.75rem; }
+`;
 
 const NAV_SECTIONS = [
   {
@@ -85,7 +109,13 @@ const NAV_SECTIONS = [
     : []),
 ];
 
-function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
+function SidebarContent({
+  onNavigate,
+  onOpenSearch,
+}: {
+  onNavigate?: () => void;
+  onOpenSearch: () => void;
+}) {
   const profile = useLauncherStore((state) => state.profile);
   const games = useLauncherStore((state) => state.games);
   const lock = useLauncherStore((state) => state.lock);
@@ -128,6 +158,19 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           </p>
         </div>
       </div>
+
+      <button
+        type="button"
+        onClick={onOpenSearch}
+        className="mx-3 mb-4 flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 py-2 text-xs text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary"
+        aria-label="Rechercher un jeu ou une page"
+      >
+        <Search className="h-3.5 w-3.5 shrink-0" strokeWidth={1.9} aria-hidden="true" />
+        <span className="flex-1 truncate text-left">Rechercher</span>
+        <kbd className="shrink-0 rounded border border-white/12 bg-black/20 px-1 py-0.5 text-[9px] text-ink-muted">
+          Ctrl K
+        </kbd>
+      </button>
 
       <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
         {sections.map((section) => (
@@ -229,6 +272,19 @@ export function LauncherShell() {
   const reducedMotion = useEffectiveReducedMotion();
   const inAppNotifications = accountPreferences.notifications.inApp;
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const preferences = usePreferences();
+  const miniMode = preferences.appearance.miniMode;
+  const navigationWidth = miniMode
+    ? 'lg:w-48'
+    : compactNavigation
+      ? 'lg:w-56'
+      : 'lg:w-64';
+  const mainPadding = miniMode
+    ? 'lg:pl-48'
+    : compactNavigation
+      ? 'lg:pl-56'
+      : 'lg:pl-64';
   const location = useLocation();
   const screenKey =
     location.pathname === '/'
@@ -255,6 +311,88 @@ export function LauncherShell() {
     setDrawerOpen(false);
   }, [location.pathname]);
 
+  const navigate = useNavigate();
+  const restoredSession = useRef(false);
+  const locationRef = useRef(location);
+  useEffect(() => {
+    locationRef.current = location;
+  }, [location]);
+
+  useEffect(() => {
+    if (!ready || !profile || restoredSession.current) return;
+    restoredSession.current = true;
+    if (!preferences.updates.keepSession) return;
+    // La route est enregistrée au départ de l'onglet, pas à chaque clic.
+    const saved = sessionStorage.getItem('gl.launcher.session-route');
+    if (!saved) return;
+    sessionStorage.removeItem('gl.launcher.session-route');
+    if (saved !== location.pathname) navigate(saved, { replace: true });
+  }, [ready, profile, preferences.updates.keepSession, navigate, location.pathname]);
+
+  useEffect(() => {
+    if (!preferences.updates.keepSession) return;
+    const save = () =>
+      sessionStorage.setItem(
+        'gl.launcher.session-route',
+        `${locationRef.current.pathname}${locationRef.current.search}`,
+      );
+    window.addEventListener('beforeunload', save);
+    return () => window.removeEventListener('beforeunload', save);
+  }, [preferences.updates.keepSession]);
+
+  useEffect(() => {
+    if (!ready || !profile || !preferences.scan.autoOnStart) return;
+    const key = 'gl.launcher.auto-scan';
+    if (sessionStorage.getItem(key)) return;
+    sessionStorage.setItem(key, '1');
+    void useLauncherStore.getState().startScan();
+  }, [ready, profile, preferences.scan.autoOnStart]);
+
+  useEffect(() => {
+    if (!preferences.launch.quickLaunch) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+        event.preventDefault();
+        setPaletteOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [preferences.launch.quickLaunch]);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const { appearance, accessibility, performance } = preferences;
+    const flags: [string, boolean][] = [
+      ['mini-mode', appearance.miniMode],
+      ['high-contrast', appearance.highContrast],
+      ['no-focus-ring', !appearance.focusRing],
+      ['underline-links', accessibility.underlineLinks],
+      ['large-hit-areas', accessibility.largeHitAreas],
+      ['reduce-flashing', accessibility.reduceFlashing],
+      ['rounded-off', !appearance.roundedCorners],
+      ['eco-mode', performance.ecoMode],
+      ['no-reactive-bg', !appearance.reactiveBackground],
+    ];
+    for (const [name, active] of flags) root.classList.toggle(name, active);
+    const scale = Math.min(1.35, Math.max(0.85, accessibility.textScale || 1));
+    root.style.fontSize = `${(16 * scale).toFixed(2)}px`;
+    root.style.setProperty(
+      '--ui-motion-factor',
+      String(1 / Math.max(0.25, appearance.animationSpeed || 1)),
+    );
+    root.style.setProperty(
+      '--ui-bg-intensity',
+      String(Math.max(0, Math.min(100, appearance.backgroundIntensity)) / 100),
+    );
+    return () => {
+      for (const [name] of flags) root.classList.remove(name);
+      root.style.fontSize = '';
+      root.style.removeProperty('--ui-motion-factor');
+      root.style.removeProperty('--ui-bg-intensity');
+    };
+  }, [preferences]);
+
   if (!ready) {
     return (
       <div className="relative min-h-dvh bg-canvas text-ink-primary">
@@ -274,15 +412,23 @@ export function LauncherShell() {
 
   return (
     <div className="relative min-h-dvh bg-canvas text-ink-primary">
+      <style>{SHELL_STYLES}</style>
       <PageBackground />
+      {preferences.accessibility.keyboardNav ? (
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[110] focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-accent-contrast"
+        >
+          Aller au contenu
+        </a>
+      ) : null}
       <HoverRippleProvider>
 
       <aside
-        className={`fixed inset-y-0 left-0 z-30 hidden border-r border-white/10 bg-base/70 backdrop-blur-2xl lg:block ${
-          compactNavigation ? 'lg:w-56' : 'lg:w-64'
-        }`}
+        data-screen="chrome-sidebar"
+        className={`fixed inset-y-0 left-0 z-30 hidden border-r border-white/10 bg-base/70 backdrop-blur-2xl lg:block ${navigationWidth}`}
       >
-        <SidebarContent />
+        <SidebarContent onOpenSearch={() => setPaletteOpen(true)} />
       </aside>
 
       <header
@@ -301,9 +447,19 @@ export function LauncherShell() {
           <Gamepad2 className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
           Game Launcher
         </span>
-        <span className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[11px] text-ink-muted">
-          {HOST_TEST_BUILD ? 'Host test' : 'Local'}
-        </span>
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/12 text-ink-secondary"
+            aria-label="Rechercher un jeu ou une page"
+          >
+            <Search className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+          </button>
+          <span className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[11px] text-ink-muted">
+            {HOST_TEST_BUILD ? 'Host test' : 'Local'}
+          </span>
+        </div>
       </header>
 
       {drawerOpen ? (
@@ -326,12 +482,18 @@ export function LauncherShell() {
             >
               <X className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
             </button>
-            <SidebarContent onNavigate={() => setDrawerOpen(false)} />
+            <SidebarContent
+              onNavigate={() => setDrawerOpen(false)}
+              onOpenSearch={() => {
+                setDrawerOpen(false);
+                setPaletteOpen(true);
+              }}
+            />
           </div>
         </div>
       ) : null}
 
-      <main className={`relative z-10 min-h-dvh ${compactNavigation ? 'lg:pl-56' : 'lg:pl-64'}`}>
+      <main id="main-content" tabIndex={-1} className={`relative z-10 min-h-dvh ${mainPadding}`}>
         <div
           data-screen={screenKey}
           className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
@@ -342,6 +504,10 @@ export function LauncherShell() {
 
       {inAppNotifications ? <ToastViewport /> : null}
       <GuideMascot />
+      <DedSecEasterEgg />
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      <LaunchCountdownHost />
+      <LoungeOverlay />
       </HoverRippleProvider>
     </div>
   );

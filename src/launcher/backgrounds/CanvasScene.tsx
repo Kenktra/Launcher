@@ -62,12 +62,58 @@ interface CodeColumn {
   size: number;
 }
 
+interface SkylineWindow {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  lit: boolean;
+  primary: boolean;
+  phase: number;
+}
+
+interface SkylineBuilding {
+  x: number;
+  width: number;
+  top: number;
+  windows: SkylineWindow[];
+  antenna: boolean;
+}
+
+interface NetworkNode {
+  x: number;
+  y: number;
+  radius: number;
+  phase: number;
+}
+
+interface DataPacket {
+  from: number;
+  to: number;
+  progress: number;
+  speed: number;
+}
+
+interface ClickRing {
+  x: number;
+  y: number;
+  radius: number;
+  life: number;
+}
+
 interface DedsecModel {
   columns: CodeColumn[];
   reticle: Reticle;
   nextGlitch: number;
   glitchUntil: number;
   scan: number;
+  horizon: number;
+  skyline: SkylineBuilding[];
+  nodes: NetworkNode[];
+  packets: DataPacket[];
+  target: number;
+  nextTarget: number;
+  rings: ClickRing[];
 }
 
 interface StarNode {
@@ -96,12 +142,54 @@ interface RippleModel {
 type SceneModel = DedsecModel | StarNode[] | RippleModel;
 
 const CODE_GLYPHS = '01<>[]{}#$%&*/\\=+ABCDEFXYZ';
+const HEX_GLYPHS = '0123456789ABCDEF';
 
 function randomGlyph(): string {
   return CODE_GLYPHS[Math.floor(Math.random() * CODE_GLYPHS.length)] ?? '0';
 }
 
+function randomHex(): string {
+  return HEX_GLYPHS[Math.floor(Math.random() * HEX_GLYPHS.length)] ?? '0';
+}
+
+function createSkyline(width: number, height: number, horizon: number): SkylineBuilding[] {
+  const buildings: SkylineBuilding[] = [];
+  let x = -12;
+  while (x < width + 16) {
+    const buildingWidth = Math.max(22, 28 + Math.random() * Math.min(72, width * 0.08));
+    const buildingHeight = height * (0.04 + Math.random() * 0.16);
+    const top = horizon - buildingHeight;
+    const columns = Math.max(1, Math.floor(buildingWidth / 10));
+    const rows = Math.max(1, Math.floor(buildingHeight / 8));
+    const windows: SkylineWindow[] = [];
+    for (let column = 0; column < columns; column += 1) {
+      for (let row = 0; row < rows; row += 1) {
+        if (Math.random() > 0.34) continue;
+        windows.push({
+          x: x + 4 + column * 9 + (Math.random() - 0.5) * 1.5,
+          y: top + 5 + row * 7,
+          width: 2.4 + Math.random() * 2,
+          height: 2 + Math.random() * 2,
+          lit: Math.random() > 0.25,
+          primary: Math.random() > 0.4,
+          phase: Math.random() * Math.PI * 2,
+        });
+      }
+    }
+    buildings.push({
+      x,
+      width: buildingWidth,
+      top,
+      windows,
+      antenna: Math.random() < 0.16,
+    });
+    x += buildingWidth + 2 + Math.random() * 11;
+  }
+  return buildings;
+}
+
 function createDedsecModel(width: number, height: number): DedsecModel {
+  const horizon = height * 0.55;
   const columnsCount = Math.max(9, Math.min(30, Math.round(width / 54)));
   const columns: CodeColumn[] = Array.from({ length: columnsCount }, (_, index) => {
     const size = Math.max(7, Math.min(13, width / 86));
@@ -113,12 +201,35 @@ function createDedsecModel(width: number, height: number): DedsecModel {
       glyphs: Array.from({ length: 10 }, randomGlyph),
     };
   });
+
+  const nodeCount = Math.max(8, Math.min(18, Math.round(width / 78)));
+  const nodes: NetworkNode[] = Array.from({ length: nodeCount }, () => ({
+    x: width * (0.06 + Math.random() * 0.88),
+    y: height * (0.08 + Math.random() * 0.4),
+    radius: 1 + Math.random() * 1.7,
+    phase: Math.random() * Math.PI * 2,
+  }));
+
+  const packets: DataPacket[] = Array.from({ length: 9 }, () => {
+    const from = Math.floor(Math.random() * nodes.length);
+    let to = Math.floor(Math.random() * nodes.length);
+    if (to === from) to = (to + 1) % nodes.length;
+    return { from, to, progress: Math.random(), speed: 0.18 + Math.random() * 0.35 };
+  });
+
   return {
     columns,
-    reticle: { x: width * 0.68, y: height * 0.44, angle: 0 },
+    reticle: { x: width * 0.68, y: horizon * 0.82, angle: 0 },
     nextGlitch: 1.4,
     glitchUntil: 0,
     scan: 0,
+    horizon,
+    skyline: createSkyline(width, height, horizon),
+    nodes,
+    packets,
+    target: 0,
+    nextTarget: 2.6,
+    rings: [],
   };
 }
 
@@ -140,12 +251,11 @@ function createRippleModel(): RippleModel {
 
 function spawnRipple(model: RippleModel, x: number, y: number, scale: number, count = 1): void {
   for (let index = 0; index < count; index += 1) {
-    const maxRadius = scale * (0.35 + Math.random() * 0.55);
     model.rings.push({
       x,
       y,
+      maxRadius: scale * (0.35 + Math.random() * 0.55),
       radius: index * 9,
-      maxRadius,
       life: 1,
       width: 1 + Math.random() * 1.4,
     });
@@ -211,7 +321,7 @@ export function CanvasScene({ id, preview = false, paused = false }: CanvasScene
     const onPointerMove = (event: PointerEvent) => {
       const point = updatePointerFromEvent(event);
       if (!point || reducedMotion || performanceMode) return;
-      if (id === 'ripple' && model && 'rings' in model && point.inside) {
+      if (id === 'ripple' && model && 'nextAmbient' in model && point.inside) {
         const now = performance.now();
         if (now - lastRippleSpawn > 90) {
           lastRippleSpawn = now;
@@ -223,11 +333,13 @@ export function CanvasScene({ id, preview = false, paused = false }: CanvasScene
     const onPointerDown = (event: PointerEvent) => {
       const point = updatePointerFromEvent(event);
       if (!point || reducedMotion || performanceMode) return;
-      if (id === 'ripple' && model && 'rings' in model) {
+      if (id === 'ripple' && model && 'nextAmbient' in model) {
         spawnRipple(model, point.x, point.y, Math.min(width, height) * 1.15, 7);
       }
-      if (id === 'dedsec' && model && 'nextGlitch' in model) {
+      if (id === 'dedsec' && model && 'columns' in model) {
         model.glitchUntil = elapsed + 0.45;
+        model.rings.push({ x: point.x, y: point.y, radius: 14, life: 1 });
+        if (model.rings.length > 6) model.rings.splice(0, model.rings.length - 6);
       }
     };
 
@@ -254,6 +366,10 @@ export function CanvasScene({ id, preview = false, paused = false }: CanvasScene
     };
 
     const drawDedsec = (scene: DedsecModel, dt: number) => {
+      const { horizon } = scene;
+      const hasPointer = pointer.active && performance.now() - lastPointer.at < 3200;
+      const parallax = -((hasPointer ? pointer.px / Math.max(1, width) : 0.5) - 0.5) * 22;
+
       const gradient = context.createLinearGradient(0, 0, width, height);
       gradient.addColorStop(0, `rgb(${colors.canvas.r}, ${colors.canvas.g}, ${colors.canvas.b})`);
       gradient.addColorStop(0.55, '#0B0E14');
@@ -261,7 +377,74 @@ export function CanvasScene({ id, preview = false, paused = false }: CanvasScene
       context.fillStyle = gradient;
       context.fillRect(0, 0, width, height);
 
-      const horizon = height * 0.52;
+      const cityGlow = context.createRadialGradient(
+        width * 0.52,
+        horizon,
+        0,
+        width * 0.52,
+        horizon,
+        Math.max(width, height) * 0.78,
+      );
+      cityGlow.addColorStop(0, rgba(colors.primary, 0.13));
+      cityGlow.addColorStop(0.42, rgba(colors.primary, 0.045));
+      cityGlow.addColorStop(1, rgba(colors.primary, 0));
+      context.fillStyle = cityGlow;
+      context.fillRect(0, 0, width, height);
+
+      const topHaze = context.createLinearGradient(0, 0, 0, horizon);
+      topHaze.addColorStop(0, 'rgba(0, 0, 0, 0.36)');
+      topHaze.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      context.fillStyle = topHaze;
+      context.fillRect(0, 0, width, horizon);
+
+      // Ville surveillée : silhouette et fenêtres allumées.
+      context.save();
+      context.translate(parallax, 0);
+      for (const building of scene.skyline) {
+        context.fillStyle = '#06080C';
+        context.fillRect(building.x, building.top, building.width, height - building.top);
+        context.strokeStyle = rgba(colors.primary, 0.12);
+        context.lineWidth = 1;
+        context.beginPath();
+        context.moveTo(building.x, building.top + 0.5);
+        context.lineTo(building.x + building.width, building.top + 0.5);
+        context.stroke();
+
+        for (const window of building.windows) {
+          if (!window.lit) {
+            context.fillStyle = rgba(colors.secondary, 0.035);
+          } else {
+            const flicker = 0.45 + 0.55 * Math.abs(Math.sin(elapsed * 1.3 + window.phase));
+            context.fillStyle = rgba(window.primary ? colors.primary : colors.secondary, 0.1 + flicker * 0.32);
+          }
+          context.fillRect(window.x, window.y, window.width, window.height);
+        }
+
+        if (building.antenna) {
+          const antennaX = building.x + building.width * 0.62;
+          const antennaTop = building.top - 6 - (building.width % 9);
+          context.strokeStyle = rgba(colors.secondary, 0.18);
+          context.beginPath();
+          context.moveTo(antennaX, building.top);
+          context.lineTo(antennaX, antennaTop);
+          context.stroke();
+          const blink = 0.35 + 0.65 * Math.abs(Math.sin(elapsed * 2.6 + building.x));
+          context.fillStyle = rgba(colors.primary, blink);
+          context.beginPath();
+          context.arc(antennaX, antennaTop, 1.4, 0, Math.PI * 2);
+          context.fill();
+        }
+      }
+      context.restore();
+
+      const horizonLine = context.createLinearGradient(0, 0, width, 0);
+      horizonLine.addColorStop(0, rgba(colors.primary, 0));
+      horizonLine.addColorStop(0.5, rgba(colors.primary, 0.42));
+      horizonLine.addColorStop(1, rgba(colors.primary, 0.02));
+      context.fillStyle = horizonLine;
+      context.fillRect(0, horizon, width, 1);
+
+      // Sol en perspective.
       const vanishX = width * 0.5;
       context.lineWidth = 1;
       context.strokeStyle = rgba(colors.primary, 0.14);
@@ -284,6 +467,93 @@ export function CanvasScene({ id, preview = false, paused = false }: CanvasScene
         context.stroke();
       }
 
+      // Réseau ctOS : liens, paquets et nœuds surveillés.
+      const linkDistance = Math.max(72, Math.min(168, width * 0.17));
+      for (let first = 0; first < scene.nodes.length; first += 1) {
+        for (let second = first + 1; second < scene.nodes.length; second += 1) {
+          const a = scene.nodes[first];
+          const b = scene.nodes[second];
+          const distance = Math.hypot(a.x - b.x, a.y - b.y);
+          if (distance >= linkDistance) continue;
+          context.strokeStyle = rgba(colors.secondary, (1 - distance / linkDistance) * 0.11);
+          context.lineWidth = 0.7;
+          context.beginPath();
+          context.moveTo(a.x, a.y);
+          context.lineTo(b.x, b.y);
+          context.stroke();
+        }
+      }
+
+      for (const packet of scene.packets) {
+        packet.progress += packet.speed * dt;
+        if (packet.progress > 1) {
+          packet.progress = 0;
+          packet.from = packet.to;
+          packet.to = Math.floor(Math.random() * scene.nodes.length);
+          if (packet.to === packet.from) packet.to = (packet.to + 1) % scene.nodes.length;
+        }
+        const from = scene.nodes[packet.from];
+        const to = scene.nodes[packet.to];
+        if (!from || !to) continue;
+        const x = from.x + (to.x - from.x) * packet.progress;
+        const y = from.y + (to.y - from.y) * packet.progress;
+        const tail = Math.max(0, packet.progress - 0.18);
+        context.strokeStyle = rgba(colors.primary, 0.2);
+        context.lineWidth = 1;
+        context.beginPath();
+        context.moveTo(from.x + (to.x - from.x) * tail, from.y + (to.y - from.y) * tail);
+        context.lineTo(x, y);
+        context.stroke();
+        context.fillStyle = rgba(colors.primary, 0.78);
+        context.beginPath();
+        context.arc(x, y, 1.5, 0, Math.PI * 2);
+        context.fill();
+      }
+
+      for (const node of scene.nodes) {
+        const pulse = 0.5 + 0.5 * Math.sin(elapsed * 1.8 + node.phase);
+        context.strokeStyle = rgba(colors.primary, 0.12 + pulse * 0.16);
+        context.lineWidth = 0.8;
+        context.beginPath();
+        context.arc(node.x, node.y, node.radius + 3 + pulse * 4, 0, Math.PI * 2);
+        context.stroke();
+        context.fillStyle = rgba(colors.secondary, 0.32 + pulse * 0.24);
+        context.beginPath();
+        context.arc(node.x, node.y, node.radius, 0, Math.PI * 2);
+        context.fill();
+      }
+
+      const targetNode = scene.nodes[scene.target];
+      if (targetNode) {
+        const size = 13 + Math.sin(elapsed * 2.2 + targetNode.phase) * 2;
+        const alpha = 0.36 + 0.24 * Math.sin(elapsed * 4.2);
+        context.strokeStyle = rgba(colors.primary, alpha);
+        context.lineWidth = 1;
+        context.beginPath();
+        context.moveTo(targetNode.x - size, targetNode.y - size + 4);
+        context.lineTo(targetNode.x - size, targetNode.y - size);
+        context.lineTo(targetNode.x - size + 4, targetNode.y - size);
+        context.moveTo(targetNode.x + size - 4, targetNode.y - size);
+        context.lineTo(targetNode.x + size, targetNode.y - size);
+        context.lineTo(targetNode.x + size, targetNode.y - size + 4);
+        context.moveTo(targetNode.x - size, targetNode.y + size - 4);
+        context.lineTo(targetNode.x - size, targetNode.y + size);
+        context.lineTo(targetNode.x - size + 4, targetNode.y + size);
+        context.moveTo(targetNode.x + size - 4, targetNode.y + size);
+        context.lineTo(targetNode.x + size, targetNode.y + size);
+        context.lineTo(targetNode.x + size, targetNode.y + size - 4);
+        context.stroke();
+        const labelSize = Math.max(6, Math.min(9, width / 96));
+        context.font = `${labelSize}px ui-monospace, "JetBrains Mono", monospace`;
+        context.fillStyle = rgba(colors.secondary, 0.42);
+        context.fillText(
+          `ctOS // NODE ${String(scene.target + 1).padStart(2, '0')}`,
+          targetNode.x + size + 5,
+          targetNode.y + 3,
+        );
+      }
+
+      // Pluie de code avec têtes lumineuses et glyphes corrompus.
       const fontSize = Math.max(7, Math.min(13, width / 86));
       context.font = `${fontSize}px ui-monospace, "JetBrains Mono", monospace`;
       for (const column of scene.columns) {
@@ -298,25 +568,65 @@ export function CanvasScene({ id, preview = false, paused = false }: CanvasScene
           const y = column.y - index * (fontSize + 4);
           if (y < -fontSize || y > height + fontSize) continue;
           const fade = 1 - index / column.glyphs.length;
-          context.fillStyle = index === 0 ? rgba(colors.secondary, 0.72) : rgba(colors.primary, fade * 0.34);
+          const corrupted = Math.random() > 0.955;
+          context.fillStyle =
+            index === 0
+              ? rgba(colors.secondary, 0.72)
+              : rgba(corrupted ? colors.primary : colors.primary, fade * 0.34);
           const glyph =
             Math.random() > 0.94 ? randomGlyph() : column.glyphs[index] ?? randomGlyph();
           column.glyphs[index] = glyph;
           context.fillText(glyph, column.x, y);
+          if (corrupted) {
+            context.fillStyle = rgba(colors.secondary, 0.1);
+            context.fillText(glyph, column.x + 1.5, y - 0.5);
+          }
         }
       }
 
+      // Réticule : position, balayage radar et verrouillage.
+      const driftX = width * (0.62 + Math.sin(elapsed * 0.21) * 0.14);
+      const driftY = horizon * (0.8 + Math.cos(elapsed * 0.29) * 0.12);
+      const targetX = hasPointer ? Math.max(width * 0.16, Math.min(width * 0.84, pointer.px)) : driftX;
+      const targetY = hasPointer ? Math.max(height * 0.16, Math.min(height * 0.8, pointer.py)) : driftY;
       const reticle = scene.reticle;
-      const hasPointer = pointer.active && performance.now() - lastPointer.at < 3200;
-      const driftX = width * (0.64 + Math.sin(elapsed * 0.22) * 0.13);
-      const driftY = height * (0.43 + Math.cos(elapsed * 0.29) * 0.09);
-      const targetX = hasPointer ? Math.max(width * 0.18, Math.min(width * 0.82, pointer.px)) : driftX;
-      const targetY = hasPointer ? Math.max(height * 0.18, Math.min(height * 0.78, pointer.py)) : driftY;
       reticle.x += (targetX - reticle.x) * Math.min(1, dt * 5);
       reticle.y += (targetY - reticle.y) * Math.min(1, dt * 5);
       reticle.angle += dt * 0.5;
-      const radius = Math.max(24, Math.min(96, Math.min(width, height) * 0.2));
+      const radius = Math.max(26, Math.min(110, Math.min(width, height) * 0.21));
+
       context.save();
+      context.setLineDash([2, 9]);
+      context.lineWidth = 1;
+      context.strokeStyle = rgba(colors.primary, 0.12);
+      context.beginPath();
+      context.moveTo(0, reticle.y);
+      context.lineTo(width, reticle.y);
+      context.stroke();
+      context.beginPath();
+      context.moveTo(reticle.x, 0);
+      context.lineTo(reticle.x, height);
+      context.stroke();
+      context.setLineDash([]);
+
+      const nearest = [...scene.nodes]
+        .map((node) => ({
+          node,
+          distance: Math.hypot(node.x - reticle.x, node.y - reticle.y),
+        }))
+        .sort((left, right) => left.distance - right.distance)
+        .slice(0, 3);
+      for (const link of nearest) {
+        if (link.distance > Math.max(width, height) * 0.62) continue;
+        context.setLineDash([3, 7]);
+        context.strokeStyle = rgba(colors.primary, 0.14 + Math.sin(elapsed * 3 + link.node.phase) * 0.06);
+        context.beginPath();
+        context.moveTo(reticle.x, reticle.y);
+        context.lineTo(link.node.x, link.node.y);
+        context.stroke();
+        context.setLineDash([]);
+      }
+
       context.translate(reticle.x, reticle.y);
       context.strokeStyle = rgba(colors.primary, 0.52);
       context.lineWidth = 1.2;
@@ -332,19 +642,26 @@ export function CanvasScene({ id, preview = false, paused = false }: CanvasScene
       context.stroke();
       context.strokeStyle = rgba(colors.primary, 0.4);
       const tick = radius * 0.18;
-      for (const rotation of [0, Math.PI / 2, Math.PI, (Math.PI * 3) / 2]) {
+      for (let index = 0; index < 8; index += 1) {
         context.save();
-        context.rotate(rotation);
+        context.rotate((Math.PI / 4) * index + reticle.angle * 0.15);
         context.beginPath();
         context.moveTo(radius * 1.3, 0);
-        context.lineTo(radius * 1.3 + tick, 0);
+        context.lineTo(radius * 1.3 + (index % 2 === 0 ? tick : tick * 0.5), 0);
         context.stroke();
         context.restore();
       }
-      context.fillStyle = rgba(colors.primary, 0.7);
+      context.strokeStyle = rgba(colors.primary, 0.07);
+      context.lineWidth = radius * 0.34;
+      context.beginPath();
+      context.arc(0, 0, radius * 1.42, elapsed * 0.85, elapsed * 0.85 + 0.42);
+      context.stroke();
+      context.fillStyle = rgba(colors.primary, 0.72);
       context.beginPath();
       context.arc(0, 0, 2.2, 0, Math.PI * 2);
       context.fill();
+      context.strokeStyle = rgba(colors.secondary, 0.22);
+      context.strokeRect(-3.5, -3.5, 7, 7);
       context.restore();
 
       const labelSize = Math.max(6, Math.min(10, width / 86));
@@ -353,6 +670,32 @@ export function CanvasScene({ id, preview = false, paused = false }: CanvasScene
       context.fillText('DEDSEC // SIGNAL', reticle.x + radius * 0.86, reticle.y - radius * 0.36);
       context.fillStyle = rgba(colors.secondary, 0.22);
       context.fillText('ctOS NODE 07', reticle.x + radius * 0.86, reticle.y - radius * 0.1);
+      context.fillStyle = rgba(colors.primary, 0.42);
+      context.fillText('TARGET LOCK', reticle.x - radius * 1.9, reticle.y - radius * 0.5);
+
+      // HUD discret : statut, uplink et coordonnées.
+      if (width > 360) {
+        const margin = Math.max(14, width * 0.025);
+        const line = labelSize * 1.55;
+        context.fillStyle = rgba(colors.primary, 0.72);
+        context.fillText('ctOS // SURVEILLANCE', margin, margin + labelSize);
+        context.fillStyle = rgba(colors.secondary, 0.3);
+        context.fillText('NODE 07 · UPLINK 98%', margin, margin + labelSize + line);
+        const blink = Math.sin(elapsed * 3.4) > -0.2;
+        context.fillStyle = rgba(colors.primary, blink ? 0.85 : 0.2);
+        context.fillRect(margin, margin + labelSize + line * 1.7, 4, 4);
+        context.fillStyle = rgba(colors.secondary, 0.28);
+        context.fillText('SIGNAL ACTIF', margin + 9, margin + labelSize + line * 1.9);
+
+        const tickIndex = Math.floor(elapsed * 2);
+        const hex = ((tickIndex * 2654435761) % 65536).toString(16).toUpperCase().padStart(4, '0');
+        context.textAlign = 'right';
+        context.fillStyle = rgba(colors.secondary, 0.28);
+        context.fillText(`LINK 0x${hex}`, width - margin, margin + labelSize);
+        context.fillStyle = rgba(colors.primary, 0.46);
+        context.fillText('TRACE 48.8566 / 2.3522', width - margin, margin + labelSize + line);
+        context.textAlign = 'left';
+      }
 
       if (width > 220) {
         context.save();
@@ -367,19 +710,63 @@ export function CanvasScene({ id, preview = false, paused = false }: CanvasScene
         context.restore();
       }
 
+      // Ondes de clic.
+      scene.rings = scene.rings.filter((ring) => {
+        ring.radius += (90 + ring.radius * 1.4) * dt;
+        ring.life -= dt * 1.15;
+        if (ring.life <= 0) return false;
+        context.strokeStyle = rgba(colors.primary, ring.life * 0.45);
+        context.lineWidth = 1.2;
+        context.beginPath();
+        context.arc(ring.x, ring.y, ring.radius, 0, Math.PI * 2);
+        context.stroke();
+        context.strokeStyle = rgba(colors.secondary, ring.life * 0.2);
+        context.beginPath();
+        context.arc(ring.x, ring.y, ring.radius * 0.7, 0, Math.PI * 2);
+        context.stroke();
+        return true;
+      });
+
+      if (elapsed > scene.nextTarget) {
+        scene.target = Math.floor(Math.random() * scene.nodes.length);
+        scene.nextTarget = elapsed + 2.4 + Math.random() * 2.6;
+      }
+
       if (elapsed > scene.nextGlitch) {
         scene.glitchUntil = elapsed + 0.16;
         scene.nextGlitch = elapsed + 3.2 + Math.random() * 5;
       }
       if (elapsed < scene.glitchUntil) {
-        for (let index = 0; index < 6; index += 1) {
+        for (let index = 0; index < 8; index += 1) {
           const y = Math.random() * height;
           const sliceHeight = Math.max(2, Math.random() * height * 0.09);
-          context.fillStyle = rgba(index % 2 === 0 ? colors.primary : colors.secondary, 0.08 + Math.random() * 0.1);
+          context.fillStyle = rgba(
+            index % 2 === 0 ? colors.primary : colors.secondary,
+            0.07 + Math.random() * 0.11,
+          );
           context.fillRect(Math.random() * width * 0.2 - width * 0.05, y, width * 0.9, sliceHeight);
         }
         context.fillStyle = rgba(colors.primary, 0.16);
         context.fillRect(0, Math.random() * height, width, 1);
+        context.fillStyle = rgba(colors.secondary, 0.1);
+        context.fillRect(0, Math.random() * height, width, 1);
+
+        if (width > 220) {
+          context.save();
+          context.font = `700 ${Math.max(22, width * 0.085)}px "Plus Jakarta Sans", sans-serif`;
+          context.fillStyle = rgba(colors.primary, 0.13);
+          context.fillText('DEDSEC', 22, height - 18);
+          context.fillStyle = rgba(colors.secondary, 0.07);
+          context.fillText('DEDSEC', 14, height - 20);
+          context.restore();
+        }
+
+        context.font = `${labelSize}px ui-monospace, monospace`;
+        for (let index = 0; index < 5; index += 1) {
+          const fragment = `${randomHex()}${randomHex()}${randomGlyph()}`;
+          context.fillStyle = rgba(index % 2 === 0 ? colors.primary : colors.secondary, 0.12);
+          context.fillText(fragment, Math.random() * width, Math.random() * height);
+        }
       }
 
       scene.scan = (scene.scan + dt * 0.09) % 1;
@@ -542,7 +929,7 @@ export function CanvasScene({ id, preview = false, paused = false }: CanvasScene
       if (!model) return;
       if (id === 'dedsec' && 'columns' in model) drawDedsec(model, dt);
       else if (id === 'constellation' && Array.isArray(model)) drawConstellation(model, dt);
-      else if (id === 'ripple' && 'rings' in model) drawRipple(model, dt);
+      else if (id === 'ripple' && 'nextAmbient' in model) drawRipple(model, dt);
     }
 
     const frame = (now: number) => {

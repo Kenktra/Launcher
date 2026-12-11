@@ -8,20 +8,26 @@ import {
   Download,
   ExternalLink,
   FolderOpen,
+  FolderPlus,
   Gamepad2,
   Glasses,
   HardDrive,
   Image as ImageIcon,
+  LayoutGrid,
+  List,
   Loader2,
   Lock,
   LogIn,
+  Play,
   PlusCircle,
   Radar,
   RefreshCw,
   Settings,
   ShieldCheck,
   Sparkles,
+  Star,
   Timer,
+  Trash2,
   UserPlus,
   WifiOff,
   X,
@@ -57,7 +63,13 @@ import {
   formatDuration,
   formatRelativeDate,
 } from '../components';
-import type { AppSettings, Platform, ScanGame, ScanStatus } from '../types';
+import type { AppSettings, LocalGame, Platform, ScanGame, ScanStatus } from '../types';
+import { usePreferences, usePreferencesStore } from '../preferences';
+import { requestGameLaunch } from '../LaunchCountdown';
+import { PreferencesHub } from './settings/PreferencesHub';
+import { DiagnosticsPanel } from './settings/DiagnosticsPanel';
+import { CoverImage } from '@/components/ui/CoverImage';
+import { StudioLibrarySection } from '@/studio/StudioLibrarySection';
 
 export function WelcomePage() {
   const ready = useLauncherStore((state) => state.ready);
@@ -458,9 +470,14 @@ export function HomePage() {
   const toggleFavorite = useLauncherStore((state) => state.toggleFavorite);
   const setCover = useLauncherStore((state) => state.setCover);
   const removeGame = useLauncherStore((state) => state.removeGame);
+  const preferences = usePreferences();
+  const clearSession = usePreferencesStore((state) => state.clearSession);
   const [pendingScript, setPendingScript] = useState<string | null>(null);
   const [pendingRemove, setPendingRemove] = useState<string | null>(null);
 
+  const lastSession = preferences.data.lastSession;
+  const continueGame = lastSession ? games.find((game) => game.id === lastSession.gameId) : null;
+  const favoriteGames = games.filter((game) => game.favorite).slice(0, 4);
   const favorites = games.filter((game) => game.favorite).length;
   const totalPlaytime = games.reduce((sum, game) => sum + game.playtimeSeconds, 0);
   const recent = useMemo(
@@ -479,7 +496,7 @@ export function HomePage() {
     if (isScriptPath(game.metadata.path)) {
       setPendingScript(game.id);
     } else {
-      void launchGame(game.id, false);
+      requestGameLaunch({ id: game.id, title: game.title });
     }
   };
 
@@ -517,6 +534,45 @@ export function HomePage() {
         />
       </div>
 
+      {preferences.library.continueCard && lastSession ? (
+        <section className="mt-4 flex flex-col gap-3 rounded-2xl border border-accent/25 bg-accent/[0.06] p-4 sm:flex-row sm:items-center">
+          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-accent/30 bg-accent/15 text-accent">
+            <Play className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-accent">
+              Reprendre où tu t’es arrêté
+            </p>
+            <p className="mt-0.5 truncate text-sm font-semibold text-ink-primary">
+              {continueGame?.title ?? lastSession.title}
+            </p>
+            <p className="mt-0.5 text-[11px] text-ink-muted">
+              Dernière session {formatRelativeDate(lastSession.startedAt).toLowerCase()}
+              {continueGame ? '' : ' · ce jeu n’est plus dans la bibliothèque'}
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            {continueGame ? (
+              <button
+                type="button"
+                onClick={() => launch(continueGame)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-accent-contrast transition-opacity hover:opacity-90"
+              >
+                <Play className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                Relancer
+              </button>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => clearSession()}
+              className="rounded-lg border border-white/14 bg-white/[0.04] px-3 py-2 text-xs font-medium text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary"
+            >
+              Ignorer
+            </button>
+          </div>
+        </section>
+      ) : null}
+
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
         <Link to="/add" className="liquid-glass-panel group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.035] p-4 transition-colors hover:bg-white/[0.06]">
           <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/12 bg-accent/15 text-accent">
@@ -549,6 +605,36 @@ export function HomePage() {
           <ArrowRight className="h-4 w-4 text-ink-muted transition-transform group-hover:translate-x-0.5" strokeWidth={1.8} aria-hidden="true" />
         </Link>
       </div>
+
+      {favoriteGames.length > 0 ? (
+        <section className="mt-8">
+          <div className="flex items-center justify-between gap-3">
+            <h2 className="flex items-center gap-1.5 text-base font-semibold tracking-tight text-ink-primary">
+              <Star className="h-4 w-4 fill-current text-amber-200" strokeWidth={1.8} aria-hidden="true" />
+              Tes favoris
+            </h2>
+            <Link
+              to="/library"
+              className="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary hover:text-ink-primary"
+            >
+              Voir tout
+              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {favoriteGames.map((game) => (
+              <GameCard
+                key={game.id}
+                game={game}
+                onLaunch={() => launch(game)}
+                onToggleFavorite={() => void toggleFavorite(game.id)}
+                onRemove={() => setPendingRemove(game.id)}
+                onSetCover={() => void changeCover(game.id)}
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <div className="mt-8 flex items-center justify-between gap-3">
         <h2 className="text-base font-semibold tracking-tight text-ink-primary">Reprendre</h2>
@@ -604,7 +690,12 @@ export function HomePage() {
         open={pendingScript !== null}
         onClose={() => setPendingScript(null)}
         onConfirm={() => {
-          if (pendingScript) void launchGame(pendingScript, true);
+          if (pendingScript) {
+            const game = games.find((item) => item.id === pendingScript);
+            if (game) {
+              requestGameLaunch({ id: game.id, title: game.title, allowScripts: true });
+            }
+          }
           setPendingScript(null);
         }}
         title="Lancer un script ou un fichier batch ?"
@@ -622,28 +713,106 @@ export function LibraryPage() {
   const launchGame = useLauncherStore((state) => state.launchGame);
   const toggleFavorite = useLauncherStore((state) => state.toggleFavorite);
   const setCover = useLauncherStore((state) => state.setCover);
+  const preferences = usePreferences();
+  const updateLibrary = usePreferencesStore((state) => state.update);
+  const addCollection = usePreferencesStore((state) => state.addCollection);
+  const removeCollection = usePreferencesStore((state) => state.removeCollection);
+  const toggleGameInCollection = usePreferencesStore((state) => state.toggleGameInCollection);
   const [query, setQuery] = useState('');
   const [platform, setPlatform] = useState<'all' | Platform>('all');
-  const [sort, setSort] = useState<'recent' | 'title' | 'playtime'>('recent');
+  const [sort, setSort] = useState<'recent' | 'title' | 'playtime' | 'added' | 'lastPlayed'>(
+    'recent',
+  );
+  const [collectionId, setCollectionId] = useState<string>('all');
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(preferences.library.pageSize);
+  const [creatingCollection, setCreatingCollection] = useState(false);
+  const [newCollectionName, setNewCollectionName] = useState('');
+  const [collectionError, setCollectionError] = useState<string | null>(null);
+  const [removeCollectionId, setRemoveCollectionId] = useState<string | null>(null);
   const [removeId, setRemoveId] = useState<string | null>(null);
   const [pendingScript, setPendingScript] = useState<string | null>(null);
 
+  const activeCollection =
+    collectionId === 'all'
+      ? null
+      : preferences.data.collections.find((collection) => collection.id === collectionId) ?? null;
+
   const filtered = useMemo(() => {
     const search = query.trim().toLowerCase();
+    const compare = (a: LocalGame, b: LocalGame): number => {
+      if (sort === 'title') return a.title.localeCompare(b.title);
+      if (sort === 'playtime') return b.playtimeSeconds - a.playtimeSeconds;
+      if (sort === 'added') return new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime();
+      if (sort === 'lastPlayed') {
+        return (
+          new Date(b.lastLaunchedAt || 0).getTime() - new Date(a.lastLaunchedAt || 0).getTime()
+        );
+      }
+      return (
+        new Date(b.lastLaunchedAt || b.addedAt).getTime() -
+        new Date(a.lastLaunchedAt || a.addedAt).getTime()
+      );
+    };
     return games
       .filter((game) => (platform === 'all' ? true : game.platform === platform))
-      .filter((game) => (search ? `${game.title} ${game.platform}`.toLowerCase().includes(search) : true))
+      .filter((game) => (favoritesOnly ? game.favorite : true))
+      .filter((game) => (activeCollection ? activeCollection.gameIds.includes(game.id) : true))
+      .filter((game) =>
+        search ? `${game.title} ${game.platform}`.toLowerCase().includes(search) : true,
+      )
       .sort((a, b) => {
-        if (sort === 'title') return a.title.localeCompare(b.title);
-        if (sort === 'playtime') return b.playtimeSeconds - a.playtimeSeconds;
-        return new Date(b.lastLaunchedAt || b.addedAt).getTime() - new Date(a.lastLaunchedAt || a.addedAt).getTime();
+        if (preferences.library.favoritesFirst && a.favorite !== b.favorite) {
+          return a.favorite ? -1 : 1;
+        }
+        return compare(a, b);
       });
-  }, [games, platform, query, sort]);
+  }, [
+    activeCollection,
+    favoritesOnly,
+    games,
+    platform,
+    preferences.library.favoritesFirst,
+    query,
+    sort,
+  ]);
+
+  const pageSize = Math.max(8, preferences.library.pageSize || 48);
+  const progressive = preferences.performance.virtualizeLists;
+  const shown = progressive ? filtered.slice(0, visibleCount) : filtered;
+
+  useEffect(() => {
+    setVisibleCount(pageSize);
+  }, [collectionId, favoritesOnly, pageSize, platform, query, sort]);
+
+  const createCollection = () => {
+    const created = addCollection(newCollectionName);
+    if (!created) {
+      setCollectionError('Choisis un nom différent des collections existantes.');
+      return;
+    }
+    setNewCollectionName('');
+    setCollectionError(null);
+    setCreatingCollection(false);
+    setCollectionId(created);
+  };
+
+  const gridGap =
+    preferences.library.density === 'compact'
+      ? 'gap-2'
+      : preferences.library.density === 'spacious'
+        ? 'gap-6'
+        : 'gap-4';
+  const gridColumns =
+    preferences.library.density === 'compact'
+      ? 'sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'
+      : 'sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4';
+  const managesCollection = activeCollection !== null;
 
   const launch = (id: string) => {
     const game = games.find((item) => item.id === id);
     if (game && isScriptPath(game.metadata.path)) setPendingScript(id);
-    else void launchGame(id, false);
+    else if (game) requestGameLaunch({ id: game.id, title: game.title });
   };
 
   const changeCover = async (gameId: string) => {
@@ -664,6 +833,8 @@ export function LibraryPage() {
         }
       />
 
+      <StudioLibrarySection />
+
       <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-amber-300/15 bg-amber-300/[0.05] px-3.5 py-3">
         <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-200/80" strokeWidth={1.8} aria-hidden="true" />
         <p className="text-[11px] leading-relaxed text-ink-secondary">
@@ -672,39 +843,193 @@ export function LibraryPage() {
         </p>
       </div>
 
-      <div
-        data-guide="library-controls"
-        className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center"
-      >
-        <input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Rechercher un jeu…"
-          className="w-full flex-1 rounded-lg border border-white/12 bg-black/20 px-3 py-2 text-sm text-ink-primary outline-none placeholder:text-ink-muted focus:border-accent/60"
-        />
-        <select
-          value={platform}
-          onChange={(event) => setPlatform(event.target.value as 'all' | Platform)}
-          className="rounded-lg border border-white/12 bg-base px-3 py-2 text-sm text-ink-primary outline-none"
-          aria-label="Filtrer par plateforme"
-        >
-          <option value="all">Toutes les plateformes</option>
-          <option value="windows">Windows</option>
-          <option value="macos">macOS</option>
-          <option value="linux">Linux</option>
-          <option value="android">Android</option>
-          <option value="ios">iOS</option>
-        </select>
-        <select
-          value={sort}
-          onChange={(event) => setSort(event.target.value as 'recent' | 'title' | 'playtime')}
-          className="rounded-lg border border-white/12 bg-base px-3 py-2 text-sm text-ink-primary outline-none"
-          aria-label="Trier"
-        >
-          <option value="recent">Récents</option>
-          <option value="title">Titre</option>
-          <option value="playtime">Temps de jeu</option>
-        </select>
+      <div data-guide="library-controls" className="mb-5 space-y-2">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Rechercher un jeu…"
+            className="w-full flex-1 rounded-lg border border-white/12 bg-black/20 px-3 py-2 text-sm text-ink-primary outline-none placeholder:text-ink-muted focus:border-accent/60"
+          />
+          <select
+            value={platform}
+            onChange={(event) => setPlatform(event.target.value as 'all' | Platform)}
+            className="rounded-lg border border-white/12 bg-base px-3 py-2 text-sm text-ink-primary outline-none"
+            aria-label="Filtrer par plateforme"
+          >
+            <option value="all">Toutes les plateformes</option>
+            <option value="windows">Windows</option>
+            <option value="macos">macOS</option>
+            <option value="linux">Linux</option>
+            <option value="android">Android</option>
+            <option value="ios">iOS</option>
+          </select>
+          <select
+            value={sort}
+            onChange={(event) =>
+              setSort(event.target.value as 'recent' | 'title' | 'playtime' | 'added' | 'lastPlayed')
+            }
+            className="rounded-lg border border-white/12 bg-base px-3 py-2 text-sm text-ink-primary outline-none"
+            aria-label="Trier"
+          >
+            <option value="recent">Récents</option>
+            <option value="added">Ajout récent</option>
+            <option value="lastPlayed">Dernier lancement</option>
+            <option value="title">Titre</option>
+            <option value="playtime">Temps de jeu</option>
+          </select>
+          <div className="flex shrink-0 rounded-lg border border-white/12 bg-black/20 p-0.5">
+            <button
+              type="button"
+              onClick={() => updateLibrary('library', { view: 'grid' })}
+              aria-pressed={preferences.library.view === 'grid'}
+              aria-label="Vue en grille"
+              className={`inline-flex h-8 w-9 items-center justify-center rounded-md transition-colors ${
+                preferences.library.view === 'grid'
+                  ? 'bg-accent/15 text-accent'
+                  : 'text-ink-muted hover:text-ink-primary'
+              }`}
+            >
+              <LayoutGrid className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => updateLibrary('library', { view: 'list' })}
+              aria-pressed={preferences.library.view === 'list'}
+              aria-label="Vue en liste compacte"
+              className={`inline-flex h-8 w-9 items-center justify-center rounded-md transition-colors ${
+                preferences.library.view === 'list'
+                  ? 'bg-accent/15 text-accent'
+                  : 'text-ink-muted hover:text-ink-primary'
+              }`}
+            >
+              <List className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setFavoritesOnly((current) => !current)}
+            aria-pressed={favoritesOnly}
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+              favoritesOnly
+                ? 'border-amber-300/40 bg-amber-300/15 text-amber-100'
+                : 'border-white/12 bg-white/[0.03] text-ink-secondary hover:bg-white/[0.07]'
+            }`}
+          >
+            <Star className={`h-3 w-3 ${favoritesOnly ? 'fill-current' : ''}`} strokeWidth={1.9} aria-hidden="true" />
+            Favoris
+          </button>
+          <button
+            type="button"
+            onClick={() => setCollectionId('all')}
+            aria-pressed={collectionId === 'all'}
+            className={`rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+              collectionId === 'all'
+                ? 'border-accent/40 bg-accent/15 text-accent'
+                : 'border-white/12 bg-white/[0.03] text-ink-secondary hover:bg-white/[0.07]'
+            }`}
+          >
+            Tous les jeux
+          </button>
+          {preferences.data.collections.map((collection) => {
+            const count = collection.gameIds.filter((id) => games.some((game) => game.id === id)).length;
+            return (
+              <button
+                key={collection.id}
+                type="button"
+                onClick={() => setCollectionId(collection.id)}
+                aria-pressed={collectionId === collection.id}
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                  collectionId === collection.id
+                    ? 'border-accent/40 bg-accent/15 text-accent'
+                    : 'border-white/12 bg-white/[0.03] text-ink-secondary hover:bg-white/[0.07]'
+                }`}
+              >
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: collection.color }}
+                  aria-hidden="true"
+                />
+                {collection.name}
+                <span className="text-[10px] text-ink-muted">{count}</span>
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => {
+              setCreatingCollection((current) => !current);
+              setCollectionError(null);
+            }}
+            className="inline-flex items-center gap-1 rounded-full border border-dashed border-white/20 px-2.5 py-1 text-[11px] font-medium text-ink-muted transition-colors hover:border-white/35 hover:text-ink-primary"
+          >
+            <FolderPlus className="h-3 w-3" strokeWidth={1.9} aria-hidden="true" />
+            Nouvelle collection
+          </button>
+          {activeCollection ? (
+            <button
+              type="button"
+              onClick={() => setRemoveCollectionId(activeCollection.id)}
+              className="inline-flex items-center gap-1 rounded-full border border-white/12 px-2.5 py-1 text-[11px] font-medium text-ink-muted transition-colors hover:border-red-300/30 hover:text-red-200"
+            >
+              <Trash2 className="h-3 w-3" strokeWidth={1.9} aria-hidden="true" />
+              Supprimer
+            </button>
+          ) : null}
+        </div>
+
+        {creatingCollection ? (
+          <div className="flex flex-col gap-2 rounded-xl border border-white/10 bg-black/20 p-2.5 sm:flex-row sm:items-center">
+            <input
+              value={newCollectionName}
+              onChange={(event) => {
+                setNewCollectionName(event.target.value);
+                setCollectionError(null);
+              }}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') {
+                  event.preventDefault();
+                  createCollection();
+                }
+              }}
+              placeholder="Nom de la collection…"
+              className="w-full flex-1 rounded-lg border border-white/12 bg-black/20 px-3 py-1.5 text-xs text-ink-primary outline-none placeholder:text-ink-muted focus:border-accent/60"
+              autoFocus
+            />
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={createCollection}
+                className="rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-contrast"
+              >
+                Créer
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCreatingCollection(false);
+                  setNewCollectionName('');
+                  setCollectionError(null);
+                }}
+                className="rounded-lg border border-white/12 px-3 py-1.5 text-xs font-medium text-ink-secondary hover:bg-white/[0.06]"
+              >
+                Annuler
+              </button>
+            </div>
+            {collectionError ? (
+              <p className="text-[11px] text-red-200 sm:w-full">{collectionError}</p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {managesCollection ? (
+          <p className="text-[11px] text-ink-muted">
+            Collection « {activeCollection?.name} » : utilise le bouton sur chaque jeu pour l’ajouter ou le retirer.
+          </p>
+        ) : null}
       </div>
 
       {filtered.length === 0 ? (
@@ -713,20 +1038,130 @@ export function LibraryPage() {
           description={games.length === 0 ? 'Ajoute ton premier jeu ou utilise le scan pour découvrir les jeux installés.' : 'Essaie une autre recherche ou retire les filtres.'}
           action={games.length === 0 ? <Link to="/add" className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-contrast">Ajouter un jeu</Link> : undefined}
         />
+      ) : preferences.library.view === 'list' ? (
+        <div className="space-y-2">
+          {shown.map((game) => {
+            const inCollection = activeCollection?.gameIds.includes(game.id) ?? false;
+            return (
+              <div
+                key={game.id}
+                className={`flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] ${
+                  preferences.library.density === 'compact'
+                    ? 'p-2'
+                    : preferences.library.density === 'spacious'
+                      ? 'p-3.5'
+                      : 'p-2.5'
+                }`}
+              >
+                <div className="h-14 w-24 shrink-0 overflow-hidden rounded-lg bg-black/30 sm:h-16 sm:w-28">
+                  <CoverImage
+                    src={game.coverUrl}
+                    alt={game.title}
+                    fallbackTitle={game.title}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-ink-primary">{game.title}</p>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-ink-muted">
+                    {preferences.library.showPlatform ? <PlatformBadge platform={game.platform} /> : null}
+                    {preferences.library.showPlaytime ? (
+                      <span>{formatDuration(game.playtimeSeconds)}</span>
+                    ) : null}
+                    <span>{formatRelativeDate(game.lastLaunchedAt)}</span>
+                  </div>
+                </div>
+                {managesCollection ? (
+                  <button
+                    type="button"
+                    onClick={() => toggleGameInCollection(activeCollection!.id, game.id)}
+                    className={`shrink-0 rounded-lg border px-2 py-1 text-[10px] font-medium ${
+                      inCollection
+                        ? 'border-accent/40 bg-accent/15 text-accent'
+                        : 'border-white/14 text-ink-secondary hover:bg-white/[0.06]'
+                    }`}
+                  >
+                    {inCollection ? 'Retirer' : 'Ajouter'}
+                  </button>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={() => void toggleFavorite(game.id)}
+                  aria-label={game.favorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+                  className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border ${
+                    game.favorite
+                      ? 'border-amber-300/40 bg-amber-300/15 text-amber-200'
+                      : 'border-white/12 text-ink-muted hover:text-ink-primary'
+                  }`}
+                >
+                  <Star className={`h-3.5 w-3.5 ${game.favorite ? 'fill-current' : ''}`} strokeWidth={1.8} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => launch(game.id)}
+                  aria-label={`Lancer ${game.title}`}
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent text-accent-contrast"
+                >
+                  <Play className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRemoveId(game.id)}
+                  aria-label={`Retirer ${game.title} de la bibliothèque`}
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/12 text-ink-muted hover:text-ink-primary"
+                >
+                  <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+                </button>
+              </div>
+            );
+          })}
+        </div>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-          {filtered.map((game) => (
-            <GameCard
-              key={game.id}
-              game={game}
-              onLaunch={() => launch(game.id)}
-              onToggleFavorite={() => void toggleFavorite(game.id)}
-              onRemove={() => setRemoveId(game.id)}
-              onSetCover={() => void changeCover(game.id)}
-            />
-          ))}
+        <div className={`grid ${gridGap} ${gridColumns}`}>
+          {shown.map((game) => {
+            const inCollection = activeCollection?.gameIds.includes(game.id) ?? false;
+            return (
+              <div key={game.id} className="relative">
+                <GameCard
+                  game={game}
+                  onLaunch={() => launch(game.id)}
+                  onToggleFavorite={() => void toggleFavorite(game.id)}
+                  onRemove={() => setRemoveId(game.id)}
+                  onSetCover={() => void changeCover(game.id)}
+                />
+                {managesCollection ? (
+                  <button
+                    type="button"
+                    onClick={() => toggleGameInCollection(activeCollection!.id, game.id)}
+                    className={`absolute left-2 top-2 z-10 rounded-md border px-2 py-1 text-[10px] font-semibold backdrop-blur-sm ${
+                      inCollection
+                        ? 'border-accent/50 bg-accent/25 text-accent'
+                        : 'border-white/20 bg-black/45 text-white/85'
+                    }`}
+                  >
+                    {inCollection ? 'Retirer' : 'Ajouter'}
+                  </button>
+                ) : null}
+              </div>
+            );
+          })}
         </div>
       )}
+
+      {progressive && shown.length < filtered.length ? (
+        <div className="mt-4 flex flex-col items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setVisibleCount((count) => count + pageSize)}
+            className="rounded-lg border border-white/14 bg-white/[0.04] px-4 py-2 text-xs font-medium text-ink-primary hover:bg-white/[0.08]"
+          >
+            Afficher plus de jeux
+          </button>
+          <span className="text-[10px] text-ink-muted">
+            {shown.length} sur {filtered.length} affichés
+          </span>
+        </div>
+      ) : null}
 
       <ConfirmDialog
         open={removeId !== null}
@@ -745,12 +1180,31 @@ export function LibraryPage() {
         open={pendingScript !== null}
         onClose={() => setPendingScript(null)}
         onConfirm={() => {
-          if (pendingScript) void launchGame(pendingScript, true);
+          if (pendingScript) {
+            const game = games.find((item) => item.id === pendingScript);
+            if (game) {
+              requestGameLaunch({ id: game.id, title: game.title, allowScripts: true });
+            }
+          }
           setPendingScript(null);
         }}
         title="Lancer un script ?"
         description="Ce fichier est un script ou un batch. Il peut exécuter des commandes sur cet appareil."
         confirmLabel="Lancer quand même"
+        destructive
+      />
+
+      <ConfirmDialog
+        open={removeCollectionId !== null}
+        onClose={() => setRemoveCollectionId(null)}
+        onConfirm={() => {
+          if (removeCollectionId) removeCollection(removeCollectionId);
+          if (removeCollectionId && collectionId === removeCollectionId) setCollectionId('all');
+          setRemoveCollectionId(null);
+        }}
+        title="Supprimer cette collection ?"
+        description="Les jeux restent dans la bibliothèque. Seul le groupe est supprimé."
+        confirmLabel="Supprimer"
         destructive
       />
     </div>
@@ -885,6 +1339,9 @@ export function AddGamePage() {
               placeholder="Chemin d’une image PNG, JPG ou WebP"
               className="w-full rounded-lg border border-white/14 bg-black/20 px-3 py-2.5 font-mono text-xs text-ink-primary outline-none placeholder:text-ink-muted focus:border-accent/60"
             />
+            <span className="mt-1 block text-[11px] text-ink-muted">
+              Laisse vide pour la jaquette automatique : 11 formats de visuel par jeu et plus de 50 000 icônes d’applications.
+            </span>
           </label>
           <button type="button" onClick={() => void chooseCover()} className="mt-6 inline-flex h-[42px] items-center justify-center gap-1.5 rounded-lg border border-white/14 bg-white/[0.05] px-3 text-xs font-medium text-ink-primary hover:bg-white/[0.09]">
             <ImageIcon className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
@@ -954,6 +1411,7 @@ export function KnownPage() {
   const startScan = useLauncherStore((state) => state.startScan);
   const cancelScan = useLauncherStore((state) => state.cancelScan);
   const scanAction = useLauncherStore((state) => state.scanAction);
+  const preferences = usePreferences();
   const [query, setQuery] = useState('');
 
   useEffect(() => {
@@ -1063,6 +1521,35 @@ export function KnownPage() {
         </div>
       )}
 
+      {preferences.scan.journal && preferences.data.scanLog.length > 0 ? (
+        <section className="mt-5 rounded-xl border border-white/10 bg-white/[0.025] p-3.5">
+          <h2 className="text-sm font-semibold text-ink-primary">Journal du scan</h2>
+          <p className="mt-0.5 text-[11px] text-ink-muted">
+            Les douze derniers scans de cet appareil. Rien n’est envoyé.
+          </p>
+          <ul className="mt-2 space-y-1">
+            {preferences.data.scanLog.map((entry) => (
+              <li
+                key={entry.at}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/6 bg-black/15 px-2.5 py-1.5 text-[11px] text-ink-secondary"
+              >
+                <span className="text-ink-muted">
+                  {new Date(entry.at).toLocaleString('fr-FR', {
+                    dateStyle: 'short',
+                    timeStyle: 'short',
+                  })}
+                </span>
+                <span>
+                  {entry.scanned} dossier(s) · {entry.candidates} jeu(x) · {entry.errors} erreur(s)
+                </span>
+                <span className="tabular-nums text-ink-muted">
+                  {Math.max(1, Math.round(entry.durationMs / 1000))} s
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }
@@ -1197,10 +1684,14 @@ export function SettingsPage() {
     <div className="max-w-3xl">
       <PageHeader title="Réglages" description="Apparence, confidentialité et données locales. Tout est enregistré sur cet appareil." />
 
+      <PreferencesHub />
+      <DiagnosticsPanel />
+
       <section className="liquid-glass-panel rounded-2xl border border-white/12 bg-white/[0.04] p-5">
         <h2 className="text-sm font-semibold text-ink-primary">Apparence</h2>
         <p className="mt-1 text-xs text-ink-secondary">
-          Des thèmes de base, dont DedSec, plus tes thèmes personnels. Les modifications restent sur ce compte local.
+          Des thèmes de base et des thèmes personnels. Les modifications restent sur ce compte local.
+          Un signal pirate dort peut-être dans l’interface.
         </p>
         <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
           <div>

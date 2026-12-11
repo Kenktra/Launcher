@@ -73,6 +73,9 @@ interface CustomizerState {
   jellyEnabled: boolean;
   jellyIntensity: number;
   jellySpeed: number;
+  /** Le thème et le fond DedSec sont cachés jusqu’au code secret. */
+  dedsecUnlocked: boolean;
+  unlockDedsec: () => void;
   setJellyEnabled: (value: boolean) => void;
   setJellyIntensity: (value: number) => void;
   setJellySpeed: (value: number) => void;
@@ -157,6 +160,12 @@ export const useCustomizerStore = create<CustomizerState>()(
       jellyEnabled: false,
       jellyIntensity: 85,
       jellySpeed: 1,
+      dedsecUnlocked: false,
+
+      unlockDedsec: () => {
+        if (get().dedsecUnlocked) return;
+        set({ dedsecUnlocked: true });
+      },
 
       setJellyEnabled: (value) => set({ jellyEnabled: Boolean(value) }),
 
@@ -515,6 +524,7 @@ export const useCustomizerStore = create<CustomizerState>()(
         jellyEnabled: state.jellyEnabled,
         jellyIntensity: state.jellyIntensity,
         jellySpeed: state.jellySpeed,
+        dedsecUnlocked: state.dedsecUnlocked,
       }),
     },
   ),

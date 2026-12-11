@@ -4,6 +4,7 @@ import {
   Gamepad2,
   Image as ImageIcon,
   Loader2,
+  Lock,
   MousePointer2,
   Play,
   RotateCcw,
@@ -21,6 +22,7 @@ import {
   DEFAULT_BACKGROUND_ID,
   pageKeyForPath,
   resolveBackgroundId,
+  visibleBackgroundOptions,
 } from './backgrounds/catalog';
 import { useLauncherStore } from './store';
 import { useGameHoverRipple } from './hoverRipple';
@@ -201,7 +203,7 @@ export function GameCard({
           alt={game.title}
           fallbackTitle={game.title}
           fallbackSubtitle={PLATFORM_LABELS[game.platform]}
-          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+          className="h-full w-full transition-transform duration-500 group-hover:scale-[1.04]"
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3">
@@ -268,6 +270,7 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
   const selectTheme = useCustomizerStore((state) => state.selectTheme);
   const resetTheme = useCustomizerStore((state) => state.resetTheme);
   const isThemeModified = useCustomizerStore((state) => state.isThemeModified);
+  const dedsecUnlocked = useCustomizerStore((state) => state.dedsecUnlocked);
   const saveSettings = useLauncherStore((state) => state.saveSettings);
   const [open, setOpen] = useState(false);
   const [resetTarget, setResetTarget] = useState<string | null>(null);
@@ -287,8 +290,9 @@ export function ThemeSwitcher({ compact = false }: { compact?: boolean }) {
   const activeName = activeCustom?.name ?? activeTheme.name;
   const activeModified = !activeCustom && isThemeModified(selectedThemeId);
 
+  const showDedsec = dedsecUnlocked || themeId === 'dedsec';
   const entries = [
-    ...LIQUID_GLASS_THEME_LIST.map((theme) => ({
+    ...LIQUID_GLASS_THEME_LIST.filter((theme) => theme.id !== 'dedsec' || showDedsec).map((theme) => ({
       id: theme.id,
       name: theme.name,
       subtitle: theme.subtitle,
@@ -438,6 +442,7 @@ export function InterfaceCustomizer() {
   const customizeUi = useThemeStore((state) => state.customizeUi);
   const resetCustomization = useThemeStore((state) => state.resetCustomization);
   const location = useLocation();
+  const dedsecUnlocked = useCustomizerStore((state) => state.dedsecUnlocked);
   const [open, setOpen] = useState(false);
   const [backgroundPage, setBackgroundPage] = useState(() => pageKeyForPath(location.pathname));
 
@@ -445,6 +450,7 @@ export function InterfaceCustomizer() {
   const backgroundId = resolveBackgroundId(backgrounds[backgroundPage]);
   const backgroundOption =
     BACKGROUND_OPTIONS.find((option) => option.id === backgroundId) ?? BACKGROUND_OPTIONS[0];
+  const backgroundOptions = visibleBackgroundOptions(dedsecUnlocked || backgroundId === 'dedsec');
   const backgroundPageLabel =
     BACKGROUND_PAGES.find((page) => page.key === backgroundPage)?.label ?? 'Accueil';
 
@@ -597,11 +603,11 @@ export function InterfaceCustomizer() {
                 <p className="text-xs font-medium text-ink-primary">Fonds animés</p>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-ink-muted">
                   Choisis un fond différent pour chaque page. Les couleurs viennent du thème actif.{' '}
-                  {BACKGROUND_OPTIONS.filter((option) => option.reactive).length} fonds réagissent à la souris.
+                  {backgroundOptions.filter((option) => option.reactive).length} fonds réagissent à la souris.
                 </p>
               </div>
               <span className="rounded-full border border-accent/35 bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent">
-                {BACKGROUND_OPTIONS.length} choix
+                {backgroundOptions.length} choix
               </span>
             </div>
 
@@ -637,7 +643,7 @@ export function InterfaceCustomizer() {
             </div>
 
             <div className="mt-3 grid max-h-80 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
-              {BACKGROUND_OPTIONS.map((option) => {
+              {backgroundOptions.map((option) => {
                 const active = backgroundId === option.id;
                 return (
                   <button
@@ -673,6 +679,12 @@ export function InterfaceCustomizer() {
             </div>
             <p className="mt-2 text-[10px] leading-relaxed text-ink-muted">
               Survole une vignette pour voir son mouvement. Le fond de la page Réglages change tout de suite ; les autres pages gardent leur propre choix.
+            </p>
+            <p className="mt-1 flex items-center gap-1 text-[10px] leading-relaxed text-ink-muted">
+              <Lock className="h-3 w-3 shrink-0" strokeWidth={1.8} aria-hidden="true" />
+              {dedsecUnlocked
+                ? 'Signal pirate débloqué : le fond DedSec est disponible.'
+                : 'Un fond classifié attend un mot-clé. Tape-le au clavier, hors d’un champ de saisie.'}
             </p>
           </div>
 

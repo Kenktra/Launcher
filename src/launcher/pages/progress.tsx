@@ -1,13 +1,20 @@
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   Award,
   Check,
+  ClipboardCheck,
+  Flame,
   Gamepad2,
   Lock,
+  Share2,
   Sparkles,
   Star,
+  Target,
   Timer,
   TrendingUp,
+  Trophy,
+  Users,
 } from 'lucide-react';
 import { EmptyState, PageHeader, StatCard, formatDuration, formatRelativeDate } from '@/launcher/components';
 import { useAccountPreferences } from '@/launcher/accountPreferences';
@@ -22,6 +29,14 @@ import {
 } from '@/launcher/localProgress';
 import { useLauncherStore } from '@/launcher/store';
 import { ProfileBadgeGrid } from '@/launcher/profileBadges';
+import {
+  FLAME_LABELS,
+  computeStreak,
+  flameLevel,
+  lastSevenDays,
+  usePreferences,
+} from '@/launcher/preferences';
+import { useToastStore } from '@/stores/toastStore';
 
 export function ProgressionCard({ progress }: { progress: LocalProgress }) {
   return (
@@ -114,30 +129,313 @@ export function AchievementsGrid({ achievements }: { achievements: LocalAchievem
   );
 }
 
+function startOfWeek(now = new Date()): Date {
+  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const day = date.getDay();
+  const offset = day === 0 ? 6 : day - 1;
+  date.setDate(date.getDate() - offset);
+  return date;
+}
+
+function sessionDateLabel(value: string): string {
+  const [year, month, day] = value.split('-').map(Number);
+  if (!year || !month || !day) return '—';
+  return new Date(year, month - 1, day).toLocaleDateString('fr-FR', { weekday: 'short' });
+}
+
+function WeeklyActivity({ days }: { days: string[] }) {
+  const week = lastSevenDays(days);
+  return (
+    <div className="rounded-2xl border border-white/10 bg-black/15 p-4">
+      <h2 className="text-sm font-semibold text-ink-primary">Cette semaine</h2>
+      <p className="mt-1 text-[11px] text-ink-muted">
+        Jours où un jeu a été lancé depuis cet appareil.
+      </p>
+      <div className="mt-3 flex items-end justify-between gap-1.5" aria-hidden="true">
+        {week.map((day) => (
+          <div key={day.key} className="flex flex-1 flex-col items-center gap-1">
+            <span
+              className={`w-full rounded-t-md border transition-colors ${
+                day.active
+                  ? 'border-accent/50 bg-accent/70'
+                  : 'border-white/10 bg-white/[0.06]'
+              }`}
+              style={{ height: day.active ? 44 : 18 }}
+            />
+            <span className="text-[9px] uppercase tracking-wide text-ink-muted">
+              {sessionDateLabel(day.key)}
+            </span>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 text-[10px] text-ink-muted">
+        {week.filter((day) => day.active).length} jour(s) actif(s) sur 7.
+      </p>
+    </div>
+  );
+}
+
+function StreakCard({
+  streak,
+  flames,
+}: {
+  streak: number;
+  flames: boolean;
+}) {
+  const level = flameLevel(streak);
+  const label = FLAME_LABELS[level];
+  return (
+    <div className="relative overflow-hidden rounded-2xl border border-orange-300/20 bg-gradient-to-br from-orange-500/[0.12] via-amber-400/[0.05] to-transparent p-4">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-sm font-semibold text-ink-primary">Série de jours</h2>
+          <p className="mt-1 text-[11px] text-ink-muted">
+            Une flamme grandit à 3, 7, 14 et 30 jours.
+          </p>
+        </div>
+        <span
+          className={`inline-flex h-12 w-12 items-center justify-center rounded-xl border ${
+            streak > 0
+              ? 'border-orange-300/35 bg-orange-400/15 text-orange-200'
+              : 'border-white/12 bg-white/[0.05] text-ink-muted'
+          }`}
+          aria-hidden="true"
+        >
+          {flames ? (
+            <Flame
+              strokeWidth={1.8}
+              fill={streak > 0 ? 'currentColor' : 'none'}
+              style={{ width: 18 + level * 4, height: 18 + level * 4 }}
+            />
+          ) : (
+            <Timer className="h-5 w-5" strokeWidth={1.8} />
+          )}
+        </span>
+      </div>
+      <p className="mt-3 flex items-baseline gap-2">
+        <span className="text-3xl font-semibold tabular-nums text-ink-primary">{streak}</span>
+        <span className="text-xs text-ink-secondary">
+          {streak === 1 ? 'jour de suite' : 'jours de suite'} · {label}
+        </span>
+      </p>
+      <div className="mt-2 flex gap-1" aria-hidden="true">
+        {Array.from({ length: 5 }).map((_, index) => (
+          <span
+            key={index}
+            className={`h-1.5 flex-1 rounded-full ${
+              index < level ? 'bg-orange-300/80' : 'bg-white/10'
+            }`}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+interface Challenge {
+  id: string;
+  title: string;
+  target: number;
+  value: number;
+  unit: string;
+}
+
+function ChallengesPanel({ challenges }: { challenges: Challenge[] }) {
+  return (
+    <div className="grid gap-2 sm:grid-cols-2">
+      {challenges.map((challenge) => {
+        const done = challenge.value >= challenge.target;
+        const percent = Math.min(100, Math.round((challenge.value / challenge.target) * 100));
+        return (
+          <div
+            key={challenge.id}
+            className={`rounded-xl border p-3 ${
+              done ? 'border-emerald-300/25 bg-emerald-300/[0.06]' : 'border-white/10 bg-black/15'
+            }`}
+          >
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-xs font-semibold text-ink-primary">{challenge.title}</p>
+              {done ? (
+                <Trophy className="h-3.5 w-3.5 shrink-0 text-emerald-200" strokeWidth={1.9} aria-hidden="true" />
+              ) : (
+                <Target className="h-3.5 w-3.5 shrink-0 text-ink-muted" strokeWidth={1.9} aria-hidden="true" />
+              )}
+            </div>
+            <div
+              className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10"
+              role="progressbar"
+              aria-label={challenge.title}
+              aria-valuemin={0}
+              aria-valuemax={challenge.target}
+              aria-valuenow={Math.min(challenge.value, challenge.target)}
+            >
+              <div className="h-full rounded-full bg-accent" style={{ width: `${percent}%` }} />
+            </div>
+            <p className="mt-1.5 text-[10px] text-ink-muted">
+              {Math.min(challenge.value, challenge.target)} / {challenge.target} {challenge.unit}
+            </p>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function ProgressPage() {
   const games = useLauncherStore((state) => state.games);
   const profile = useLauncherStore((state) => state.profile);
   const preferences = useAccountPreferences(profile?.pseudo);
+  const launcherPreferences = usePreferences();
+  const pushToast = useToastStore((state) => state.pushToast);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareText, setShareText] = useState('');
+
   const progress = computeLocalProgress(games);
   const achievements = computeLocalAchievements(games, profile);
   const unlocked = achievements.filter((achievement) => achievement.unlocked).length;
   const sortedGames = [...games].sort((a, b) => b.playtimeSeconds - a.playtimeSeconds);
 
+  const weekStart = useMemo(() => startOfWeek().getTime(), []);
+  const weekSessions = useMemo(
+    () =>
+      launcherPreferences.data.sessions.filter(
+        (session) => new Date(session.at).getTime() >= weekStart,
+      ),
+    [launcherPreferences.data.sessions, weekStart],
+  );
+  const weekGames = useMemo(
+    () => new Set(weekSessions.map((session) => session.gameId)).size,
+    [weekSessions],
+  );
+  const weekDays = useMemo(
+    () =>
+      lastSevenDays(launcherPreferences.data.activityDays).filter((day) => day.active).length,
+    [launcherPreferences.data.activityDays],
+  );
+  const streak = useMemo(
+    () => computeStreak(launcherPreferences.data.activityDays),
+    [launcherPreferences.data.activityDays],
+  );
+  const goalSessions = Math.max(
+    1,
+    Math.round(launcherPreferences.progress.weeklyGoalMinutes / 45),
+  );
+
+  const challenges: Challenge[] = [
+    {
+      id: 'week-games',
+      title: 'Jouer à 3 jeux différents cette semaine',
+      target: 3,
+      value: weekGames,
+      unit: 'jeu(x)',
+    },
+    {
+      id: 'week-days',
+      title: 'Lancer un jeu sur 3 jours différents',
+      target: 3,
+      value: weekDays,
+      unit: 'jour(s)',
+    },
+    {
+      id: 'week-sessions',
+      title: 'Atteindre l’objectif de sessions',
+      target: goalSessions,
+      value: weekSessions.length,
+      unit: 'session(s)',
+    },
+    {
+      id: 'first-achievement',
+      title: 'Débloquer un succès local',
+      target: 1,
+      value: unlocked > 0 ? 1 : 0,
+      unit: 'succès',
+    },
+  ];
+
+  const orderedAchievements = launcherPreferences.progress.highlightAchievements
+    ? [...achievements].sort((a, b) => Number(b.unlocked) - Number(a.unlocked))
+    : achievements;
+  const recentUnlocked = achievements.filter((achievement) => achievement.unlocked).slice(0, 4);
+
+  const share = async () => {
+    const text = [
+      'Game Launcher — ma progression',
+      `Niveau ${progress.level} (${progress.levelTitle}) · ${progress.xp} XP`,
+      `Série : ${streak} jour(s) de suite`,
+      `Jeux : ${progress.games} · Temps cumulé : ${formatDuration(progress.totalPlaytimeSeconds)}`,
+      `Cette semaine : ${weekSessions.length} session(s), ${weekGames} jeu(x) différent(s)`,
+      `Succès : ${unlocked} / ${achievements.length}`,
+    ].join('\n');
+    setShareText(text);
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('clipboard indisponible');
+      await navigator.clipboard.writeText(text);
+      setShareOpen(false);
+      pushToast({
+        tone: 'success',
+        title: 'Progression copiée',
+        description: 'Le résumé est dans le presse-papiers, prêt à être partagé.',
+      });
+    } catch {
+      setShareOpen(true);
+      pushToast({
+        tone: 'info',
+        title: 'Copie manuelle',
+        description: 'Le presse-papiers n’est pas disponible. Sélectionne le texte affiché.',
+      });
+    }
+  };
+
   return (
     <div>
       <PageHeader
         title="Ma progression"
-        description="XP, niveau et succès calculés uniquement avec les données de cet appareil. Aucun serveur n’est nécessaire."
+        description="XP, niveau, série et succès calculés uniquement avec les données de cet appareil. Aucun serveur n’est nécessaire."
         actions={
-          <Link
-            to="/control-center/modules/xp-levels"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/14 bg-white/[0.04] px-3 py-2 text-sm font-medium text-ink-primary hover:bg-white/[0.08]"
-          >
-            <TrendingUp className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-            Détail du module
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            {launcherPreferences.progress.shareCaptures ? (
+              <button
+                type="button"
+                onClick={() => void share()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/14 bg-white/[0.04] px-3 py-2 text-sm font-medium text-ink-primary hover:bg-white/[0.08]"
+              >
+                <Share2 className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                Partager
+              </button>
+            ) : null}
+            <Link
+              to="/control-center/modules/xp-levels"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/14 bg-white/[0.04] px-3 py-2 text-sm font-medium text-ink-primary hover:bg-white/[0.08]"
+            >
+              <TrendingUp className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+              Détail du module
+            </Link>
+          </div>
         }
       />
+
+      {shareOpen ? (
+        <div className="mb-4 rounded-xl border border-white/12 bg-black/20 p-3">
+          <label className="block text-[11px] font-medium text-ink-secondary" htmlFor="share-text">
+            Résumé à copier
+          </label>
+          <textarea
+            id="share-text"
+            readOnly
+            value={shareText}
+            rows={6}
+            className="mt-1.5 w-full rounded-lg border border-white/12 bg-black/30 px-2.5 py-2 font-mono text-[11px] text-ink-primary outline-none focus:border-accent/60"
+            onFocus={(event) => event.currentTarget.select()}
+          />
+          <button
+            type="button"
+            onClick={() => setShareOpen(false)}
+            className="mt-2 rounded-lg border border-white/12 px-2.5 py-1.5 text-[11px] text-ink-secondary hover:bg-white/[0.06]"
+          >
+            Fermer
+          </button>
+        </div>
+      ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
@@ -153,10 +451,10 @@ export function ProgressPage() {
           icon={<Gamepad2 className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />}
         />
         <StatCard
-          label="Favoris"
-          value={String(progress.favorites)}
-          detail="Jeux marqués comme favoris"
-          icon={<Star className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />}
+          label="Sessions cette semaine"
+          value={String(weekSessions.length)}
+          detail={`Objectif : ${goalSessions} session(s)`}
+          icon={<ClipboardCheck className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />}
         />
         <StatCard
           label="Succès"
@@ -166,6 +464,13 @@ export function ProgressPage() {
         />
       </div>
 
+      <div className="mt-6 grid gap-3 lg:grid-cols-2">
+        {launcherPreferences.progress.streak ? (
+          <StreakCard streak={streak} flames={launcherPreferences.progress.flames} />
+        ) : null}
+        <WeeklyActivity days={launcherPreferences.data.activityDays} />
+      </div>
+
       <section data-guide="progress-xp" className="mt-6">
         <div className="mb-2 flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-accent" strokeWidth={1.8} aria-hidden="true" />
@@ -173,6 +478,63 @@ export function ProgressPage() {
         </div>
         <ProgressionCard progress={progress} />
       </section>
+
+      {launcherPreferences.progress.highlightAchievements && recentUnlocked.length > 0 ? (
+        <section className="mt-6">
+          <h2 className="text-base font-semibold tracking-tight text-ink-primary">
+            Succès récents
+          </h2>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {recentUnlocked.map((achievement) => (
+              <span
+                key={achievement.id}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-300/25 bg-emerald-300/[0.08] px-2.5 py-1 text-[11px] font-medium text-emerald-100"
+              >
+                <Check className="h-3 w-3" strokeWidth={2.4} aria-hidden="true" />
+                {achievement.title}
+              </span>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {launcherPreferences.progress.challenges ? (
+        <section className="mt-6">
+          <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight text-ink-primary">
+            <Target className="h-4 w-4 text-accent" strokeWidth={1.8} aria-hidden="true" />
+            Défis de la semaine
+          </h2>
+          <p className="mt-1 text-xs text-ink-secondary">
+            Calculés avec les lancements enregistrés cette semaine sur cet appareil.
+          </p>
+          <div className="mt-3">
+            <ChallengesPanel challenges={challenges} />
+          </div>
+        </section>
+      ) : null}
+
+      {launcherPreferences.progress.friendsActivity ? (
+        <section className="mt-6">
+          <h2 className="flex items-center gap-2 text-base font-semibold tracking-tight text-ink-primary">
+            <Users className="h-4 w-4 text-accent" strokeWidth={1.8} aria-hidden="true" />
+            Activité des amis
+          </h2>
+          <div className="mt-2 rounded-xl border border-dashed border-white/12 bg-white/[0.02] p-4">
+            <p className="text-xs leading-relaxed text-ink-secondary">
+              L’activité des amis arrive avec le serveur central. Aucun nom d’ami n’est inventé
+              ici : cette section restera vide tant que le serveur et les comptes en ligne ne
+              seront pas disponibles.
+            </p>
+            <Link
+              to="/control-center/modules/friends"
+              className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-medium text-accent underline decoration-accent/40 underline-offset-4"
+            >
+              Voir le module Amis
+              <TrendingUp className="h-3 w-3" strokeWidth={1.8} aria-hidden="true" />
+            </Link>
+          </div>
+        </section>
+      ) : null}
 
       <section className="mt-6">
         <ProfileBadgeGrid games={games} profile={profile} />
@@ -247,9 +609,12 @@ export function ProgressPage() {
         <h2 className="text-base font-semibold tracking-tight text-ink-primary">Succès locaux</h2>
         <p className="mt-1 text-xs text-ink-secondary">
           Chaque succès dépend d’un fait vérifiable sur cet appareil.
+          {launcherPreferences.progress.weeklyGoalMinutes > 0
+            ? ` Objectif hebdomadaire : ${formatDuration(launcherPreferences.progress.weeklyGoalMinutes * 60)}.`
+            : ''}
         </p>
         <div className="mt-3">
-          <AchievementsGrid achievements={achievements} />
+          <AchievementsGrid achievements={orderedAchievements} />
         </div>
       </section>
 
