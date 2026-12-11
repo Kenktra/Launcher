@@ -141,7 +141,7 @@ class ThemeWaveEngine {
 
   configure(partial: Partial<WaveConfig>): void {
     this.config = {
-      durationMs: clamp(partial.durationMs ?? this.config.durationMs, 320, 3200),
+      durationMs: clamp(partial.durationMs ?? this.config.durationMs, 200, 1500),
       edgeIrregularity: clamp(
         partial.edgeIrregularity ?? this.config.edgeIrregularity,
         0,
@@ -253,11 +253,24 @@ class ThemeWaveEngine {
     );
     this.emit();
 
+    // Clavier et tactile n'envoient pas de coordonnées : aucun pointermove ne
+    // viendra effacer l'état « pointeur sur une carte ». On le libère ici,
+    // sinon l'onde resterait pleine jusqu'au prochain mouvement de souris.
+    const releasedWithoutPointer = point === undefined;
+    if (releasedWithoutPointer) this.pointerOverCard = false;
+
     const hasOtherActive = this.waves.some(
       (item) => item.id !== token && item.phase !== 'retracting' && !item.released,
     );
     if (hasOtherActive) return;
-    if (document.querySelector('.game-card:hover')) return;
+    const hoverCapable =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(hover: hover)').matches
+        : true;
+    // Sur un écran tactile, un `:hover` collant ne doit pas bloquer la sortie.
+    if (!releasedWithoutPointer && hoverCapable && document.querySelector('.game-card:hover')) {
+      return;
+    }
 
     this.pendingExitPoint = point;
     this.clearLeaveTimer();

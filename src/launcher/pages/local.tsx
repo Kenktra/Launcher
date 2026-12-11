@@ -1798,9 +1798,10 @@ export function SettingsPage() {
           Survol des jeux
         </h2>
         <p className="mt-1 text-xs text-ink-secondary">
-          Au survol, une onde part du centre de la jaquette et recolore les éléments de
-          l’interface un par un, du plus proche au plus lointain. Les couleurs viennent de la
-          jaquette ; elle-même garde ses vraies couleurs.
+          Au survol, une onde part du centre de la jaquette et teinte l’interface derrière un
+          front organique. La texture, les ombres et le contraste restent lisibles. Les couleurs
+          viennent de la jaquette ; elle-même garde ses vraies couleurs. Le clavier déclenche la
+          même onde.
         </p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <label className="block sm:col-span-2">
