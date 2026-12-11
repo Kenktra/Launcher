@@ -58,6 +58,9 @@
         ],
         "displayLanguageSelector": true,
         "installerIcon": "icons/icon.ico"
+      },
+      "wix": {
+        "language": "fr-FR"
       }
     }
   },

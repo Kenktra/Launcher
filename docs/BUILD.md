@@ -279,6 +279,16 @@ Le job `release` publie aussi des copies sans numéro de version
 les liens stables du `README.md`. Ces liens ne fonctionnent qu'après la
 publication de la release.
 
+### Installateurs Windows
+
+- **NSIS** : installation par utilisateur (`currentUser`), langues
+  français/anglais avec sélecteur au lancement, icône de l'application.
+- **MSI** : localisé en français (`bundle.windows.wix.language = "fr-FR"`).
+  Un seul MSI est publié ; le job `release` normalise tous les `*.msi` vers
+  `GameLauncher-<version>-windows-x64.msi`.
+- Aucun des deux n'est signé : SmartScreen affiche un avertissement au premier
+  lancement (voir ci-dessous).
+
 ## Distribution et avertissements
 
 - **Windows** : les binaires ne sont pas signés. SmartScreen peut afficher
