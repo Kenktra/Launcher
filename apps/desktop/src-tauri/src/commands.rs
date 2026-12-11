@@ -517,7 +517,7 @@ pub fn launcher_launch_game(
 
     #[cfg(windows)]
     {
-        let mut guard = db
+        let guard = db
             .lock()
             .map_err(|_| "La base locale est indisponible.".to_string())?;
         let target = guard.get_launch_target(&game_id).map_err(err)?;

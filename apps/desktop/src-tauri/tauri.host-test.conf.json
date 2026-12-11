@@ -21,6 +21,7 @@
   "bundle": {
     "active": true,
     "targets": ["nsis", "msi"],
+    "createUpdaterArtifacts": false,
     "shortDescription": "Version test Windows 11 du host local Game Launcher.",
     "longDescription": "Version test de Game Launcher pour Windows 11. Le host local reste sur ce PC et se contrôle depuis l'application."
   }

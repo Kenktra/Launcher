@@ -982,7 +982,7 @@ dependencies = [
 
 [[package]]
 name = "gamelauncher-desktop"
-version = "1.4.0"
+version = "1.4.1"
 dependencies = [
  "launcher-core",
  "serde",
