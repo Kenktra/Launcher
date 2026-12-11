@@ -24,6 +24,7 @@ import {
   useThemeStore,
 } from '@/stores/themeStore';
 import { useToastStore } from '@/stores/toastStore';
+import { DEFAULT_THEME_WAVE_CONFIG } from '@/theme/waveConfig';
 
 export function SettingsPage() {
   const user = useAuthStore((s) => s.user);
@@ -36,6 +37,9 @@ export function SettingsPage() {
   const setGlassMaterial = useThemeStore((s) => s.setGlassMaterial);
   const resetGlassMaterial = useThemeStore((s) => s.resetGlassMaterial);
   const setInstallRoot = useThemeStore((s) => s.setInstallRoot);
+  const waveConfig = useThemeStore((s) => s.waveConfig) ?? DEFAULT_THEME_WAVE_CONFIG;
+  const setWaveConfig = useThemeStore((s) => s.setWaveConfig);
+  const resetWaveConfig = useThemeStore((s) => s.resetWaveConfig);
 
   const isDesktop = useDesktopStore((s) => s.isDesktop);
   const runtimeEnv = useDesktopStore((s) => s.runtimeEnv);
@@ -391,6 +395,103 @@ export function SettingsPage() {
                 <div className="text-[11px] text-ink-secondary">Éléments interactifs &amp; focus</div>
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 3: Hover theme wave (extracted cover palette) */}
+      <section className="glass-tier-3 space-y-5 rounded-2xl border border-border-subtle p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <Sparkles className="h-5 w-5 text-accent" strokeWidth={1.75} aria-hidden="true" />
+            <div>
+              <h2 className="text-base font-bold text-ink-primary">
+                Onde de thème au survol des jeux
+              </h2>
+              <p className="text-xs text-ink-secondary">
+                Chaque carte propage les trois couleurs dominantes de sa jaquette depuis son centre.
+                Le fond animé et les contrôles sont recolorés pixel par pixel derrière le front.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              resetWaveConfig();
+              pushToast({
+                tone: 'info',
+                title: 'Onde réinitialisée',
+                description: 'Durée, irrégularité et liseré restaurés.',
+              });
+            }}
+            className="glass-tier-2 inline-flex items-center gap-1.5 rounded-xl border border-border-subtle px-3 py-1.5 text-xs font-medium text-ink-secondary hover:text-ink-primary"
+          >
+            <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+            Réinitialiser l’onde
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="rounded-xl border border-border-subtle bg-base/60 p-4">
+            <div className="flex items-center justify-between text-xs">
+              <label htmlFor="wave-duration-slider" className="font-semibold text-ink-primary">
+                Durée de propagation
+              </label>
+              <span className="font-mono text-accent">{waveConfig.durationMs} ms</span>
+            </div>
+            <input
+              id="wave-duration-slider"
+              type="range"
+              min={500}
+              max={2600}
+              step={50}
+              value={waveConfig.durationMs}
+              onChange={(e) => setWaveConfig({ durationMs: Number(e.target.value) })}
+              className="mt-2 w-full accent-[var(--accent-primary)]"
+            />
+          </div>
+
+          <div className="rounded-xl border border-border-subtle bg-base/60 p-4">
+            <div className="flex items-center justify-between text-xs">
+              <label htmlFor="wave-edge-slider" className="font-semibold text-ink-primary">
+                Irrégularité du contour
+              </label>
+              <span className="font-mono text-accent">
+                {Math.round(waveConfig.edgeIrregularity * 100)}%
+              </span>
+            </div>
+            <input
+              id="wave-edge-slider"
+              type="range"
+              min={0}
+              max={100}
+              value={Math.round(waveConfig.edgeIrregularity * 100)}
+              onChange={(e) =>
+                setWaveConfig({ edgeIrregularity: Number(e.target.value) / 100 })
+              }
+              className="mt-2 w-full accent-[var(--accent-primary)]"
+            />
+          </div>
+
+          <div className="rounded-xl border border-border-subtle bg-base/60 p-4">
+            <div className="flex items-center justify-between text-xs">
+              <label htmlFor="wave-rim-slider" className="font-semibold text-ink-primary">
+                Liseré du front
+              </label>
+              <span className="font-mono text-accent">
+                {Math.round(waveConfig.rimOpacity * 100)}%
+              </span>
+            </div>
+            <input
+              id="wave-rim-slider"
+              type="range"
+              min={0}
+              max={100}
+              value={Math.round(waveConfig.rimOpacity * 100)}
+              onChange={(e) => setWaveConfig({ rimOpacity: Number(e.target.value) / 100 })}
+              className="mt-2 w-full accent-[var(--accent-primary)]"
+            />
           </div>
         </div>
       </section>

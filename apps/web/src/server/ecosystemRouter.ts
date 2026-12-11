@@ -18,7 +18,7 @@ import type {
   StatisticsPeriodFilter,
   TimePointMetricDto,
   UniverseThresholdsConfigDto,
-} from '../../shared/contracts/index';
+} from '@shared/contracts';
 import {
   calculateEffectivePlaySeconds,
   canViewerAccessDomain,

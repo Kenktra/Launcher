@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import { DEFAULT_THEME_WAVE_CONFIG, type ThemeWaveConfig } from '@/theme/waveConfig';
 
 export type LiquidGlassThemeId =
   | 'silver-mist'
@@ -618,6 +619,7 @@ interface ThemeState {
   customAccentHex: string;
   sidebarCollapsed: boolean;
   installRoot: string;
+  waveConfig: ThemeWaveConfig;
   setThemeId: (themeId: LiquidGlassThemeId) => void;
   setGlassMaterial: (partial: Partial<LiquidGlassMaterialConfig>) => void;
   resetGlassMaterial: () => void;
@@ -627,6 +629,8 @@ interface ThemeState {
   toggleSidebar: () => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
   setInstallRoot: (path: string) => void;
+  setWaveConfig: (partial: Partial<ThemeWaveConfig>) => void;
+  resetWaveConfig: () => void;
   syncCssVariables: () => void;
 }
 
@@ -640,6 +644,7 @@ export const useThemeStore = create<ThemeState>()(
       customAccentHex: '#E4E8F0',
       sidebarCollapsed: false,
       installRoot: 'C:\\GameLauncher\\Games',
+      waveConfig: { ...DEFAULT_THEME_WAVE_CONFIG },
 
       setThemeId: (themeId) => {
         const theme = LIQUID_GLASS_THEMES[themeId] ?? LIQUID_GLASS_THEMES['silver-mist'];
@@ -694,6 +699,16 @@ export const useThemeStore = create<ThemeState>()(
       toggleSidebar: () => set((s) => ({ sidebarCollapsed: !s.sidebarCollapsed })),
       setSidebarCollapsed: (sidebarCollapsed) => set({ sidebarCollapsed }),
       setInstallRoot: (installRoot) => set({ installRoot }),
+
+      setWaveConfig: (partial) =>
+        set((state) => ({
+          waveConfig: {
+            ...(state.waveConfig ?? DEFAULT_THEME_WAVE_CONFIG),
+            ...partial,
+          },
+        })),
+
+      resetWaveConfig: () => set({ waveConfig: { ...DEFAULT_THEME_WAVE_CONFIG } }),
 
       syncCssVariables: () => {
         const { themeId, glassMaterial } = get();

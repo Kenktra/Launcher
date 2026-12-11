@@ -32,6 +32,7 @@ import {
 } from 'lucide-react';
 import { FirstLaunchSecurityModal } from '@/components/runtime/FirstLaunchSecurityModal';
 import { WebRuntimePlayerModal } from '@/components/runtime/WebRuntimePlayerModal';
+import { ThemeWaveOverlay } from '@/components/theme/ThemeWaveOverlay';
 import { CoverImage } from '@/components/ui/CoverImage';
 import { LiquidGlassBackground } from '@/components/ui/LiquidGlassBackground';
 import { ToastViewport } from '@/components/ui/ToastViewport';
@@ -656,6 +657,7 @@ export function AppShell() {
         </main>
       </div>
 
+      <ThemeWaveOverlay />
       <WebRuntimePlayerModal />
       <FirstLaunchSecurityModal />
       <ToastViewport />

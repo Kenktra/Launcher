@@ -8,6 +8,11 @@ interface CoverImageProps {
   fallbackSubtitle?: string;
   className?: string;
   loading?: 'lazy' | 'eager';
+  /**
+   * Protect the artwork from the hover theme tint. Only real game covers use
+   * this: banner images sit under UI (buttons, titles) that must be recoloured.
+   */
+  themeCover?: boolean;
 }
 
 export function CoverImage({
@@ -17,6 +22,7 @@ export function CoverImage({
   fallbackSubtitle,
   className = '',
   loading = 'lazy',
+  themeCover = false,
 }: CoverImageProps) {
   const titleForSvg = fallbackTitle || alt || 'GameLauncher';
   const resolved = resolveAssetUrl(src, titleForSvg);
@@ -31,6 +37,7 @@ export function CoverImage({
       src={imgSrc}
       alt={alt}
       loading={loading}
+      data-theme-cover={themeCover ? 'true' : undefined}
       onError={() => {
         const fallback = generateFallbackCoverSvg(titleForSvg, fallbackSubtitle);
         if (imgSrc !== fallback) {

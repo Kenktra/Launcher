@@ -6,6 +6,7 @@
     "module": "ESNext",
     "skipLibCheck": true,
     "moduleResolution": "bundler",
+    "resolveJsonModule": true,
     "allowImportingTsExtensions": true,
     "isolatedModules": true,
     "moduleDetection": "force",
@@ -27,6 +28,7 @@
     "src",
     "vite.config.ts",
     "../../shared/contracts/index.ts",
-    "../../shared/types/index.ts"
+    "../../shared/types/index.ts",
+    "../../firebase-applet-config.json"
   ]
 }

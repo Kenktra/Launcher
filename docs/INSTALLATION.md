@@ -34,13 +34,15 @@ cd .\apps\desktop
 npm.cmd install
 npm.cmd run tauri dev
 ```
-Pour générer l'installateur natif du système d'exploitation courant :
+Pour générer les installateurs **1.1.0** du système d'exploitation courant :
 ```powershell
-npm.cmd run tauri build
+npm.cmd run tauri -- build
 ```
-- **Windows** : génère `.exe` (NSIS) / `.msi` (WiX) dans `apps/desktop/src-tauri/target/release/bundle/`.
+- **Windows** : `.exe` (NSIS, installation par utilisateur, sélecteur Français/Anglais) et `.msi` (WiX, fr-FR/en-US) dans `apps/desktop/src-tauri/target/release/bundle/`.
 - **Linux** *(sur hôte/CI Linux)* : génère `.AppImage`, `.deb`, `.rpm`.
 - **macOS** *(sur hôte/CI macOS)* : génère `.dmg` et `.app`.
+
+Les binaires des trois systèmes sont aussi produits par le workflow GitHub Actions `.github/workflows/ci.yml` (Windows, Ubuntu 22.04, macOS). Les artefacts sont téléchargeables depuis l'exécution du workflow.
 
 ## 3. Exécution des Suites de Tests
 ```powershell

@@ -1,14 +1,17 @@
+import { useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Download, ExternalLink, Heart, Monitor, Play, Star } from 'lucide-react';
 import type { GameSummaryDto } from '@shared/contracts';
 import { CoverImage } from '@/components/ui/CoverImage';
 import { DemoBadge, PlatformBadges } from '@/components/ui/PlatformBadges';
-import { formatBytes } from '@/config/env';
+import { formatBytes, resolveAssetUrl } from '@/config/env';
 import { useAuthStore } from '@/stores/authStore';
 import { useDesktopStore } from '@/stores/desktopStore';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { useToastStore } from '@/stores/toastStore';
+import { primeHoverTheme } from '@/theme/hoverTheme';
+import { themeWaveEngine } from '@/theme/themeWaveEngine';
 
 interface GameCardProps {
   game: GameSummaryDto;
@@ -30,6 +33,12 @@ export function GameCard({ game }: GameCardProps) {
     game.supportedPlatforms?.includes('web') ||
     game.supportedRuntimes?.some((r) => r === 'web' || r === 'html5');
   const localInst = installations.find((i) => i.gameId === game.id);
+  const hoverCoverUrl = resolveAssetUrl(game.coverImageUrl, game.title);
+
+  // Extract the palette before the pointer arrives: the wave must start instantly.
+  useEffect(() => {
+    void primeHoverTheme(hoverCoverUrl, game.title);
+  }, [hoverCoverUrl, game.title]);
 
   const handleFavoriteClick = async (e: React.MouseEvent) => {
     e.preventDefault();
@@ -105,6 +114,11 @@ export function GameCard({ game }: GameCardProps) {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.18, ease: 'easeOut' }}
+      data-game-card="true"
+      onPointerEnter={(event) => {
+        const rect = event.currentTarget.getBoundingClientRect();
+        themeWaveEngine.beginCardHover({ rect, coverUrl: hoverCoverUrl, title: game.title });
+      }}
       className="liquid-glass-card group flex flex-col overflow-hidden rounded-2xl"
     >
       <Link
@@ -116,6 +130,7 @@ export function GameCard({ game }: GameCardProps) {
           alt={game.title}
           fallbackTitle={game.title}
           fallbackSubtitle={`${game.primaryCategory} • ${game.engineOrFramework}`}
+          themeCover
           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03] saturate-[0.25] contrast-[1.08] group-hover:saturate-[0.45]"
         />
         <div

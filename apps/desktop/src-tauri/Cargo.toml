@@ -1,6 +1,6 @@
 [package]
 name = "gamelauncher-desktop"
-version = "1.0.0"
+version = "1.1.0"
 description = "Application Desktop multiplateforme Tauri 2 et moteur système Rust sécurisé pour GameLauncher"
 authors = ["GameLauncher Engineering"]
 edition = "2021"

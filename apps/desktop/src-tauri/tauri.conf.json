@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "GameLauncher",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "identifier": "com.gamelauncher.desktop",
   "build": {
     "beforeDevCommand": "npm --prefix ../web run dev",
@@ -39,12 +39,35 @@
       "dmg",
       "app"
     ],
+    "publisher": "GameLauncher Engineering",
+    "copyright": "© 2026 GameLauncher Engineering",
+    "category": "Game",
+    "shortDescription": "Launcher communautaire de jeux multi-moteurs.",
+    "longDescription": "GameLauncher — Liquid Glass Edition : découvrez, installez, vérifiez et lancez des jeux multi-moteurs depuis une interface unifiée.",
+    "homepage": "https://github.com/Kenktra/Launcher",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": [
+          "French",
+          "English"
+        ],
+        "displayLanguageSelector": true,
+        "installerIcon": "icons/icon.ico"
+      },
+      "wix": {
+        "language": [
+          "fr-FR",
+          "en-US"
+        ]
+      }
+    }
   }
 }

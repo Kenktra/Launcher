@@ -10,7 +10,7 @@ import type {
   PlayerUniverseStateDto,
   UniverseStructureNodeDto,
   UniverseThresholdsConfigDto,
-} from '../../shared/contracts/index';
+} from '@shared/contracts';
 
 export interface PlayerProgressionMetricsInput {
   reallyPlayedGamesCount: number;
