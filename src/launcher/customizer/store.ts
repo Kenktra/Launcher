@@ -29,6 +29,14 @@ export interface ElementStyle {
   offsetY: number | null;
   zIndex: number | null;
   text: string | null;
+  hoverAnimation: string | null;
+  hoverDuration: number | null;
+  hoverIntensity: number | null;
+  hoverDelay: number | null;
+  clickAnimation: string | null;
+  clickDuration: number | null;
+  clickIntensity: number | null;
+  clickDelay: number | null;
 }
 
 export type ElementOverride = Partial<ElementStyle>;
@@ -60,6 +68,10 @@ interface CustomizerState {
   undoStack: Overrides[];
   redoStack: Overrides[];
   selectedKey: string | null;
+  jellyIntensity: number;
+  jellySpeed: number;
+  setJellyIntensity: (value: number) => void;
+  setJellySpeed: (value: number) => void;
   syncAccount: (accountKey: string, fallbackThemeId: string) => void;
   startEditing: () => void;
   cancelEditing: () => void;
@@ -122,6 +134,18 @@ export const useCustomizerStore = create<CustomizerState>()(
       undoStack: [],
       redoStack: [],
       selectedKey: null,
+      jellyIntensity: 85,
+      jellySpeed: 1,
+
+      setJellyIntensity: (value) => {
+        const intensity = Number.isFinite(value) ? Math.round(value) : 85;
+        set({ jellyIntensity: Math.min(100, Math.max(0, intensity)) });
+      },
+
+      setJellySpeed: (value) => {
+        const speed = Number.isFinite(value) ? Math.round(value * 10) / 10 : 1;
+        set({ jellySpeed: Math.min(2, Math.max(0.5, speed)) });
+      },
 
       syncAccount: (accountKey, fallbackThemeId) => {
         const state = get();
@@ -462,7 +486,11 @@ export const useCustomizerStore = create<CustomizerState>()(
     }),
     {
       name: 'gl.launcher.customizer.v1',
-      partialize: (state) => ({ accounts: state.accounts }),
+      partialize: (state) => ({
+        accounts: state.accounts,
+        jellyIntensity: state.jellyIntensity,
+        jellySpeed: state.jellySpeed,
+      }),
     },
   ),
 );

@@ -113,9 +113,19 @@ jobs:
         if: matrix.os == 'macos-latest'
         working-directory: apps/desktop
         shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           set +e
-          bunx @tauri-apps/cli build --target universal-apple-darwin > tauri-build.log 2>&1
+          ARGS=(--target universal-apple-darwin)
+          if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+            echo "Signature des mises à jour activée."
+          else
+            echo "::warning title=Signature des mises à jour absente::Ajoute TAURI_SIGNING_PRIVATE_KEY pour publier les mises à jour en place."
+            ARGS+=(--config '{"bundle":{"createUpdaterArtifacts":false}}')
+          fi
+          bunx @tauri-apps/cli build "${ARGS[@]}" > tauri-build.log 2>&1
           status=$?
           tail -n 80 tauri-build.log
           if [ "$status" -ne 0 ]; then
@@ -128,9 +138,19 @@ jobs:
         if: matrix.os != 'macos-latest'
         working-directory: apps/desktop
         shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           set +e
-          bunx @tauri-apps/cli build > tauri-build.log 2>&1
+          ARGS=()
+          if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+            echo "Signature des mises à jour activée."
+          else
+            echo "::warning title=Signature des mises à jour absente::Ajoute TAURI_SIGNING_PRIVATE_KEY pour publier les mises à jour en place."
+            ARGS+=(--config '{"bundle":{"createUpdaterArtifacts":false}}')
+          fi
+          bunx @tauri-apps/cli build "${ARGS[@]}" > tauri-build.log 2>&1
           status=$?
           tail -n 80 tauri-build.log
           if [ "$status" -ne 0 ]; then
@@ -247,7 +267,7 @@ jobs:
         shell: bash
         run: |
           set +e
-          bunx @tauri-apps/cli android build --apk --debug > android-build.log 2>&1
+          bunx @tauri-apps/cli android build --apk --debug --config '{"bundle":{"createUpdaterArtifacts":false}}' > android-build.log 2>&1
           status=$?
           tail -n 100 android-build.log
           if [ "$status" -ne 0 ]; then
@@ -356,6 +376,11 @@ jobs:
             base="$(basename "$file")"
             out=""
             case "$base" in
+              *.exe.sig) out="GameLauncher-${VERSION}-windows-x64-setup.exe.sig" ;;
+              *.msi.sig) continue ;;
+              *.AppImage.sig) out="GameLauncher-${VERSION}-linux-x86_64.AppImage.sig" ;;
+              *.app.tar.gz.sig) out="GameLauncher-${VERSION}-macos.app.tar.gz.sig" ;;
+              *.app.tar.gz) out="GameLauncher-${VERSION}-macos.app.tar.gz" ;;
               *.exe) out="GameLauncher-${VERSION}-windows-x64-setup.exe" ;;
               *.msi) out="GameLauncher-${VERSION}-windows-x64.msi" ;;
               *.AppImage) out="GameLauncher-${VERSION}-linux-x86_64.AppImage" ;;
@@ -388,8 +413,20 @@ jobs:
             fi
           done < <(find release-assets -maxdepth 1 -type f -name "GameLauncher-${VERSION}-*" -print0)
 
-          (cd release-assets && sha256sum * > SHA256SUMS.txt)
           ls -lh release-assets
+
+      - name: Build updater manifest
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
+        run: node scripts/latest-json.mjs release-assets
+
+      - name: Write checksums
+        shell: bash
+        run: |
+          cd release-assets
+          sha256sum * > SHA256SUMS.txt
+          ls -lh
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v3

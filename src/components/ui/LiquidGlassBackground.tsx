@@ -7,12 +7,21 @@ import { memo } from 'react';
  * - Filtre SVG optique de réfraction / spécularité pour le verre
  * - Respect de prefers-reduced-motion et du mode basse consommation
  */
-export const LiquidGlassBackground = memo(function LiquidGlassBackground() {
+export const LiquidGlassBackground = memo(function LiquidGlassBackground({
+  preview = false,
+  paused = false,
+}: {
+  preview?: boolean;
+  paused?: boolean;
+}) {
   return (
     <div
       aria-hidden="true"
       data-liquid-background
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden select-none bg-canvas transition-colors duration-500"
+      data-ui-background="waves"
+      className={`${preview ? 'absolute' : 'fixed'} pointer-events-none inset-0 z-0 overflow-hidden select-none bg-canvas transition-colors duration-500 ${
+        paused ? 'ui-bg-paused' : ''
+      }`}
     >
       {/* Fond atmosphérique profond piloté par le thème actif */}
       <div

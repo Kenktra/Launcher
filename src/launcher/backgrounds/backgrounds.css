@@ -1,0 +1,784 @@
+/* Fonds animés de l’application. Chaque scène utilise les couleurs du thème. */
+
+.ui-bg-scene {
+  isolation: isolate;
+  background: var(--bg-canvas);
+}
+
+.ui-bg-layer,
+.ui-bg-scene::before,
+.ui-bg-scene::after {
+  position: absolute;
+  inset: -15%;
+  pointer-events: none;
+  content: '';
+  opacity: 0;
+}
+
+.ui-bg-layer {
+  display: block;
+  will-change: transform, background-position, opacity;
+}
+
+.ui-bg-a {
+  z-index: 1;
+}
+
+.ui-bg-b {
+  z-index: 2;
+}
+
+.ui-bg-c {
+  z-index: 3;
+}
+
+.ui-bg-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 45%, transparent 48%, rgba(3, 5, 9, 0.52) 100%);
+}
+
+/* Les vignettes de la galerie restent figées jusqu’au survol. */
+.ui-bg-paused,
+.ui-bg-paused::before,
+.ui-bg-paused::after,
+.ui-bg-paused * {
+  animation-play-state: paused !important;
+}
+
+.group:hover .ui-bg-paused,
+.group:hover .ui-bg-paused::before,
+.group:hover .ui-bg-paused::after,
+.group:hover .ui-bg-paused *,
+.group:focus-visible .ui-bg-paused,
+.group:focus-visible .ui-bg-paused::before,
+.group:focus-visible .ui-bg-paused::after,
+.group:focus-visible .ui-bg-paused * {
+  animation-play-state: running !important;
+}
+
+/* Mode performance et animations réduites : fond figé. */
+.performance-mode .ui-bg-scene,
+.performance-mode .ui-bg-scene::before,
+.performance-mode .ui-bg-scene::after,
+.performance-mode .ui-bg-scene *,
+.low-power-glass .ui-bg-scene,
+.low-power-glass .ui-bg-scene::before,
+.low-power-glass .ui-bg-scene::after,
+.low-power-glass .ui-bg-scene *,
+.reduce-motion .ui-bg-scene,
+.reduce-motion .ui-bg-scene::before,
+.reduce-motion .ui-bg-scene::after,
+.reduce-motion .ui-bg-scene * {
+  animation: none !important;
+}
+
+/* 01 — Vagues liquides : le rendu SVG historique utilise ses propres classes. */
+
+/* 02 — Aurore */
+.ui-bg-aurora {
+  background: linear-gradient(160deg, var(--wave-deep-start), var(--bg-canvas) 55%, var(--wave-deep-end));
+}
+
+.ui-bg-aurora::before {
+  background: conic-gradient(
+    from 140deg at 30% 20%,
+    transparent 0deg,
+    var(--accent-primary) 70deg,
+    transparent 150deg,
+    var(--accent-secondary) 220deg,
+    transparent 310deg
+  );
+  filter: blur(55px);
+  opacity: 0.42;
+  animation: ui-bg-sweep 22s ease-in-out infinite alternate;
+}
+
+.ui-bg-aurora::after {
+  background: conic-gradient(
+    from 300deg at 75% 70%,
+    transparent 0deg,
+    var(--accent-secondary) 60deg,
+    transparent 140deg,
+    var(--accent-primary) 230deg,
+    transparent 330deg
+  );
+  filter: blur(65px);
+  opacity: 0.3;
+  animation: ui-bg-sweep-reverse 28s ease-in-out infinite alternate;
+}
+
+/* 03 — Dégradé mouvant */
+.ui-bg-mesh {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(45% 55% at 15% 20%, color-mix(in srgb, var(--accent-primary) 42%, transparent), transparent 70%),
+    radial-gradient(50% 60% at 82% 24%, color-mix(in srgb, var(--accent-secondary) 34%, transparent), transparent 72%),
+    radial-gradient(55% 55% at 50% 92%, color-mix(in srgb, var(--wave-mid-center) 48%, transparent), transparent 74%);
+  background-size: 150% 150%;
+  animation: ui-bg-mesh 26s ease-in-out infinite alternate;
+}
+
+/* 04 — Horizon */
+.ui-bg-sunset {
+  background: linear-gradient(
+    180deg,
+    var(--wave-deep-start) 0%,
+    color-mix(in srgb, var(--accent-primary) 22%, var(--bg-canvas)) 58%,
+    var(--bg-canvas) 100%
+  );
+}
+
+.ui-bg-sunset .ui-bg-a {
+  inset: auto 22% 13% 22%;
+  height: 34%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--accent-primary), color-mix(in srgb, var(--accent-primary) 20%, transparent) 42%, transparent 72%);
+  filter: blur(14px);
+  opacity: 0.54;
+  animation: ui-bg-pulse 10s ease-in-out infinite;
+}
+
+.ui-bg-sunset .ui-bg-b {
+  inset: auto 0 0;
+  height: 46%;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0 34px,
+    color-mix(in srgb, var(--accent-primary) 13%, transparent) 35px 36px
+  );
+  opacity: 0.42;
+  animation: ui-bg-pan-y 24s linear infinite;
+}
+
+/* 05 — Prisme */
+.ui-bg-prism {
+  background: var(--bg-canvas);
+}
+
+.ui-bg-prism::before {
+  background: conic-gradient(
+    from 20deg,
+    var(--accent-primary),
+    var(--accent-secondary),
+    var(--wave-mid-center),
+    var(--accent-primary)
+  );
+  filter: blur(50px) saturate(1.2);
+  opacity: 0.38;
+  animation: ui-bg-spin 38s linear infinite;
+}
+
+.ui-bg-prism::after {
+  background: radial-gradient(circle at 50% 50%, transparent 20%, var(--bg-canvas) 66%);
+  opacity: 0.9;
+}
+
+/* 06 — Orbites */
+.ui-bg-orbit {
+  background:
+    radial-gradient(circle at 50% 48%, color-mix(in srgb, var(--accent-primary) 20%, transparent), transparent 30%),
+    linear-gradient(155deg, var(--wave-deep-start), var(--bg-canvas));
+}
+
+.ui-bg-orbit::before,
+.ui-bg-orbit::after {
+  inset: 22% 12%;
+  border: 1px solid color-mix(in srgb, var(--accent-primary) 46%, transparent);
+  border-radius: 50%;
+  box-shadow: 0 0 calc(28px * 1) color-mix(in srgb, var(--accent-primary) 22%, transparent);
+  opacity: 0.55;
+  animation: ui-bg-orbit 20s linear infinite;
+}
+
+.ui-bg-orbit::after {
+  inset: 32% 25%;
+  border-color: color-mix(in srgb, var(--accent-secondary) 42%, transparent);
+  animation-direction: reverse;
+  animation-duration: 15s;
+}
+
+.ui-bg-orbit .ui-bg-a {
+  inset: 40% 43%;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--accent-primary), transparent 68%);
+  filter: blur(12px);
+  opacity: 0.55;
+  animation: ui-bg-pulse 7s ease-in-out infinite;
+}
+
+/* 07 — Éclipse */
+.ui-bg-eclipse {
+  background: linear-gradient(180deg, var(--wave-deep-start), var(--bg-canvas) 70%);
+}
+
+.ui-bg-eclipse .ui-bg-a {
+  inset: 12% 24%;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    var(--bg-canvas) 0 17%,
+    var(--accent-primary) 19% 21%,
+    color-mix(in srgb, var(--accent-primary) 22%, transparent) 30%,
+    transparent 68%
+  );
+  filter: blur(5px);
+  opacity: 0.8;
+  animation: ui-bg-pulse 11s ease-in-out infinite;
+}
+
+/* 08 — Plasma */
+.ui-bg-plasma {
+  background: var(--bg-canvas);
+}
+
+.ui-bg-plasma .ui-bg-a,
+.ui-bg-plasma .ui-bg-b {
+  filter: blur(70px);
+  opacity: 0.46;
+  animation: ui-bg-drift 18s ease-in-out infinite alternate;
+}
+
+.ui-bg-plasma .ui-bg-a {
+  background: radial-gradient(circle at 32% 42%, var(--accent-primary), transparent 58%);
+}
+
+.ui-bg-plasma .ui-bg-b {
+  background: radial-gradient(circle at 70% 60%, var(--accent-secondary), transparent 62%);
+  animation-direction: reverse;
+  animation-duration: 24s;
+}
+
+/* 09 — Nuages */
+.ui-bg-clouds {
+  background: linear-gradient(180deg, var(--wave-deep-start), var(--bg-canvas));
+}
+
+.ui-bg-clouds .ui-bg-a,
+.ui-bg-clouds .ui-bg-b {
+  filter: blur(45px);
+  opacity: 0.32;
+  animation: ui-bg-cloud 30s ease-in-out infinite alternate;
+}
+
+.ui-bg-clouds .ui-bg-a {
+  background:
+    radial-gradient(ellipse at 28% 36%, color-mix(in srgb, var(--accent-primary) 36%, transparent), transparent 64%),
+    radial-gradient(ellipse at 62% 50%, color-mix(in srgb, var(--accent-secondary) 24%, transparent), transparent 68%);
+}
+
+.ui-bg-clouds .ui-bg-b {
+  background: radial-gradient(ellipse at 74% 28%, color-mix(in srgb, var(--wave-crest-primary) 25%, transparent), transparent 65%);
+  animation-direction: reverse;
+  animation-duration: 36s;
+}
+
+/* 10 — Topographie */
+.ui-bg-topography {
+  background-color: var(--bg-canvas);
+  background-image: repeating-radial-gradient(
+    ellipse at 32% 42%,
+    transparent 0 26px,
+    color-mix(in srgb, var(--accent-primary) 13%, transparent) 27px 28px
+  );
+  background-size: 120% 120%;
+  animation: ui-bg-topo 24s ease-in-out infinite alternate;
+}
+
+/* 11 — Grille */
+.ui-bg-grid {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--accent-primary) 12%, transparent), transparent 58%),
+    linear-gradient(color-mix(in srgb, var(--accent-primary) 12%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--accent-primary) 12%, transparent) 1px, transparent 1px);
+  background-size: 100% 100%, 44px 44px, 44px 44px;
+  animation: ui-bg-grid 18s linear infinite;
+}
+
+/* 12 — Losanges */
+.ui-bg-diamonds {
+  background-color: var(--bg-canvas);
+  background-image:
+    repeating-linear-gradient(45deg, transparent 0 30px, color-mix(in srgb, var(--accent-primary) 10%, transparent) 31px 32px),
+    repeating-linear-gradient(-45deg, transparent 0 30px, color-mix(in srgb, var(--accent-secondary) 8%, transparent) 31px 32px),
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--accent-primary) 8%, transparent), transparent 62%);
+  animation: ui-bg-diamond 26s linear infinite;
+}
+
+/* 13 — Perspective */
+.ui-bg-perspective {
+  background:
+    radial-gradient(ellipse at 50% 100%, color-mix(in srgb, var(--accent-primary) 26%, transparent), transparent 55%),
+    linear-gradient(180deg, var(--wave-deep-start), var(--bg-canvas) 64%);
+}
+
+.ui-bg-perspective .ui-bg-a {
+  inset: 47% -45% -25%;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--accent-primary) 18%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--accent-primary) 14%, transparent) 1px, transparent 1px);
+  background-size: 56px 56px;
+  transform: perspective(380px) rotateX(62deg);
+  transform-origin: 50% 0;
+  opacity: 0.55;
+  animation: ui-bg-persp 8s linear infinite;
+}
+
+/* 14 — Étoiles */
+.ui-bg-stars {
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(1.4px 1.4px at 20% 30%, #ffffff, transparent 62%),
+    radial-gradient(1px 1px at 68% 18%, var(--accent-primary), transparent 65%),
+    radial-gradient(1.2px 1.2px at 42% 72%, var(--accent-secondary), transparent 65%),
+    radial-gradient(1px 1px at 82% 64%, #ffffff, transparent 65%);
+  background-size: 210px 210px, 260px 260px, 330px 330px, 410px 410px;
+  animation: ui-bg-stars 28s linear infinite;
+}
+
+.ui-bg-stars::after {
+  background-image:
+    radial-gradient(1px 1px at 30% 20%, #ffffff, transparent 65%),
+    radial-gradient(1.2px 1.2px at 74% 44%, var(--accent-primary), transparent 65%);
+  background-size: 280px 280px, 360px 360px;
+  opacity: 0.45;
+  animation: ui-bg-twinkle 7s ease-in-out infinite;
+}
+
+/* 15 — Neige */
+.ui-bg-snow {
+  background: radial-gradient(ellipse at 50% 0%, var(--wave-mid-start), var(--bg-canvas) 72%);
+}
+
+.ui-bg-snow .ui-bg-a,
+.ui-bg-snow .ui-bg-b {
+  background-image:
+    radial-gradient(circle, rgba(255, 255, 255, 0.85) 0 1.3px, transparent 2px),
+    radial-gradient(circle, color-mix(in srgb, var(--accent-primary) 75%, #ffffff) 0 1.6px, transparent 2.3px);
+  background-size: 190px 220px, 290px 330px;
+  opacity: 0.45;
+  animation: ui-bg-fall 20s linear infinite;
+}
+
+.ui-bg-snow .ui-bg-b {
+  background-size: 320px 380px, 460px 520px;
+  opacity: 0.28;
+  animation-duration: 34s;
+}
+
+/* 16 — Braises */
+.ui-bg-embers {
+  background:
+    radial-gradient(ellipse at 50% 105%, color-mix(in srgb, var(--accent-primary) 25%, transparent), transparent 58%),
+    linear-gradient(180deg, var(--wave-deep-start), var(--bg-canvas));
+}
+
+.ui-bg-embers .ui-bg-a,
+.ui-bg-embers .ui-bg-b {
+  background-image:
+    radial-gradient(circle, var(--accent-primary) 0 1.7px, transparent 2.5px),
+    radial-gradient(circle, var(--accent-secondary) 0 1.2px, transparent 2px);
+  background-size: 170px 220px, 280px 320px;
+  opacity: 0.6;
+  animation: ui-bg-rise 15s linear infinite;
+}
+
+.ui-bg-embers .ui-bg-b {
+  background-size: 290px 380px, 430px 520px;
+  opacity: 0.32;
+  animation-duration: 26s;
+}
+
+/* 17 — Bulles */
+.ui-bg-bubbles {
+  background: radial-gradient(ellipse at 50% 100%, var(--wave-mid-center), var(--bg-canvas) 72%);
+}
+
+.ui-bg-bubbles .ui-bg-a,
+.ui-bg-bubbles .ui-bg-b {
+  background-image:
+    radial-gradient(circle at 30% 70%, transparent 0 15px, color-mix(in srgb, var(--accent-primary) 38%, transparent) 16px 17px, transparent 18px),
+    radial-gradient(circle at 68% 35%, transparent 0 9px, color-mix(in srgb, #ffffff 28%, transparent) 10px 11px, transparent 12px);
+  background-size: 280px 280px, 360px 360px;
+  opacity: 0.55;
+  animation: ui-bg-rise 24s linear infinite;
+}
+
+.ui-bg-bubbles .ui-bg-b {
+  background-size: 400px 400px, 520px 520px;
+  opacity: 0.3;
+  animation-duration: 38s;
+}
+
+/* 18 — Confettis */
+.ui-bg-confetti {
+  background: linear-gradient(155deg, var(--wave-deep-start), var(--bg-canvas));
+}
+
+.ui-bg-confetti .ui-bg-a,
+.ui-bg-confetti .ui-bg-b {
+  background-image:
+    radial-gradient(circle, var(--accent-primary) 0 2px, transparent 2.8px),
+    radial-gradient(circle, var(--accent-secondary) 0 1.7px, transparent 2.5px),
+    radial-gradient(circle, #ffffff 0 1.2px, transparent 2px);
+  background-size: 170px 240px, 270px 330px, 380px 470px;
+  opacity: 0.5;
+  animation: ui-bg-fall 13s linear infinite;
+}
+
+.ui-bg-confetti .ui-bg-b {
+  background-size: 320px 430px, 450px 540px, 620px 760px;
+  opacity: 0.3;
+  animation-duration: 21s;
+}
+
+/* 19 — Pluie */
+.ui-bg-rain {
+  background: linear-gradient(180deg, var(--wave-deep-start), var(--bg-canvas));
+}
+
+.ui-bg-rain .ui-bg-a,
+.ui-bg-rain .ui-bg-b {
+  background-image: repeating-linear-gradient(
+    108deg,
+    transparent 0 38px,
+    color-mix(in srgb, var(--accent-primary) 27%, transparent) 39px 40px,
+    transparent 41px 74px
+  );
+  background-size: 240px 240px;
+  opacity: 0.48;
+  animation: ui-bg-rain 2.2s linear infinite;
+}
+
+.ui-bg-rain .ui-bg-b {
+  background-image: repeating-linear-gradient(
+    102deg,
+    transparent 0 57px,
+    color-mix(in srgb, var(--accent-secondary) 18%, transparent) 58px 59px,
+    transparent 60px 104px
+  );
+  background-size: 330px 330px;
+  opacity: 0.28;
+  animation-duration: 3.8s;
+}
+
+/* 20 — Néon */
+.ui-bg-neon {
+  background:
+    radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--accent-primary) 12%, transparent), transparent 62%),
+    var(--bg-canvas);
+}
+
+.ui-bg-neon .ui-bg-a,
+.ui-bg-neon .ui-bg-b {
+  background-image:
+    linear-gradient(112deg, transparent 0 44%, color-mix(in srgb, var(--accent-primary) 58%, transparent) 45% 46%, transparent 47% 100%),
+    linear-gradient(64deg, transparent 0 61%, color-mix(in srgb, var(--accent-secondary) 48%, transparent) 62% 63%, transparent 64% 100%);
+  background-size: 280px 280px;
+  filter: drop-shadow(0 0 10px color-mix(in srgb, var(--accent-primary) 35%, transparent));
+  opacity: 0.42;
+  animation: ui-bg-neon 11s linear infinite;
+}
+
+.ui-bg-neon .ui-bg-b {
+  background-size: 430px 430px;
+  opacity: 0.23;
+  animation-direction: reverse;
+  animation-duration: 17s;
+}
+
+/* 21 — Scanlines */
+.ui-bg-scanlines {
+  background:
+    radial-gradient(ellipse at 50% 45%, var(--wave-mid-start), var(--bg-canvas) 72%),
+    var(--bg-canvas);
+}
+
+.ui-bg-scanlines .ui-bg-a {
+  background: repeating-linear-gradient(
+    0deg,
+    transparent 0 3px,
+    rgba(0, 0, 0, 0.2) 4px 5px
+  );
+  opacity: 0.42;
+  animation: ui-bg-pan-y 7s linear infinite;
+}
+
+.ui-bg-scanlines .ui-bg-b {
+  background: linear-gradient(180deg, transparent 0%, color-mix(in srgb, var(--accent-primary) 18%, transparent) 50%, transparent 100%);
+  inset: -20% 0;
+  opacity: 0.45;
+  animation: ui-bg-scan 6.5s linear infinite;
+}
+
+/* 22 — Bruit */
+.ui-bg-static {
+  background: radial-gradient(ellipse at 50% 40%, var(--wave-mid-start), var(--bg-canvas));
+}
+
+.ui-bg-static .ui-bg-a,
+.ui-bg-static .ui-bg-b {
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.65) 0 1px, transparent 1.4px);
+  background-size: 3px 3px;
+  opacity: 0.07;
+  animation: ui-bg-flicker 1.3s steps(2, end) infinite;
+}
+
+.ui-bg-static .ui-bg-b {
+  background-size: 5px 5px;
+  opacity: 0.04;
+  animation-duration: 0.8s;
+}
+
+/* 23 — Glitch */
+.ui-bg-glitch {
+  background: linear-gradient(145deg, var(--wave-deep-start), var(--bg-canvas) 55%, var(--wave-deep-end));
+}
+
+.ui-bg-glitch .ui-bg-a,
+.ui-bg-glitch .ui-bg-b {
+  background:
+    linear-gradient(90deg, transparent 0 18%, color-mix(in srgb, var(--accent-primary) 34%, transparent) 19% 22%, transparent 23% 58%, color-mix(in srgb, var(--accent-secondary) 28%, transparent) 59% 63%, transparent 64%);
+  opacity: 0.4;
+  animation: ui-bg-glitch 5s steps(1, end) infinite;
+}
+
+.ui-bg-glitch .ui-bg-b {
+  inset: -22% -20%;
+  background: repeating-linear-gradient(0deg, transparent 0 42px, color-mix(in srgb, var(--accent-secondary) 12%, transparent) 43px 44px);
+  opacity: 0.2;
+  animation-direction: reverse;
+  animation-duration: 7s;
+}
+
+/* 24 — Minimal */
+.ui-bg-minimal {
+  background:
+    radial-gradient(ellipse at 22% 0%, color-mix(in srgb, var(--accent-primary) 12%, transparent), transparent 58%),
+    linear-gradient(150deg, var(--wave-deep-start), var(--bg-canvas) 68%);
+}
+
+.ui-bg-minimal .ui-bg-a {
+  inset: 0 0 52% 42%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent-primary) 15%, transparent), transparent 65%);
+  filter: blur(40px);
+  opacity: 0.42;
+  animation: ui-bg-cloud 34s ease-in-out infinite alternate;
+}
+
+/* 25 — Aucun */
+.ui-bg-none {
+  background:
+    radial-gradient(ellipse at 22% 0%, color-mix(in srgb, var(--accent-primary) 8%, transparent), transparent 58%),
+    var(--bg-canvas);
+}
+
+.ui-bg-none .ui-bg-vignette {
+  opacity: 0.55;
+}
+
+@keyframes ui-bg-sweep {
+  from {
+    transform: translate3d(-7%, -4%, 0) rotate(-7deg) scale(1.08);
+  }
+  to {
+    transform: translate3d(7%, 4%, 0) rotate(7deg) scale(1.2);
+  }
+}
+
+@keyframes ui-bg-sweep-reverse {
+  from {
+    transform: translate3d(8%, 3%, 0) rotate(8deg) scale(1.18);
+  }
+  to {
+    transform: translate3d(-6%, -3%, 0) rotate(-6deg) scale(1.08);
+  }
+}
+
+@keyframes ui-bg-mesh {
+  0% {
+    background-position: 0% 0%;
+  }
+  100% {
+    background-position: 100% 100%;
+  }
+}
+
+@keyframes ui-bg-spin {
+  to {
+    transform: rotate(360deg) scale(1.16);
+  }
+}
+
+@keyframes ui-bg-orbit {
+  from {
+    transform: rotate(-18deg);
+  }
+  to {
+    transform: rotate(342deg);
+  }
+}
+
+@keyframes ui-bg-pulse {
+  0%,
+  100% {
+    opacity: 0.32;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 0.72;
+    transform: scale(1.05);
+  }
+}
+
+@keyframes ui-bg-drift {
+  from {
+    transform: translate3d(-5%, -3%, 0) scale(1.05);
+  }
+  to {
+    transform: translate3d(5%, 4%, 0) scale(1.14);
+  }
+}
+
+@keyframes ui-bg-cloud {
+  from {
+    transform: translate3d(-4%, 2%, 0) scale(1.02);
+  }
+  to {
+    transform: translate3d(4%, -3%, 0) scale(1.08);
+  }
+}
+
+@keyframes ui-bg-pan-y {
+  to {
+    background-position: 0 72px;
+  }
+}
+
+@keyframes ui-bg-grid {
+  to {
+    background-position: 0 0, 0 44px, 44px 0;
+  }
+}
+
+@keyframes ui-bg-diamond {
+  to {
+    background-position: 62px 62px, -62px 62px, 0 0;
+  }
+}
+
+@keyframes ui-bg-persp {
+  to {
+    background-position: 0 56px;
+  }
+}
+
+@keyframes ui-bg-stars {
+  to {
+    background-position: 180px 120px, -220px 160px, 260px -180px, -300px 200px;
+  }
+}
+
+@keyframes ui-bg-twinkle {
+  0%,
+  100% {
+    opacity: 0.16;
+  }
+  50% {
+    opacity: 0.65;
+  }
+}
+
+@keyframes ui-bg-fall {
+  from {
+    transform: translate3d(0, -22%, 0);
+  }
+  to {
+    transform: translate3d(0, 22%, 0);
+  }
+}
+
+@keyframes ui-bg-rise {
+  from {
+    transform: translate3d(0, 22%, 0);
+  }
+  to {
+    transform: translate3d(0, -22%, 0);
+  }
+}
+
+@keyframes ui-bg-rain {
+  to {
+    background-position: 180px 240px;
+  }
+}
+
+@keyframes ui-bg-neon {
+  to {
+    background-position: 280px 280px;
+  }
+}
+
+@keyframes ui-bg-scan {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes ui-bg-flicker {
+  0%,
+  100% {
+    opacity: 0.04;
+  }
+  40% {
+    opacity: 0.1;
+  }
+  70% {
+    opacity: 0.02;
+  }
+}
+
+@keyframes ui-bg-glitch {
+  0%,
+  100% {
+    transform: translateX(0);
+    clip-path: inset(0 0 0 0);
+  }
+  18% {
+    transform: translateX(-3%);
+    clip-path: inset(12% 0 68% 0);
+  }
+  20% {
+    transform: translateX(4%);
+    clip-path: inset(52% 0 24% 0);
+  }
+  22% {
+    transform: translateX(0);
+    clip-path: inset(0 0 0 0);
+  }
+  67% {
+    transform: translateX(2%);
+    clip-path: inset(28% 0 44% 0);
+  }
+  69% {
+    transform: translateX(-2%);
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes ui-bg-topo {
+  from {
+    background-position: 0 0;
+    transform: scale(1);
+  }
+  to {
+    background-position: 34px 22px;
+    transform: scale(1.04);
+  }
+}

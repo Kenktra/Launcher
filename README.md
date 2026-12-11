@@ -31,6 +31,11 @@ Les fichiers `SHA256SUMS.txt` sont joints à chaque release.
 Les binaires ne sont pas signés : SmartScreen (Windows) et Gatekeeper (macOS)
 affichent un avertissement au premier lancement.
 
+**Mise à jour en place** : dans l’application, ouvre **Réglages → Mises à jour**,
+puis **Installer la mise à jour**. L’application télécharge la nouvelle version,
+l’installe par-dessus l’ancienne et redémarre. Elle ne réinstalle pas tout et
+conserve la bibliothèque, les comptes et les réglages.
+
 ## Fonctionnalités
 
 - **Bibliothèque locale** : ajout par fichier ou dossier, titres, arguments, dossier de
@@ -47,7 +52,11 @@ aucun serveur, aucun appel réseau.
 - **Super administrateur local** : compte provisoire `superadmin` / `superadmin`,
 créé sur l’appareil. Voir [`docs/LOCAL_ADMIN.md`](docs/LOCAL_ADMIN.md).
 - **Neuf thèmes** Liquid Glass / neutres, favoris, recherche, tri, couvertures de secours.
-- **100 % hors ligne** : la bibliothèque et le compte restent sur l’appareil.
+- **Mise à jour en place** : installation signée par-dessus la version existante,
+  avec une barre de progression puis redémarrage automatique. Aucune
+  réinstallation complète, aucune donnée locale supprimée.
+- **Hors ligne par défaut** : la bibliothèque, les comptes et les réglages restent sur
+  l’appareil. Seule la recherche de mise à jour contacte GitHub, quand tu la lances.
 
 ## Stack
 
@@ -106,7 +115,8 @@ avertissements de signature.
 
 - Cette VM de développement n’a pas GTK/WebKit, Xcode, Java ni Android SDK : les
   builds Tauri desktop, Android et iOS **n’ont pas été exécutés ici**. La CI est le
-  chemin prévu ; un test d’installation réel reste nécessaire.
+  chemin prévu ; un test d’installation réel reste nécessaire. La mise à jour en
+  place n’a pas été testée sur Windows/macOS/Linux dans cette VM.
 - Le scan et le lancement arbitraire d’applications ne sont pas autorisés par iOS.
   iOS est limité à la bibliothèque locale ; les liens profonds ne sont pas encore
   branchés. AltStore / SideStore avec un Apple ID gratuit est documenté, sans

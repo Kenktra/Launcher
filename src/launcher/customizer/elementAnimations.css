@@ -1,0 +1,506 @@
+/* Animations hover et clic des éléments. Les valeurs viennent de l’éditeur. */
+
+.ui-anim-demo {
+  --ui-a-x: 8px;
+  --ui-a-x-neg: -8px;
+  --ui-a-y: 12px;
+  --ui-a-y-neg: -12px;
+  --ui-a-rot: 5deg;
+  --ui-a-rot-neg: -5deg;
+  --ui-a-scale: 0.08;
+  --ui-a-scale-neg: -0.08;
+  --ui-a-blur: 2px;
+  --ui-a-glow: 16px;
+  --ui-a-hue: 45deg;
+  --ui-a-turn: 360deg;
+  --ui-a-flash: 0.65;
+  --ui-a-flash-soft: 0.45;
+  --ui-a-brightness: 0.42;
+  --ui-a-brightness-strong: 0.8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transform-origin: center;
+  animation-duration: 900ms;
+  animation-timing-function: var(--ui-anim-ease, cubic-bezier(0.22, 1, 0.36, 1));
+  animation-fill-mode: both;
+}
+
+.ui-anim-tile:hover .ui-anim-demo,
+.ui-anim-tile:focus-visible .ui-anim-demo {
+  animation-name: var(--ui-anim-name);
+}
+
+html.ui-editor-active .ui-anim-gallery .ui-anim-demo {
+  animation-duration: 900ms !important;
+  animation-iteration-count: 1 !important;
+}
+
+html.reduce-motion.ui-editor-active .ui-anim-gallery .ui-anim-demo,
+html.reduce-motion .ui-anim-gallery .ui-anim-demo,
+html.performance-mode.ui-editor-active .ui-anim-gallery .ui-anim-demo,
+html.performance-mode .ui-anim-gallery .ui-anim-demo {
+  animation: none !important;
+}
+
+/* 01 — Rebond */
+@keyframes ui-anim-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  22% {
+    transform: translateY(var(--ui-a-y-neg));
+  }
+  45% {
+    transform: translateY(0);
+  }
+  64% {
+    transform: translateY(var(--ui-a-y-neg));
+  }
+  82% {
+    transform: translateY(0);
+  }
+}
+
+/* 02 — Gelée */
+@keyframes ui-anim-jelly {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  22% {
+    transform: scale(calc(1 + var(--ui-a-scale)), calc(1 + var(--ui-a-scale-neg)));
+  }
+  42% {
+    transform: scale(calc(1 + var(--ui-a-scale-neg)), calc(1 + var(--ui-a-scale)));
+  }
+  62% {
+    transform: scale(calc(1 + var(--ui-a-scale)), calc(1 + var(--ui-a-scale-neg)));
+  }
+  80% {
+    transform: scale(calc(1 + var(--ui-a-scale-neg)), calc(1 + var(--ui-a-scale)));
+  }
+}
+
+/* 03 — Pulsation */
+@keyframes ui-anim-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(calc(1 + var(--ui-a-scale)));
+    opacity: 0.82;
+  }
+}
+
+/* 04 — Secousse */
+@keyframes ui-anim-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  15% {
+    transform: translateX(var(--ui-a-x-neg));
+  }
+  30% {
+    transform: translateX(var(--ui-a-x));
+  }
+  45% {
+    transform: translateX(var(--ui-a-x-neg));
+  }
+  60% {
+    transform: translateX(var(--ui-a-x));
+  }
+  75% {
+    transform: translateX(var(--ui-a-x-neg));
+  }
+}
+
+/* 05 — Élastique */
+@keyframes ui-anim-rubber {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  28% {
+    transform: scale(calc(1 + var(--ui-a-scale)), calc(1 + var(--ui-a-scale-neg)));
+  }
+  48% {
+    transform: scale(calc(1 + var(--ui-a-scale-neg)), calc(1 + var(--ui-a-scale)));
+  }
+  68% {
+    transform: scale(calc(1 + var(--ui-a-scale)), calc(1 + var(--ui-a-scale-neg)));
+  }
+  84% {
+    transform: scale(calc(1 + var(--ui-a-scale-neg)), calc(1 + var(--ui-a-scale)));
+  }
+}
+
+/* 06 — Balancement */
+@keyframes ui-anim-swing {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  20% {
+    transform: rotate(var(--ui-a-rot-neg));
+  }
+  45% {
+    transform: rotate(var(--ui-a-rot));
+  }
+  68% {
+    transform: rotate(var(--ui-a-rot-neg));
+  }
+  85% {
+    transform: rotate(var(--ui-a-rot));
+  }
+}
+
+/* 07 — Ondulation */
+@keyframes ui-anim-wobble {
+  0%,
+  100% {
+    transform: translateX(0) rotate(0);
+  }
+  20% {
+    transform: translateX(var(--ui-a-x-neg)) rotate(var(--ui-a-rot-neg));
+  }
+  45% {
+    transform: translateX(var(--ui-a-x)) rotate(var(--ui-a-rot));
+  }
+  70% {
+    transform: translateX(var(--ui-a-x-neg)) rotate(var(--ui-a-rot-neg));
+  }
+  85% {
+    transform: translateX(var(--ui-a-x)) rotate(var(--ui-a-rot));
+  }
+}
+
+/* 08 — Retournement X */
+@keyframes ui-anim-flip-x {
+  0% {
+    transform: perspective(700px) rotateX(0);
+  }
+  100% {
+    transform: perspective(700px) rotateX(var(--ui-a-turn));
+  }
+}
+
+/* 09 — Retournement Y */
+@keyframes ui-anim-flip-y {
+  0% {
+    transform: perspective(700px) rotateY(0);
+  }
+  100% {
+    transform: perspective(700px) rotateY(var(--ui-a-turn));
+  }
+}
+
+/* 10 — Zoom avant */
+@keyframes ui-anim-zoom-in {
+  0% {
+    transform: scale(calc(1 - var(--ui-a-scale) - var(--ui-a-scale)));
+    opacity: 0.4;
+  }
+  62% {
+    transform: scale(calc(1 + var(--ui-a-scale)));
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* 11 — Zoom arrière */
+@keyframes ui-anim-zoom-out {
+  0% {
+    transform: scale(calc(1 + var(--ui-a-scale) + var(--ui-a-scale)));
+    opacity: 0.5;
+  }
+  65% {
+    transform: scale(calc(1 + var(--ui-a-scale-neg)));
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* 12 — Toupie */
+@keyframes ui-anim-spin {
+  0% {
+    transform: rotate(0) scale(1);
+  }
+  100% {
+    transform: rotate(var(--ui-a-turn)) scale(calc(1 + var(--ui-a-scale)));
+  }
+}
+
+/* 13 — Glissement haut */
+@keyframes ui-anim-slide-up {
+  0% {
+    transform: translateY(var(--ui-a-y));
+    opacity: 0;
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* 14 — Glissement droite */
+@keyframes ui-anim-slide-right {
+  0% {
+    transform: translateX(var(--ui-a-x-neg));
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* 15 — Glissement gauche */
+@keyframes ui-anim-slide-left {
+  0% {
+    transform: translateX(var(--ui-a-x));
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+/* 16 — Flottement */
+@keyframes ui-anim-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  45% {
+    transform: translateY(var(--ui-a-y-neg));
+  }
+  70% {
+    transform: translateY(0);
+  }
+}
+
+/* 17 — Chute */
+@keyframes ui-anim-drop {
+  0% {
+    transform: translateY(calc(var(--ui-a-y-neg) + var(--ui-a-y-neg)));
+    opacity: 0;
+  }
+  55% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  72% {
+    transform: translateY(var(--ui-a-y-neg));
+  }
+  88% {
+    transform: translateY(0);
+  }
+  100% {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* 18 — Halo */
+@keyframes ui-anim-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+  45% {
+    box-shadow: 0 0 var(--ui-a-glow) color-mix(in srgb, var(--accent-primary) 58%, transparent);
+  }
+}
+
+/* 19 — Néon */
+@keyframes ui-anim-neon {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0 transparent);
+  }
+  35% {
+    filter:
+      drop-shadow(0 0 var(--ui-a-glow) color-mix(in srgb, var(--accent-primary) 55%, transparent))
+      brightness(1.18);
+  }
+  62% {
+    filter:
+      drop-shadow(0 0 var(--ui-a-glow) color-mix(in srgb, var(--accent-secondary) 48%, transparent))
+      brightness(1.1);
+  }
+}
+
+/* 20 — Éclair */
+@keyframes ui-anim-flash {
+  0%,
+  100% {
+    opacity: 1;
+    filter: brightness(1);
+  }
+  22% {
+    opacity: calc(1 - var(--ui-a-flash));
+    filter: brightness(calc(1 + var(--ui-a-brightness-strong)));
+  }
+  42% {
+    opacity: 1;
+    filter: brightness(1);
+  }
+  58% {
+    opacity: calc(1 - var(--ui-a-flash-soft));
+    filter: brightness(calc(1 + var(--ui-a-brightness)));
+  }
+  72% {
+    opacity: 1;
+    filter: brightness(1);
+  }
+}
+
+/* 21 — Luminosité */
+@keyframes ui-anim-brightness {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(calc(1 + var(--ui-a-brightness)));
+  }
+}
+
+/* 22 — Flou */
+@keyframes ui-anim-blur {
+  0%,
+  100% {
+    filter: blur(0);
+  }
+  42% {
+    filter: blur(var(--ui-a-blur));
+  }
+  70% {
+    filter: blur(0);
+  }
+}
+
+/* 23 — Teinte */
+@keyframes ui-anim-hue {
+  0%,
+  100% {
+    filter: hue-rotate(0) saturate(1);
+  }
+  50% {
+    filter: hue-rotate(var(--ui-a-hue)) saturate(1.25);
+  }
+}
+
+/* 24 — Glitch */
+@keyframes ui-anim-glitch {
+  0%,
+  100% {
+    transform: translate(0);
+    clip-path: inset(0 0 0 0);
+    filter: none;
+  }
+  15% {
+    transform: translateX(var(--ui-a-x-neg));
+    clip-path: inset(12% 0 64% 0);
+    filter: hue-rotate(18deg);
+  }
+  17% {
+    transform: translateX(var(--ui-a-x));
+    clip-path: inset(52% 0 22% 0);
+    filter: hue-rotate(-18deg);
+  }
+  19% {
+    transform: translate(0);
+    clip-path: inset(0 0 0 0);
+    filter: none;
+  }
+  63% {
+    transform: translateX(var(--ui-a-x));
+    clip-path: inset(30% 0 44% 0);
+  }
+  65% {
+    transform: translateX(var(--ui-a-x-neg));
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+/* 25 — Célébration */
+@keyframes ui-anim-tada {
+  0%,
+  100% {
+    transform: scale(1) rotate(0);
+  }
+  18% {
+    transform: scale(calc(1 + var(--ui-a-scale-neg))) rotate(var(--ui-a-rot-neg));
+  }
+  34% {
+    transform: scale(calc(1 + var(--ui-a-scale) + var(--ui-a-scale))) rotate(var(--ui-a-rot));
+  }
+  50% {
+    transform: scale(calc(1 + var(--ui-a-scale) + var(--ui-a-scale))) rotate(var(--ui-a-rot-neg));
+  }
+  66% {
+    transform: scale(calc(1 + var(--ui-a-scale))) rotate(var(--ui-a-rot));
+  }
+  82% {
+    transform: scale(calc(1 + var(--ui-a-scale-neg))) rotate(var(--ui-a-rot-neg));
+  }
+}
+
+/* 26 — Pop */
+@keyframes ui-anim-pop {
+  0% {
+    transform: scale(calc(1 - var(--ui-a-scale) - var(--ui-a-scale)));
+    opacity: 0.35;
+  }
+  55% {
+    transform: scale(calc(1 + var(--ui-a-scale) + var(--ui-a-scale)));
+    opacity: 1;
+  }
+  78% {
+    transform: scale(calc(1 + var(--ui-a-scale-neg)));
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* 27 — Respiration */
+@keyframes ui-anim-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  50% {
+    transform: scale(calc(1 + var(--ui-a-scale)));
+    filter: brightness(1.08);
+  }
+}
+
+/* 28 — Inclinaison */
+@keyframes ui-anim-tilt {
+  0%,
+  100% {
+    transform: perspective(600px) rotateX(0) rotateY(0);
+  }
+  35% {
+    transform: perspective(600px) rotateX(var(--ui-a-rot-neg)) rotateY(var(--ui-a-rot));
+  }
+  68% {
+    transform: perspective(600px) rotateX(var(--ui-a-rot)) rotateY(var(--ui-a-rot-neg));
+  }
+}

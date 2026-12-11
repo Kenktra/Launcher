@@ -9,6 +9,7 @@ import {
 import { useLocation } from 'react-router-dom';
 import { Check, Pencil, Redo2, RotateCcw, Undo2, X } from 'lucide-react';
 import { useLauncherStore } from '@/launcher/store';
+import { useEffectiveReducedMotion } from '@/launcher/useEffectiveReducedMotion';
 import { useThemeStore } from '@/stores/themeStore';
 import {
   EDITOR_BUTTON_SELECTOR,
@@ -25,6 +26,15 @@ import {
   type EditableTarget,
   type Rect,
 } from './dom';
+import { AnimationEditorSection } from './AnimationEditorSection';
+import {
+  cancelJelly,
+  playJellyPress,
+  playJellyRelease,
+  startJellyResize,
+} from './jelly';
+import { playElementClickAnimation, previewElementAnimation } from './animationRuntime';
+import './elementAnimations.css';
 import {
   useCustomizerStore,
   type BorderStyle,
@@ -191,6 +201,7 @@ export function VisualEditor() {
   const ready = useLauncherStore((state) => state.ready);
   const profile = useLauncherStore((state) => state.profile);
   const savedThemeId = useLauncherStore((state) => state.settings.themeId);
+  const performanceMode = useLauncherStore((state) => state.settings.performanceMode);
   const accountKey = profile?.pseudo.toLowerCase() ?? 'device';
 
   const editing = useCustomizerStore((state) => state.editing);
@@ -209,6 +220,12 @@ export function VisualEditor() {
   const undo = useCustomizerStore((state) => state.undo);
   const redo = useCustomizerStore((state) => state.redo);
   const activeTheme = useThemeStore((state) => state.activeTheme);
+  const jellyIntensity = useCustomizerStore((state) => state.jellyIntensity);
+  const jellySpeed = useCustomizerStore((state) => state.jellySpeed);
+  const setJellyIntensity = useCustomizerStore((state) => state.setJellyIntensity);
+  const setJellySpeed = useCustomizerStore((state) => state.setJellySpeed);
+  const reducedMotion = useEffectiveReducedMotion();
+  const jellyEnabled = !reducedMotion && jellyIntensity > 0;
 
   const location = useLocation();
   const [selectedElement, setSelectedElement] = useState<Element | null>(null);
@@ -226,6 +243,9 @@ export function VisualEditor() {
   const [themeName, setThemeName] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
   const dragRef = useRef<DragState | null>(null);
+  const resizeJellyRef = useRef<(() => void) | null>(null);
+  const jellyFrozenRef = useRef(false);
+  const jellyFreezeTokenRef = useRef(0);
   const dragAbortRef = useRef<AbortController | null>(null);
   const selectedElementRef = useRef<Element | null>(null);
 
@@ -273,8 +293,22 @@ export function VisualEditor() {
   }, [location.pathname, activeOverrides]);
 
   useEffect(() => {
+    const stopMotion = () => {
+      resizeJellyRef.current?.();
+      resizeJellyRef.current = null;
+      jellyFreezeTokenRef.current += 1;
+      jellyFrozenRef.current = false;
+      dragRef.current = null;
+      dragAbortRef.current?.abort();
+      dragAbortRef.current = null;
+    };
     document.documentElement.classList.toggle('ui-editor-active', editing);
-    return () => document.documentElement.classList.remove('ui-editor-active');
+    if (!editing) stopMotion();
+    return () => {
+      document.documentElement.classList.remove('ui-editor-active');
+      stopMotion();
+      if (selectedElementRef.current) cancelJelly(selectedElementRef.current);
+    };
   }, [editing]);
 
   useEffect(() => {
@@ -315,8 +349,10 @@ export function VisualEditor() {
         const element = document.querySelector(key);
         if (element) {
           selectedElementRef.current = element;
-          const rect = rectOf(element);
-          setSelectedRect((previous) => (sameRect(previous, rect) ? previous : rect));
+          if (!jellyFrozenRef.current) {
+            const rect = rectOf(element);
+            setSelectedRect((previous) => (sameRect(previous, rect) ? previous : rect));
+          }
         }
       }
       frame = schedule(tick);
@@ -343,6 +379,34 @@ export function VisualEditor() {
     useCustomizerStore.getState().pushHistory();
     drag.historyPushed = true;
   }, []);
+
+  const unfreezeSelection = useCallback(() => {
+    jellyFrozenRef.current = false;
+    const element = selectedElementRef.current;
+    if (element?.isConnected) setSelectedRect(rectOf(element));
+  }, []);
+
+  const beginJellyFreeze = useCallback(() => {
+    jellyFreezeTokenRef.current += 1;
+    jellyFrozenRef.current = true;
+  }, []);
+
+  const finishJellyFreeze = useCallback(
+    (animation: Animation | null) => {
+      const token = jellyFreezeTokenRef.current;
+      const finish = () => {
+        if (jellyFreezeTokenRef.current !== token) return;
+        unfreezeSelection();
+      };
+      if (!animation) {
+        finish();
+        return;
+      }
+      animation.addEventListener('finish', finish, { once: true });
+      animation.addEventListener('cancel', finish, { once: true });
+    },
+    [unfreezeSelection],
+  );
 
   const onDragMove = useCallback((event: PointerEvent) => {
     const drag = dragRef.current;
@@ -384,6 +448,12 @@ export function VisualEditor() {
       } else {
         setGuideY(null);
       }
+      setSelectedRect({
+        top: drag.rect.top + (Math.round(nextY) - drag.startOffsetY),
+        left: drag.rect.left + (Math.round(nextX) - drag.startOffsetX),
+        width: drag.rect.width,
+        height: drag.rect.height,
+      });
       useCustomizerStore
         .getState()
         .updateElement(
@@ -409,6 +479,12 @@ export function VisualEditor() {
       height = Math.max(8, drag.rect.height - dy);
       offsetY = drag.startOffsetY + (drag.rect.height - height);
     }
+    setSelectedRect({
+      top: drag.rect.top + (Math.round(offsetY) - drag.startOffsetY),
+      left: drag.rect.left + (Math.round(offsetX) - drag.startOffsetX),
+      width: Math.round(width),
+      height: Math.round(height),
+    });
     useCustomizerStore
       .getState()
       .updateElement(
@@ -423,13 +499,32 @@ export function VisualEditor() {
       );
   }, [pushHistoryOnce]);
 
-  const onDragEnd = useCallback(() => {
-    dragRef.current = null;
-    setGuideX(null);
-    setGuideY(null);
-    dragAbortRef.current?.abort();
-    dragAbortRef.current = null;
-  }, []);
+  const onDragEnd = useCallback(
+    (event?: PointerEvent) => {
+      const drag = dragRef.current;
+      const latest = useCustomizerStore.getState();
+      dragRef.current = null;
+      resizeJellyRef.current?.();
+      resizeJellyRef.current = null;
+      if (drag) {
+        cancelJelly(drag.element);
+        if (drag.element.isConnected) setSelectedRect(rectOf(drag.element));
+      }
+      setGuideX(null);
+      setGuideY(null);
+      dragAbortRef.current?.abort();
+      dragAbortRef.current = null;
+      let release: Animation | null = null;
+      if (drag && jellyEnabled && latest.editing && event?.type !== 'pointercancel') {
+        release = playJellyRelease(drag.element, {
+          intensity: latest.jellyIntensity,
+          speed: latest.jellySpeed,
+        });
+      }
+      finishJellyFreeze(release);
+    },
+    [jellyEnabled, finishJellyFreeze],
+  );
 
   const attachDragListeners = useCallback(() => {
     dragAbortRef.current?.abort();
@@ -489,8 +584,17 @@ export function VisualEditor() {
       if (!target) return;
       event.preventDefault();
       event.stopPropagation();
+      cancelJelly(target.element);
       selectTarget(target);
       beginDrag(event, target);
+      if (jellyEnabled) {
+        const state = useCustomizerStore.getState();
+        const animation = playJellyPress(target.element, {
+          intensity: state.jellyIntensity,
+          speed: state.jellySpeed,
+        });
+        if (animation) beginJellyFreeze();
+      }
     };
     const onClick = (event: MouseEvent) => {
       const element = event.target instanceof Element ? event.target : null;
@@ -504,7 +608,17 @@ export function VisualEditor() {
       document.removeEventListener('pointerdown', onPointerDown, true);
       document.removeEventListener('click', onClick, true);
     };
-  }, [editing, selectTarget, beginDrag]);
+  }, [editing, selectTarget, beginDrag, jellyEnabled, beginJellyFreeze]);
+
+  useEffect(() => {
+    if (editing) return;
+    const onClick = (event: MouseEvent) => {
+      const target = event.target instanceof Element ? event.target : null;
+      if (target) playElementClickAnimation(target, activeOverrides);
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, [editing, activeOverrides]);
 
   useEffect(() => {
     if (!editing) return;
@@ -579,7 +693,9 @@ export function VisualEditor() {
       if (!state.selectedKey || !state.draft) return;
       const element = document.querySelector(state.selectedKey);
       if (!element) return;
+      cancelJelly(element);
       const style = state.draft[state.selectedKey] ?? {};
+      const startRect = rectOf(element);
       dragRef.current = {
         kind: 'resize',
         key: state.selectedKey,
@@ -588,7 +704,7 @@ export function VisualEditor() {
         startY: event.clientY,
         startOffsetX: style.offsetX ?? 0,
         startOffsetY: style.offsetY ?? 0,
-        rect: rectOf(element),
+        rect: startRect,
         direction,
         alignX: [],
         alignY: [],
@@ -596,13 +712,34 @@ export function VisualEditor() {
         moved: false,
       };
       attachDragListeners();
+      if (jellyEnabled) {
+        const latest = useCustomizerStore.getState();
+        resizeJellyRef.current?.();
+        resizeJellyRef.current = startJellyResize(element, {
+          intensity: latest.jellyIntensity,
+          speed: latest.jellySpeed,
+        });
+        beginJellyFreeze();
+      }
     };
 
   const selectModifierButton = () => {
     const element = document.querySelector(EDITOR_BUTTON_SELECTOR);
     if (!element) return;
+    cancelJelly(element);
     const key = keyForElement(element) ?? EDITOR_BUTTON_SELECTOR;
     selectTarget({ key, element, scope: element });
+    if (jellyEnabled) {
+      const latest = useCustomizerStore.getState();
+      const animation = playJellyPress(element, {
+        intensity: latest.jellyIntensity,
+        speed: latest.jellySpeed,
+      });
+      if (animation) {
+        beginJellyFreeze();
+        finishJellyFreeze(animation);
+      }
+    }
   };
 
   const openAccept = () => {
@@ -793,6 +930,60 @@ export function VisualEditor() {
                 <X className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
               </button>
             </div>
+
+            <section className="mt-4 space-y-2.5 rounded-xl border border-white/10 bg-white/[0.035] p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-ink-muted">
+                  Effet gélatine
+                </p>
+                <span className="text-[10px] text-ink-muted">
+                  {reducedMotion ? 'Réduit' : jellyEnabled ? 'Actif' : 'Désactivé'}
+                </span>
+              </div>
+              <label className="block">
+                <span className="mb-1 flex items-center justify-between gap-2 text-[11px] font-medium text-ink-secondary">
+                  Intensité
+                  <span className="text-[10px] tabular-nums text-ink-muted">{jellyIntensity} %</span>
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={jellyIntensity}
+                  onChange={(event) => setJellyIntensity(Number(event.target.value))}
+                  disabled={reducedMotion}
+                  className="w-full accent-[var(--accent-primary)] disabled:opacity-40"
+                  aria-label="Intensité de l’effet gélatine"
+                />
+              </label>
+              <label className="block">
+                <span className="mb-1 flex items-center justify-between gap-2 text-[11px] font-medium text-ink-secondary">
+                  Vitesse
+                  <span className="text-[10px] tabular-nums text-ink-muted">
+                    {jellySpeed.toFixed(1)}×
+                  </span>
+                </span>
+                <input
+                  type="range"
+                  min={0.5}
+                  max={2}
+                  step={0.1}
+                  value={jellySpeed}
+                  onChange={(event) => setJellySpeed(Number(event.target.value))}
+                  disabled={reducedMotion}
+                  className="w-full accent-[var(--accent-primary)] disabled:opacity-40"
+                  aria-label="Vitesse de l’effet gélatine"
+                />
+              </label>
+              <p className="text-[10px] leading-relaxed text-ink-muted">
+                {reducedMotion
+                  ? 'Désactivé par la préférence « Réduire les animations ».'
+                  : jellyIntensity <= 0
+                    ? 'Intensité à 0 % : l’effet est désactivé.'
+                    : 'Rebond à la sélection, ondulation pendant l’agrandissement, retour au relâchement.'}
+              </p>
+            </section>
 
             {!selectedElement ? (
               <div className="mt-4 space-y-3 text-xs leading-relaxed text-ink-muted">
@@ -989,6 +1180,17 @@ export function VisualEditor() {
                     />
                   </div>
                 </section>
+
+                <AnimationEditorSection
+                  style={selectedStyle}
+                  performanceMode={performanceMode}
+                  onChange={update}
+                  onPreview={(kind, duration, delay) => {
+                    if (selectedElement?.isConnected) {
+                      previewElementAnimation(selectedElement, kind, duration, delay);
+                    }
+                  }}
+                />
 
                 <section>
                   <p className="mb-2 text-[10px] font-semibold uppercase tracking-widest text-ink-muted">

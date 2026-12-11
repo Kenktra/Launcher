@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Accès minimal : commandes IPC typées, événements de scan et sélecteur de fichiers natif.",
   "windows": ["main"],
-  "permissions": ["core:default", "dialog:default"]
+  "permissions": ["core:default", "dialog:default", "updater:default", "process:allow-restart"]
 }

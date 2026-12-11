@@ -1,4 +1,5 @@
-import { APP_VERSION } from '@/config/env';
+import { APP_VERSION, isTauriRuntime } from '@/config/env';
+import type { Update } from '@tauri-apps/plugin-updater';
 import type { Platform } from './types';
 
 const RELEASES_API = 'https://api.github.com/repos/Kenktra/Launcher/releases/latest';
@@ -19,6 +20,22 @@ export interface UpdateCheck {
   downloadUrl: string | null;
   updateAvailable: boolean;
 }
+
+export interface SelfUpdateCheck {
+  currentVersion: string;
+  version: string;
+  notes: string;
+  publishedAt: string | null;
+}
+
+export interface SelfUpdateProgress {
+  phase: 'downloading' | 'installing' | 'restarting';
+  downloaded: number;
+  total: number;
+  percent: number | null;
+}
+
+let pendingUpdate: Update | null = null;
 
 interface GitHubAsset {
   name?: string;
@@ -82,6 +99,99 @@ export function pickAsset(assets: UpdateAsset[], platform: Platform): UpdateAsse
     if (asset) return asset;
   }
   return assets.find((item) => /\.(msi|exe|dmg|AppImage|deb|apk)$/i.test(item.name)) ?? null;
+}
+
+/**
+ * Mise à jour en place : Windows, macOS et Linux seulement. Android et iOS
+ * passent par l'installeur fourni par le système.
+ */
+export function canSelfUpdate(platform: Platform): boolean {
+  return (
+    isTauriRuntime() &&
+    (platform === 'windows' || platform === 'macos' || platform === 'linux')
+  );
+}
+
+export function updatePercent(downloaded: number, total: number): number | null {
+  if (!Number.isFinite(total) || total <= 0) return null;
+  return Math.min(100, Math.max(0, Math.round((downloaded / total) * 100)));
+}
+
+/**
+ * Demande au manifeste de mise à jour (latest.json) publié avec la release.
+ * Retourne null si l'application est déjà à jour.
+ */
+export async function checkSelfUpdate(): Promise<SelfUpdateCheck | null> {
+  const { check } = await import('@tauri-apps/plugin-updater');
+  const update = await check();
+  if (pendingUpdate && pendingUpdate !== update) {
+    await pendingUpdate.close().catch(() => undefined);
+  }
+  pendingUpdate = update;
+  if (!update) return null;
+  return {
+    currentVersion: update.currentVersion,
+    version: update.version,
+    notes: cleanNotes(update.body ?? ''),
+    publishedAt: update.date ?? null,
+  };
+}
+
+/**
+ * Télécharge et installe la mise à jour par-dessus la version installée.
+ * Les données locales (bibliothèque SQLite, compte) restent en place.
+ */
+export async function installSelfUpdate(
+  onProgress: (progress: SelfUpdateProgress) => void,
+): Promise<void> {
+  if (!pendingUpdate) {
+    throw new Error("Aucune mise à jour n'est prête. Relance la recherche.");
+  }
+  const update = pendingUpdate;
+  let downloaded = 0;
+  let total = 0;
+
+  onProgress({ phase: 'downloading', downloaded, total, percent: null });
+  await update.downloadAndInstall((event) => {
+    if (event.event === 'Started') {
+      total = event.data.contentLength ?? 0;
+      onProgress({
+        phase: 'downloading',
+        downloaded,
+        total,
+        percent: updatePercent(downloaded, total),
+      });
+    } else if (event.event === 'Progress') {
+      downloaded += event.data.chunkLength;
+      onProgress({
+        phase: 'downloading',
+        downloaded,
+        total,
+        percent: updatePercent(downloaded, total),
+      });
+    } else if (event.event === 'Finished') {
+      onProgress({ phase: 'installing', downloaded, total, percent: 100 });
+    }
+  });
+
+  pendingUpdate = null;
+  onProgress({ phase: 'restarting', downloaded, total, percent: 100 });
+  const { relaunch } = await import('@tauri-apps/plugin-process');
+  await relaunch();
+}
+
+export function selfUpdateErrorMessage(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  if (/valid release json|404|not found/i.test(message)) {
+    return "Aucune mise à jour en place n'est publiée pour le moment. Tu peux télécharger l'installeur.";
+  }
+  if (/signature/i.test(message)) {
+    return "La signature de la mise à jour est invalide. Télécharge l'installeur depuis GitHub.";
+  }
+  if (/private key|public key/i.test(message)) {
+    return "La mise à jour en place n'est pas configurée sur cette version. Télécharge l'installeur.";
+  }
+  return message || "La mise à jour a échoué. Tu peux télécharger l'installeur.";
 }
 
 export async function checkForUpdates(

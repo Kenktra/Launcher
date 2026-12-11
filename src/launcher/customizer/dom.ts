@@ -1,3 +1,11 @@
+import {
+  DEFAULT_ANIMATION_DELAY,
+  DEFAULT_ANIMATION_INTENSITY,
+  DEFAULT_CLICK_DURATION,
+  DEFAULT_HOVER_DURATION,
+  easingForAnimation,
+  isElementAnimationId,
+} from './animations';
 import type { ElementOverride, Overrides } from './store';
 
 export const EDITOR_BUTTON_SELECTOR = '[data-edit-id="launcher-modifier-button"]';
@@ -287,6 +295,63 @@ const SHADOWS: Record<string, string> = {
   strong: '0 18px 50px -18px rgba(0, 0, 0, 0.8)',
 };
 
+/**
+ * Les règles réelles d’animation sont désactivées pendant l’édition et quand
+ * une préférence de confort est active. Le préfixe est identique pour le
+ * survol et le clic : la règle de clic, écrite après, gagne sur un élément
+ * survolé.
+ */
+const LIVE_ANIMATION_PREFIX =
+  'html:not(.ui-editor-active):not(.reduce-motion):not(.performance-mode)';
+
+function clampNumber(value: number | null | undefined, min: number, max: number, fallback: number): number {
+  if (value === null || value === undefined || !Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, value));
+}
+
+function animationRule(
+  selector: string,
+  trigger: 'hover' | 'click',
+  animation: string | null | undefined,
+  duration: number | null | undefined,
+  intensity: number | null | undefined,
+  delay: number | null | undefined,
+  suffix: string,
+): string | null {
+  if (!isElementAnimationId(animation)) return null;
+  const durationMs = clampNumber(
+    duration,
+    100,
+    3000,
+    trigger === 'hover' ? DEFAULT_HOVER_DURATION : DEFAULT_CLICK_DURATION,
+  );
+  const intensityPercent = clampNumber(
+    intensity,
+    0,
+    100,
+    DEFAULT_ANIMATION_INTENSITY,
+  );
+  if (intensityPercent === 0) return null;
+  const delayMs = clampNumber(delay, 0, 2000, DEFAULT_ANIMATION_DELAY);
+  const factor = intensityPercent / 100;
+  const amplitude = intensityPercent / 80;
+  const x = Math.round(10 * factor);
+  const y = Math.round(15 * factor);
+  const rotation = (6 * factor).toFixed(1);
+  const scale = (0.1 * factor).toFixed(3);
+  const negativeScale = (-0.1 * factor).toFixed(3);
+  const blur = Math.round(2.5 * factor);
+  const glow = Math.round(20 * factor);
+  const hue = Math.round(55 * factor);
+  const turn = Math.min(360, Math.round(360 * amplitude));
+  const flash = (0.65 * amplitude).toFixed(3);
+  const flashSoft = (0.45 * amplitude).toFixed(3);
+  const brightness = (0.42 * amplitude).toFixed(3);
+  const brightnessStrong = (0.8 * amplitude).toFixed(3);
+  const easing = easingForAnimation(animation);
+  return `${selector}${suffix} { animation:ui-anim-${animation} ${durationMs}ms var(--ui-anim-ease, cubic-bezier(0.22, 1, 0.36, 1)) ${delayMs}ms 1 !important; --ui-anim-ease:${easing}; --ui-a-x:${x}px; --ui-a-x-neg:${-x}px; --ui-a-y:${y}px; --ui-a-y-neg:${-y}px; --ui-a-rot:${rotation}deg; --ui-a-rot-neg:-${rotation}deg; --ui-a-scale:${scale}; --ui-a-scale-neg:${negativeScale}; --ui-a-blur:${blur}px; --ui-a-glow:${glow}px; --ui-a-hue:${hue}deg; --ui-a-turn:${turn}deg; --ui-a-flash:${flash}; --ui-a-flash-soft:${flashSoft}; --ui-a-brightness:${brightness}; --ui-a-brightness-strong:${brightnessStrong}; transform-origin:center; }`;
+}
+
 function declarationsFor(style: ElementOverride): string[] {
   const declarations: string[] = [];
   if (style.backgroundColor) declarations.push(`background:${style.backgroundColor}`);
@@ -336,6 +401,51 @@ export function applyOverrideCss(overrides: Overrides): void {
     }
     if (style.iconColor) {
       rules.push(`${selector} svg { color:${style.iconColor} !important; stroke:${style.iconColor} !important; }`);
+    }
+    const hoverAnimation = animationRule(
+      selector,
+      'hover',
+      style.hoverAnimation,
+      style.hoverDuration,
+      style.hoverIntensity,
+      style.hoverDelay,
+      ':hover',
+    );
+    if (hoverAnimation) {
+      rules.push(`${LIVE_ANIMATION_PREFIX} ${hoverAnimation}`);
+      const test = animationRule(
+        selector,
+        'hover',
+        style.hoverAnimation,
+        style.hoverDuration,
+        style.hoverIntensity,
+        style.hoverDelay,
+        '.ui-anim-test-hover',
+      );
+      if (test) rules.push(test);
+    }
+    const clickAnimation = animationRule(
+      selector,
+      'click',
+      style.clickAnimation,
+      style.clickDuration,
+      style.clickIntensity,
+      style.clickDelay,
+      '.ui-click-playing',
+    );
+    if (clickAnimation) {
+      // Écrit après le survol, avec le même préfixe : le clic gagne à spécificité égale.
+      rules.push(`${LIVE_ANIMATION_PREFIX} ${clickAnimation}`);
+      const test = animationRule(
+        selector,
+        'click',
+        style.clickAnimation,
+        style.clickDuration,
+        style.clickIntensity,
+        style.clickDelay,
+        '.ui-anim-test-click',
+      );
+      if (test) rules.push(test);
     }
   }
   styleElement.textContent = rules.join('\n');

@@ -607,6 +607,8 @@ export interface UiCustomization {
   borderWidth: number | null;
   radius: number | null;
   spacing: number | null;
+  /** Fond animé choisi pour chaque page. Une page absente garde le fond par défaut. */
+  backgrounds: Record<string, string> | null;
 }
 
 export const DEFAULT_UI_CUSTOMIZATION: UiCustomization = {
@@ -616,10 +618,23 @@ export const DEFAULT_UI_CUSTOMIZATION: UiCustomization = {
   borderWidth: null,
   radius: null,
   spacing: null,
+  backgrounds: null,
 };
 
 export function hasUiCustomization(customization: UiCustomization): boolean {
-  return Object.values(customization).some((value) => value !== null);
+  const hasBackgrounds =
+    customization.backgrounds !== null &&
+    customization.backgrounds !== undefined &&
+    Object.keys(customization.backgrounds).length > 0;
+  return (
+    hasBackgrounds ||
+    customization.accent !== null ||
+    customization.canvas !== null ||
+    customization.borderColor !== null ||
+    customization.borderWidth !== null ||
+    customization.radius !== null ||
+    customization.spacing !== null
+  );
 }
 
 function parseHexColor(value: string | null | undefined): [number, number, number] | null {

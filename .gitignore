@@ -15,6 +15,10 @@ apps/desktop/src-tauri/target/
 apps/desktop/src-tauri/gen/
 .tauri/
 
+# Clé de signature des mises à jour (ne jamais versionner)
+.updater-signing.key
+.updater-signing.key.pub
+
 # Installateurs et captures de vérification locales
 public/releases/
 artifacts/

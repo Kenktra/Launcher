@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { LiquidGlassBackground } from '@/components/ui/LiquidGlassBackground';
 import { ToastViewport } from '@/components/ui/ToastViewport';
+import { PageBackground } from './backgrounds/PageBackground';
 import { useThemeStore } from '@/stores/themeStore';
 import { useLauncherStore } from './store';
 import { isLocalSuperAdmin } from './localAdmin';
@@ -231,7 +232,7 @@ export function LauncherShell() {
 
   return (
     <div className="relative min-h-dvh bg-canvas text-ink-primary">
-      <LiquidGlassBackground />
+      <PageBackground />
       <HoverRippleProvider>
 
       <aside

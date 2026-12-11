@@ -106,6 +106,75 @@ Pour les empreintes :
 bash scripts/checksums.sh target/release/bundle SHA256SUMS.txt
 ```
 
+## Mises à jour en place
+
+Le launcher se met à jour sans réinstallation : il télécharge le paquet signé,
+l'installe par-dessus la version existante, puis redémarre. La bibliothèque
+SQLite, les comptes et les réglages restent sur l'appareil.
+
+La vérification se fait dans **Réglages → Mises à jour**. Windows utilise
+l'installeur NSIS en mode passif ; macOS et Linux remplacent l'application.
+Android et iOS gardent le téléchargement de l'installeur système.
+
+### Clé de signature (une seule fois)
+
+`bundle.createUpdaterArtifacts` est activé dans `tauri.conf.json`. Le build de
+release a donc besoin de la clé privée :
+
+1. générer la paire une seule fois (la clé privée reste hors du dépôt) :
+   ```bash
+   bunx @tauri-apps/cli signer generate -w .updater-signing.key
+   ```
+2. copier le contenu de `.updater-signing.key` dans le secret GitHub
+   `TAURI_SIGNING_PRIVATE_KEY` (Settings → Secrets and variables → Actions) ;
+3. si la clé a un mot de passe, ajouter
+   `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` ;
+4. garder la clé en lieu sûr : sans elle, aucune mise à jour ne peut être
+   signée ;
+5. la clé publique est déjà dans
+   `apps/desktop/src-tauri/tauri.conf.json` (`plugins.updater.pubkey`).
+
+Ne régénère pas la paire si l'application est déjà distribuée : les anciennes
+versions refuseraient la nouvelle signature. La clé privée ne doit jamais
+être commitée.
+
+### Publication
+
+La CI publie `latest.json` avec la release. Il référence :
+
+```text
+GameLauncher-<version>-windows-x64-setup.exe   (NSIS)
+GameLauncher-<version>-linux-x86_64.AppImage
+GameLauncher-<version>-macos.app.tar.gz
+```
+
+Chaque paquet est accompagné de sa signature `.sig`. L'endpoint de
+l'application est :
+
+```text
+https://github.com/Kenktra/Launcher/releases/latest/download/latest.json
+```
+
+Si `TAURI_SIGNING_PRIVATE_KEY` manque, la CI construit des installeurs normaux
+sans mise à jour en place et affiche un avertissement. Dans ce cas,
+`latest.json` est absent et l'application propose le téléchargement manuel.
+
+### Build local signé
+
+```bash
+export TAURI_SIGNING_PRIVATE_KEY="$(cat .updater-signing.key)"
+export TAURI_SIGNING_PRIVATE_KEY_PASSWORD=""   # si la clé n'a pas de mot de passe
+cd apps/desktop
+bunx @tauri-apps/cli build
+```
+
+Sans ces variables, un build local qui crée les artefacts de mise à jour
+échoue. Pour un build local sans mise à jour en place :
+
+```bash
+bunx @tauri-apps/cli build --config '{"bundle":{"createUpdaterArtifacts":false}}'
+```
+
 ## CI — `.github/workflows/release.yml`
 
 Déclencheurs : chaque push sur `main` ou `freebuff/**`, tag `v*`, ou
@@ -141,7 +210,7 @@ celui du build CI, pas seulement la version de base.
 | `desktop` | Ubuntu 22.04, Windows, macOS | NSIS/MSI, AppImage/deb/rpm, dmg |
 | `android` | Ubuntu | APK debug-signé (sideload) |
 | `ios-scaffold` | macOS | projet Xcode généré, best effort, non bloquant |
-| `release` | Ubuntu | noms stables + `SHA256SUMS.txt` + release publiée |
+| `release` | Ubuntu | noms stables + `latest.json` + `SHA256SUMS.txt` + release publiée |
 
 Les artefacts desktop sont collectés dans `target/release/bundle` ou
 `apps/desktop/src-tauri/target/release/bundle`, y compris la cible macOS

@@ -35,7 +35,16 @@ import { bridge } from '../bridge';
 import { useLauncherStore } from '../store';
 import { useAccountPreferences, useAccountPreferencesStore } from '../accountPreferences';
 import { useGuideStore } from '../mascot/guideStore';
-import { checkForUpdates, type UpdateCheck } from '../updater';
+import {
+  canSelfUpdate,
+  checkForUpdates,
+  checkSelfUpdate,
+  installSelfUpdate,
+  selfUpdateErrorMessage,
+  type SelfUpdateProgress,
+  type UpdateCheck,
+} from '../updater';
+import { UpdateOverlay, type UpdateOverlayPhase } from '../UpdateOverlay';
 import {
   EmptyState,
   GameCard,
@@ -1125,6 +1134,11 @@ export function SettingsPage() {
   const [update, setUpdate] = useState<UpdateCheck | null>(null);
   const [updateBusy, setUpdateBusy] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
+  const [overlayPhase, setOverlayPhase] = useState<UpdateOverlayPhase | null>(null);
+  const [overlayProgress, setOverlayProgress] = useState<SelfUpdateProgress | null>(null);
+  const [overlayError, setOverlayError] = useState<string | null>(null);
+  const [overlayVersion, setOverlayVersion] = useState<string | null>(null);
+  const inPlaceUpdates = canSelfUpdate(platform);
   const hoverDuration = settings.hoverDuration ?? 700;
   const hoverEdge = settings.hoverEdge ?? 'fade';
   const hoverExit = settings.hoverExit ?? 'shrink';
@@ -1150,6 +1164,32 @@ export function SettingsPage() {
       setUpdateError(error instanceof Error ? error.message : 'Recherche impossible.');
     } finally {
       setUpdateBusy(false);
+    }
+  };
+
+  const installUpdate = async () => {
+    setOverlayError(null);
+    setOverlayProgress(null);
+    setOverlayVersion(update?.latestVersion ?? null);
+    setOverlayPhase('checking');
+    try {
+      const native = await checkSelfUpdate();
+      if (!native) {
+        setOverlayPhase(null);
+        setUpdateError(
+          `Aucune mise à jour en place n'est publiée pour le moment. Tu as la version ${APP_DISPLAY_VERSION}.`,
+        );
+        return;
+      }
+      setOverlayVersion(native.version);
+      setOverlayPhase('downloading');
+      await installSelfUpdate((progress) => {
+        setOverlayProgress(progress);
+        setOverlayPhase(progress.phase);
+      });
+    } catch (error) {
+      setOverlayError(selfUpdateErrorMessage(error));
+      setOverlayPhase('error');
     }
   };
 
@@ -1433,7 +1473,7 @@ export function SettingsPage() {
           Mises à jour
         </h2>
         <p className="mt-1 text-xs text-ink-secondary">
-          Cherche les nouveautés publiées sur GitHub. L’application n’envoie aucune donnée personnelle.
+          Cherche les nouveautés publiées sur GitHub. Sur Windows, macOS et Linux, l’application se met à jour par-dessus ta version installée, sans réinstallation. Elle n’envoie aucune donnée personnelle.
         </p>
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <button
@@ -1490,6 +1530,16 @@ export function SettingsPage() {
               </pre>
             </div>
             <div className="flex flex-wrap gap-2">
+              {update.updateAvailable && inPlaceUpdates ? (
+                <button
+                  type="button"
+                  onClick={() => void installUpdate()}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-accent-contrast transition-opacity hover:opacity-90"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+                  Installer la mise à jour
+                </button>
+              ) : null}
               {update.downloadUrl ? (
                 <button
                   type="button"
@@ -1511,7 +1561,9 @@ export function SettingsPage() {
             </div>
             {update.updateAvailable ? (
               <p className="text-[11px] leading-relaxed text-ink-muted">
-                La mise à jour se télécharge depuis GitHub. Ouvre le fichier pour l’installer sur cet appareil.
+                {inPlaceUpdates
+                  ? 'La mise à jour remplace ta version installée, sans réinstallation. L’application redémarre avec les nouveautés ; ta bibliothèque, tes comptes et tes réglages restent en place.'
+                  : 'La mise à jour se télécharge depuis GitHub. Ouvre le fichier pour l’installer sur cet appareil.'}
               </p>
             ) : null}
           </div>
@@ -1535,10 +1587,27 @@ export function SettingsPage() {
         </section>
       )}
 
+      {overlayPhase ? (
+        <UpdateOverlay
+          phase={overlayPhase}
+          version={overlayVersion}
+          progress={overlayProgress}
+          error={overlayError}
+          downloadUrl={update?.downloadUrl ?? update?.releaseUrl ?? null}
+          onDownload={() => {
+            const url = update?.downloadUrl ?? update?.releaseUrl ?? null;
+            setOverlayPhase(null);
+            if (url) void bridge.openExternal(url);
+          }}
+          onRetry={() => void installUpdate()}
+          onClose={() => setOverlayPhase(null)}
+        />
+      ) : null}
+
       <section className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5">
         <h2 className="text-sm font-semibold text-ink-primary">Sécurité</h2>
         <p className="mt-1 text-xs text-ink-secondary">
-          Le compte local est protégé par un mot de passe vérifié sur cet ordinateur. Aucune donnée n’est envoyée sur le réseau.
+          Le compte local est protégé par un mot de passe vérifié sur cet ordinateur. Aucune donnée n’est envoyée, sauf quand tu demandes une mise à jour.
         </p>
         <button
           type="button"
@@ -1556,7 +1625,7 @@ export function SettingsPage() {
           Données et confidentialité
         </h2>
         <p className="mt-1 text-xs leading-relaxed text-ink-secondary">
-          La bibliothèque, les chemins et l’historique local sont stockés dans une base SQLite sur cet appareil. Le compte et le mot de passe restent locaux. L’application ne contacte aucun serveur. La suppression de l’application peut supprimer ces données : exporte ce que tu souhaites conserver.
+          La bibliothèque, les chemins et l’historique local sont stockés dans une base SQLite sur cet appareil. Le compte et le mot de passe restent locaux. L’application ne contacte aucun serveur, sauf GitHub quand tu lances une recherche de mise à jour. La suppression de l’application peut supprimer ces données : exporte ce que tu souhaites conserver.
         </p>
         <p className="mt-2 text-[11px] text-ink-muted">Version {APP_DISPLAY_VERSION} · Tauri 2 · React {`19`}</p>
       </section>

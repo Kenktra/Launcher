@@ -10,8 +10,16 @@ import {
   Star,
   Trash2,
 } from 'lucide-react';
+import { useLocation } from 'react-router-dom';
 import { CoverImage } from '@/components/ui/CoverImage';
 import { ConfirmDialog } from '@/components/ui/ModalDialog';
+import { BackgroundScene } from './backgrounds/BackgroundScene';
+import {
+  BACKGROUND_OPTIONS,
+  BACKGROUND_PAGES,
+  DEFAULT_BACKGROUND_ID,
+  pageKeyForPath,
+} from './backgrounds/catalog';
 import { useLauncherStore } from './store';
 import { useGameHoverRipple } from './hoverRipple';
 import { useEffectiveReducedMotion } from './useEffectiveReducedMotion';
@@ -427,7 +435,23 @@ export function InterfaceCustomizer() {
   const customized = useThemeStore((state) => state.hasCustomization);
   const customizeUi = useThemeStore((state) => state.customizeUi);
   const resetCustomization = useThemeStore((state) => state.resetCustomization);
+  const location = useLocation();
   const [open, setOpen] = useState(false);
+  const [backgroundPage, setBackgroundPage] = useState(() => pageKeyForPath(location.pathname));
+
+  const backgrounds = customization.backgrounds ?? {};
+  const backgroundId = backgrounds[backgroundPage] ?? DEFAULT_BACKGROUND_ID;
+  const backgroundOption =
+    BACKGROUND_OPTIONS.find((option) => option.id === backgroundId) ?? BACKGROUND_OPTIONS[0];
+  const backgroundPageLabel =
+    BACKGROUND_PAGES.find((page) => page.key === backgroundPage)?.label ?? 'Accueil';
+
+  const setPageBackground = (id: string) => {
+    const next = { ...backgrounds };
+    if (id === DEFAULT_BACKGROUND_ID) delete next[backgroundPage];
+    else next[backgroundPage] = id;
+    customizeUi({ backgrounds: Object.keys(next).length > 0 ? next : null });
+  };
 
   const accent = customization.accent ?? activeTheme.accentPrimary;
   const canvas = customization.canvas ?? activeTheme.canvas;
@@ -445,7 +469,7 @@ export function InterfaceCustomizer() {
             Modifier toute l’interface
           </p>
           <p className="mt-0.5 text-xs leading-relaxed text-ink-muted">
-            Couleurs, bordures, arrondis et espacements. Le thème choisi reste la base.
+            Couleurs, fonds animés, bordures, arrondis et espacements. Le thème choisi reste la base.
           </p>
           <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">
             Pour déplacer et styler chaque élément, utilise le bouton « Modifier » en bas de l’écran.
@@ -565,6 +589,84 @@ export function InterfaceCustomizer() {
             </label>
           </div>
 
+          <div className="rounded-xl border border-white/10 bg-black/15 p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-medium text-ink-primary">Fonds animés</p>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-ink-muted">
+                  Choisis un fond différent pour chaque page. Les couleurs viennent du thème actif.
+                </p>
+              </div>
+              <span className="rounded-full border border-accent/35 bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent">
+                {BACKGROUND_OPTIONS.length} choix
+              </span>
+            </div>
+
+            <div className="mt-3 flex flex-wrap gap-1.5">
+              {BACKGROUND_PAGES.map((page) => (
+                <button
+                  key={page.key}
+                  type="button"
+                  onClick={() => setBackgroundPage(page.key)}
+                  aria-pressed={backgroundPage === page.key}
+                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                    backgroundPage === page.key
+                      ? 'border-accent/60 bg-accent/12 text-accent'
+                      : 'border-white/10 bg-white/[0.03] text-ink-secondary hover:bg-white/[0.07]'
+                  }`}
+                >
+                  {page.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="relative mt-3 h-36 overflow-hidden rounded-xl border border-white/12 bg-black/30">
+              <BackgroundScene id={backgroundId} preview />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+              <div className="absolute inset-x-3 bottom-2 flex items-end justify-between gap-2">
+                <span className="rounded-md bg-black/45 px-2 py-1 text-[10px] font-medium text-white/90 backdrop-blur-sm">
+                  {backgroundPageLabel} · {backgroundOption.name}
+                </span>
+                <span className="rounded-md bg-black/35 px-2 py-1 text-[10px] text-white/60 backdrop-blur-sm">
+                  Aperçu
+                </span>
+              </div>
+            </div>
+
+            <div className="mt-3 grid max-h-80 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
+              {BACKGROUND_OPTIONS.map((option) => {
+                const active = backgroundId === option.id;
+                return (
+                  <button
+                    key={option.id}
+                    type="button"
+                    onClick={() => setPageBackground(option.id)}
+                    aria-pressed={active}
+                    title={option.description}
+                    className={`group overflow-hidden rounded-lg border text-left transition-colors ${
+                      active
+                        ? 'border-accent/70 bg-accent/10'
+                        : 'border-white/10 bg-white/[0.03] hover:border-white/25'
+                    }`}
+                  >
+                    <div className="relative block h-16 overflow-hidden bg-black/30">
+                      <BackgroundScene id={option.id} preview paused />
+                      {active ? (
+                        <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent shadow-[0_0_10px_var(--accent-primary)]" />
+                      ) : null}
+                    </div>
+                    <span className="block px-2 py-1.5 text-[10px] font-medium text-ink-secondary group-hover:text-ink-primary">
+                      {option.name}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-2 text-[10px] leading-relaxed text-ink-muted">
+              Survole une vignette pour voir son mouvement. Le fond de la page Réglages change tout de suite ; les autres pages gardent leur propre choix.
+            </p>
+          </div>
+
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-[11px] leading-relaxed text-ink-muted">
               Clique sur le thème actif dans la liste pour revenir au style de base. Une confirmation s’affiche. Les réglages restent sur ce compte local.
@@ -576,7 +678,7 @@ export function InterfaceCustomizer() {
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/14 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-ink-primary hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-40"
             >
               <RotateCcw className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
-              Réinitialiser les couleurs
+              Réinitialiser l’apparence
             </button>
           </div>
         </div>
