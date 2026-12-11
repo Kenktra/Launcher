@@ -15,6 +15,7 @@ import {
 import { useLauncherStore } from '@/launcher/store';
 import { isLocalSuperAdmin } from '@/launcher/localAdmin';
 import { useAccountPreferences } from '@/launcher/accountPreferences';
+import { ProfileBadgeGrid } from '@/launcher/profileBadges';
 import { useCustomizerStore } from '@/launcher/customizer/store';
 import { resolveEffectiveTheme } from '@/launcher/controlCenter/effectiveTheme';
 import {
@@ -204,6 +205,13 @@ export function ControlCenterAccountsPage() {
                   />
                 </dl>
               </Panel>
+
+              <ProfileBadgeGrid
+                games={games}
+                profile={selected}
+                title={`Badges de ${selected.displayName}`}
+                description="Calculés avec les statistiques partagées de cet appareil et les informations propres à ce compte."
+              />
 
               <div className="grid gap-4 md:grid-cols-2">
                 <Panel

@@ -7,6 +7,7 @@ import {
   type UiCustomization,
 } from '@/stores/themeStore';
 import { useToastStore } from '@/stores/toastStore';
+import { BACKGROUND_PAGES } from '../backgrounds/catalog';
 
 export type BorderStyle = 'none' | 'solid' | 'dashed' | 'dotted' | 'double';
 export type ShadowPreset = 'none' | 'soft' | 'strong';
@@ -68,8 +69,11 @@ interface CustomizerState {
   undoStack: Overrides[];
   redoStack: Overrides[];
   selectedKey: string | null;
+  /** L’effet gélatine est désactivé par défaut ; il reste réactivable. */
+  jellyEnabled: boolean;
   jellyIntensity: number;
   jellySpeed: number;
+  setJellyEnabled: (value: boolean) => void;
   setJellyIntensity: (value: number) => void;
   setJellySpeed: (value: number) => void;
   syncAccount: (accountKey: string, fallbackThemeId: string) => void;
@@ -109,6 +113,22 @@ function defaultAccount(themeId: string, ui: UiCustomization): AccountThemeState
   };
 }
 
+/**
+ * Le thème DedSec installe son fond signature sur les pages qui n’ont pas
+ * encore de choix explicite. Les pages déjà personnalisées sont conservées.
+ */
+function applyDedsecBackdrop(baseThemeId: string): void {
+  if (baseThemeId !== 'dedsec') return;
+  const themeStore = useThemeStore.getState();
+  const current = themeStore.customization.backgrounds ?? {};
+  if (BACKGROUND_PAGES.every((page) => Boolean(current[page.key]))) return;
+  const backgrounds = { ...current };
+  for (const page of BACKGROUND_PAGES) {
+    if (!backgrounds[page.key]) backgrounds[page.key] = 'dedsec';
+  }
+  themeStore.customizeUi({ backgrounds });
+}
+
 function applyAccountTheme(account: AccountThemeState): void {
   const custom = account.customThemes.find((theme) => theme.id === account.selectedThemeId);
   const themeStore = useThemeStore.getState();
@@ -134,8 +154,11 @@ export const useCustomizerStore = create<CustomizerState>()(
       undoStack: [],
       redoStack: [],
       selectedKey: null,
+      jellyEnabled: false,
       jellyIntensity: 85,
       jellySpeed: 1,
+
+      setJellyEnabled: (value) => set({ jellyEnabled: Boolean(value) }),
 
       setJellyIntensity: (value) => {
         const intensity = Number.isFinite(value) ? Math.round(value) : 85;
@@ -366,6 +389,7 @@ export const useCustomizerStore = create<CustomizerState>()(
         useThemeStore
           .getState()
           .applyThemeSelection(custom ? custom.baseThemeId : themeId, ui);
+        applyDedsecBackdrop(custom ? custom.baseThemeId : themeId);
       },
 
       duplicateTheme: (themeId, name) => {
@@ -488,6 +512,7 @@ export const useCustomizerStore = create<CustomizerState>()(
       name: 'gl.launcher.customizer.v1',
       partialize: (state) => ({
         accounts: state.accounts,
+        jellyEnabled: state.jellyEnabled,
         jellyIntensity: state.jellyIntensity,
         jellySpeed: state.jellySpeed,
       }),

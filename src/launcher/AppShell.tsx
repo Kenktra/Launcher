@@ -1,18 +1,24 @@
 import { useEffect, useState } from 'react';
 import { NavLink, Navigate, Outlet, useLocation } from 'react-router-dom';
 import {
+  Activity,
+  Award,
   Compass,
   Gamepad2,
   Gauge,
+  Globe2,
   Home,
   Library,
   Lock,
   Menu,
+  MessageSquare,
   PlusCircle,
   Server,
   Settings,
   Sparkles,
   TrendingUp,
+  Trophy,
+  UserRound,
   Users,
   X,
 } from 'lucide-react';
@@ -27,6 +33,7 @@ import { HoverRippleProvider } from './hoverRipple';
 import { useAccountPreferences } from './accountPreferences';
 import { useEffectiveReducedMotion } from './useEffectiveReducedMotion';
 import { GuideMascot } from './mascot/GuideMascot';
+import { computeProfileBadges, ProfileBadgeList } from './profileBadges';
 import { APP_DISPLAY_VERSION, HOST_TEST_BUILD } from '@/config/env';
 import { STUDIO_APPS, useStudioStore } from '@/studio/store';
 import { STUDIO_ICONS } from '@/studio/icons';
@@ -39,6 +46,22 @@ const NAV_SECTIONS = [
       { to: '/library', label: 'Ma bibliothèque', icon: Library },
       { to: '/add', label: 'Ajouter un jeu', icon: PlusCircle },
       { to: '/known', label: 'Connus', icon: Compass },
+    ],
+  },
+  {
+    label: 'Social',
+    items: [
+      { to: '/control-center/modules/friends', label: 'Amis', icon: Users },
+      {
+        to: '/control-center/modules/friend-activity',
+        label: 'Activité des amis',
+        icon: Activity,
+      },
+      { to: '/control-center/modules/messaging', label: 'Messagerie', icon: MessageSquare },
+      { to: '/control-center/modules/leaderboard', label: 'Classements', icon: Trophy },
+      { to: '/control-center/modules/community', label: 'Communauté', icon: Globe2 },
+      { to: '/control-center/modules/profile', label: 'Mon profil', icon: UserRound },
+      { to: '/control-center/modules/achievements', label: 'Badges et succès', icon: Award },
     ],
   },
   {
@@ -64,6 +87,7 @@ const NAV_SECTIONS = [
 
 function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const profile = useLauncherStore((state) => state.profile);
+  const games = useLauncherStore((state) => state.games);
   const lock = useLauncherStore((state) => state.lock);
   const switchAccount = useLauncherStore((state) => state.switchAccount);
   const installedStudio = useStudioStore((state) => state.installed);
@@ -76,7 +100,13 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
       end: false,
     })),
   ];
-  const sections = [NAV_SECTIONS[0], { label: 'Studio', items: studioItems }, ...NAV_SECTIONS.slice(1)];
+  const badges = computeProfileBadges(games, profile);
+  const sections = [
+    NAV_SECTIONS[0],
+    NAV_SECTIONS[1],
+    { label: 'Studio', items: studioItems },
+    ...NAV_SECTIONS.slice(2),
+  ];
 
   return (
     <div data-screen="chrome" className="flex h-full flex-col">
@@ -166,6 +196,18 @@ function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               <Lock className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
             </button>
           </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-1 px-0.5" aria-label="Badges du profil">
+          <ProfileBadgeList badges={badges} limit={2} />
+          {badges.length > 2 ? (
+            <NavLink
+              to="/progress"
+              onClick={onNavigate}
+              className="rounded-md border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-medium text-accent hover:bg-white/[0.08]"
+            >
+              +{badges.length - 2}
+            </NavLink>
+          ) : null}
         </div>
         <p className="px-1 text-[10px] text-ink-muted">
           v{APP_DISPLAY_VERSION} · {HOST_TEST_BUILD ? 'host test local' : 'les jeux restent sur cet appareil'}

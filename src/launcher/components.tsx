@@ -4,6 +4,7 @@ import {
   Gamepad2,
   Image as ImageIcon,
   Loader2,
+  MousePointer2,
   Play,
   RotateCcw,
   SlidersHorizontal,
@@ -19,6 +20,7 @@ import {
   BACKGROUND_PAGES,
   DEFAULT_BACKGROUND_ID,
   pageKeyForPath,
+  resolveBackgroundId,
 } from './backgrounds/catalog';
 import { useLauncherStore } from './store';
 import { useGameHoverRipple } from './hoverRipple';
@@ -440,7 +442,7 @@ export function InterfaceCustomizer() {
   const [backgroundPage, setBackgroundPage] = useState(() => pageKeyForPath(location.pathname));
 
   const backgrounds = customization.backgrounds ?? {};
-  const backgroundId = backgrounds[backgroundPage] ?? DEFAULT_BACKGROUND_ID;
+  const backgroundId = resolveBackgroundId(backgrounds[backgroundPage]);
   const backgroundOption =
     BACKGROUND_OPTIONS.find((option) => option.id === backgroundId) ?? BACKGROUND_OPTIONS[0];
   const backgroundPageLabel =
@@ -594,7 +596,8 @@ export function InterfaceCustomizer() {
               <div>
                 <p className="text-xs font-medium text-ink-primary">Fonds animés</p>
                 <p className="mt-0.5 text-[11px] leading-relaxed text-ink-muted">
-                  Choisis un fond différent pour chaque page. Les couleurs viennent du thème actif.
+                  Choisis un fond différent pour chaque page. Les couleurs viennent du thème actif.{' '}
+                  {BACKGROUND_OPTIONS.filter((option) => option.reactive).length} fonds réagissent à la souris.
                 </p>
               </div>
               <span className="rounded-full border border-accent/35 bg-accent/10 px-2 py-0.5 text-[10px] font-medium text-accent">
@@ -651,6 +654,12 @@ export function InterfaceCustomizer() {
                   >
                     <div className="relative block h-16 overflow-hidden bg-black/30">
                       <BackgroundScene id={option.id} preview paused />
+                      {option.reactive ? (
+                        <span className="absolute left-1.5 top-1.5 inline-flex items-center gap-0.5 rounded bg-black/45 px-1 py-0.5 text-[8px] font-medium uppercase tracking-wide text-white/75 backdrop-blur-sm">
+                          <MousePointer2 className="h-2.5 w-2.5" strokeWidth={2} aria-hidden="true" />
+                          Souris
+                        </span>
+                      ) : null}
                       {active ? (
                         <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent shadow-[0_0_10px_var(--accent-primary)]" />
                       ) : null}

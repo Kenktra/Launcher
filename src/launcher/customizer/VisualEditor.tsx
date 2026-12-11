@@ -220,12 +220,19 @@ export function VisualEditor() {
   const undo = useCustomizerStore((state) => state.undo);
   const redo = useCustomizerStore((state) => state.redo);
   const activeTheme = useThemeStore((state) => state.activeTheme);
+  const jellyOn = useCustomizerStore((state) => state.jellyEnabled);
   const jellyIntensity = useCustomizerStore((state) => state.jellyIntensity);
   const jellySpeed = useCustomizerStore((state) => state.jellySpeed);
+  const setJellyOn = useCustomizerStore((state) => state.setJellyEnabled);
   const setJellyIntensity = useCustomizerStore((state) => state.setJellyIntensity);
   const setJellySpeed = useCustomizerStore((state) => state.setJellySpeed);
   const reducedMotion = useEffectiveReducedMotion();
-  const jellyEnabled = !reducedMotion && jellyIntensity > 0;
+  const jellyEnabled = !reducedMotion && jellyOn && jellyIntensity > 0;
+  const toggleJelly = () => {
+    const next = !jellyOn;
+    setJellyOn(next);
+    if (next && jellyIntensity <= 0) setJellyIntensity(85);
+  };
 
   const location = useLocation();
   const [selectedElement, setSelectedElement] = useState<Element | null>(null);
@@ -936,9 +943,30 @@ export function VisualEditor() {
                 <p className="text-[10px] font-semibold uppercase tracking-widest text-ink-muted">
                   Effet gélatine
                 </p>
-                <span className="text-[10px] text-ink-muted">
-                  {reducedMotion ? 'Réduit' : jellyEnabled ? 'Actif' : 'Désactivé'}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] text-ink-muted">
+                    {reducedMotion ? 'Réduit' : jellyEnabled ? 'Actif' : 'Désactivé'}
+                  </span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={jellyOn}
+                    aria-label="Activer l’effet gélatine"
+                    onClick={toggleJelly}
+                    disabled={reducedMotion}
+                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors disabled:opacity-40 ${
+                      jellyOn
+                        ? 'border-accent/70 bg-accent/70'
+                        : 'border-white/15 bg-white/10'
+                    }`}
+                  >
+                    <span
+                      className={`block h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform ${
+                        jellyOn ? 'translate-x-[18px]' : 'translate-x-[3px]'
+                      }`}
+                    />
+                  </button>
+                </div>
               </div>
               <label className="block">
                 <span className="mb-1 flex items-center justify-between gap-2 text-[11px] font-medium text-ink-secondary">
@@ -952,7 +980,7 @@ export function VisualEditor() {
                   step={1}
                   value={jellyIntensity}
                   onChange={(event) => setJellyIntensity(Number(event.target.value))}
-                  disabled={reducedMotion}
+                  disabled={reducedMotion || !jellyOn}
                   className="w-full accent-[var(--accent-primary)] disabled:opacity-40"
                   aria-label="Intensité de l’effet gélatine"
                 />
@@ -971,7 +999,7 @@ export function VisualEditor() {
                   step={0.1}
                   value={jellySpeed}
                   onChange={(event) => setJellySpeed(Number(event.target.value))}
-                  disabled={reducedMotion}
+                  disabled={reducedMotion || !jellyOn}
                   className="w-full accent-[var(--accent-primary)] disabled:opacity-40"
                   aria-label="Vitesse de l’effet gélatine"
                 />
@@ -979,9 +1007,11 @@ export function VisualEditor() {
               <p className="text-[10px] leading-relaxed text-ink-muted">
                 {reducedMotion
                   ? 'Désactivé par la préférence « Réduire les animations ».'
-                  : jellyIntensity <= 0
-                    ? 'Intensité à 0 % : l’effet est désactivé.'
-                    : 'Rebond à la sélection, ondulation pendant l’agrandissement, retour au relâchement.'}
+                  : !jellyOn
+                    ? 'Désactivé par défaut. Active l’interrupteur pour retrouver l’effet gélatine sur les éléments.'
+                    : jellyIntensity <= 0
+                      ? 'Intensité à 0 % : l’effet est temporairement inactif.'
+                      : 'Rebond à la sélection, ondulation pendant l’agrandissement, retour au relâchement.'}
               </p>
             </section>
 

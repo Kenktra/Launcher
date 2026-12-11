@@ -1,160 +1,153 @@
-export type BackgroundCategory = 'Fluide' | 'Lumière' | 'Géométrie' | 'Particules' | 'Ambiance';
+export type BackgroundCategory =
+  | 'Fluide'
+  | 'Lumière'
+  | 'Géométrie'
+  | 'Particules'
+  | 'Ambiance'
+  | 'Interactif';
 
 export interface BackgroundOption {
   id: string;
   name: string;
   description: string;
   category: BackgroundCategory;
+  /** Le fond suit la souris ou réagit aux mouvements du pointeur. */
+  reactive?: boolean;
 }
 
 /**
- * Catalogue des fonds. Chaque identifiant correspond à une classe
- * `ui-bg-<id>` définie dans `backgrounds.css`.
+ * Catalogue des fonds. Chaque identifiant correspond à une scène définie dans
+ * `backgrounds.css` (ou à un rendu canvas pour DedSec, Constellation et Ondes).
+ *
+ * Vingt animations distinctes sont proposées, dont cinq réagissent à la
+ * souris. « Aucun » reste disponible pour un fond immobile.
  */
 export const BACKGROUND_OPTIONS: BackgroundOption[] = [
   {
+    id: 'dedsec',
+    name: 'DedSec',
+    description:
+      'Le fond signature DedSec : pluie de code, cible de surveillance, grille et glitch rouge qui suit la souris.',
+    category: 'Ambiance',
+    reactive: true,
+  },
+  {
     id: 'waves',
     name: 'Vagues liquides',
-    description: 'Les grandes vagues du thème, avec leurs halos et leurs reflets.',
+    description: 'Les grandes vagues liquides, avec leurs halos et leurs reflets.',
     category: 'Fluide',
   },
   {
     id: 'aurora',
-    name: 'Aurore',
-    description: 'Des voiles lumineux qui se croisent lentement.',
+    name: 'Aurore boréale',
+    description: 'Des rubans verticaux lumineux qui ondulent comme une aurore.',
     category: 'Lumière',
   },
   {
-    id: 'mesh',
-    name: 'Dégradé mouvant',
-    description: 'Plusieurs nappes de couleur qui dérivent ensemble.',
-    category: 'Fluide',
-  },
-  {
     id: 'sunset',
-    name: 'Horizon',
-    description: 'Un soleil bas et des lignes calmes à l’horizon.',
+    name: 'Horizon synthwave',
+    description: 'Un soleil rayé, des montagnes sombres et une grille qui file vers l’horizon.',
     category: 'Lumière',
   },
   {
     id: 'prism',
     name: 'Prisme',
-    description: 'Un cône de lumière qui tourne derrière l’interface.',
+    description: 'Un rayon traverse un prisme et projette un cône de lumière qui tourne.',
     category: 'Lumière',
   },
   {
     id: 'orbit',
     name: 'Orbites',
-    description: 'Des anneaux fins tournent autour d’un centre lumineux.',
+    description: 'Trois trajectoires elliptiques tournent autour d’un noyau lumineux.',
     category: 'Géométrie',
   },
   {
     id: 'eclipse',
     name: 'Éclipse',
-    description: 'Un disque sombre entouré d’un halo de la couleur du thème.',
+    description: 'Un disque noir, une couronne incandescente et un fin halo horizontal.',
     category: 'Lumière',
-  },
-  {
-    id: 'plasma',
-    name: 'Plasma',
-    description: 'De grandes taches floues qui se déplacent comme un liquide.',
-    category: 'Fluide',
-  },
-  {
-    id: 'clouds',
-    name: 'Nuages',
-    description: 'Des masses douces et lentes, sans détail net.',
-    category: 'Ambiance',
   },
   {
     id: 'topography',
     name: 'Topographie',
-    description: 'Des courbes régulières qui glissent sur le fond.',
+    description: 'Deux réseaux de courbes de niveau se croisent et glissent lentement.',
     category: 'Géométrie',
   },
   {
     id: 'grid',
     name: 'Grille',
-    description: 'Une grille technique qui avance doucement.',
-    category: 'Géométrie',
-  },
-  {
-    id: 'diamonds',
-    name: 'Losanges',
-    description: 'Un réseau de losanges fins qui défile.',
+    description: 'Une grille technique défile et une colonne de lumière la balaie.',
     category: 'Géométrie',
   },
   {
     id: 'perspective',
     name: 'Perspective',
-    description: 'Une grille inclinée, comme un sol qui s’éloigne.',
+    description: 'Un sol en grille s’éloigne vers un horizon lumineux, avec des piliers de données.',
     category: 'Géométrie',
   },
   {
     id: 'stars',
-    name: 'Étoiles',
-    description: 'De petites étoiles dérivent et scintillent.',
+    name: 'Ciel étoilé',
+    description: 'Trois couches d’étoiles glissent en parallaxe quand la souris bouge.',
     category: 'Particules',
+    reactive: true,
   },
   {
-    id: 'snow',
-    name: 'Neige',
-    description: 'Des flocons fins tombent sans vent.',
-    category: 'Particules',
+    id: 'rain',
+    name: 'Pluie de code',
+    description: 'Des colonnes de glyphes tombent en continu, comme un terminal vivant.',
+    category: 'Ambiance',
   },
   {
     id: 'embers',
     name: 'Braises',
-    description: 'Des points lumineux montent lentement.',
-    category: 'Particules',
-  },
-  {
-    id: 'bubbles',
-    name: 'Bulles',
-    description: 'Des bulles transparentes remontent en silence.',
-    category: 'Particules',
-  },
-  {
-    id: 'confetti',
-    name: 'Confettis',
-    description: 'De petites touches de couleur tombent en continu.',
-    category: 'Particules',
-  },
-  {
-    id: 'rain',
-    name: 'Pluie',
-    description: 'Des traînées obliques traversent l’écran.',
+    description: 'Une lueur de feu en bas et des étincelles qui montent en oscillant.',
     category: 'Particules',
   },
   {
     id: 'neon',
     name: 'Néon',
-    description: 'Des lignes diagonales lumineuses passent en boucle.',
+    description: 'Des cadres de néon s’allument, clignotent et se répondent dans le noir.',
     category: 'Lumière',
   },
   {
     id: 'scanlines',
     name: 'Scanlines',
-    description: 'Des lignes horizontales et une bande de balayage.',
+    description: 'Un écran cathodique : lignes fines, bande de balayage et légère courbure.',
     category: 'Ambiance',
   },
   {
     id: 'static',
-    name: 'Bruit',
-    description: 'Un grain très léger, presque immobile.',
+    name: 'Bruit analogique',
+    description: 'La neige d’un téléviseur, avec une bande qui roule de haut en bas.',
     category: 'Ambiance',
   },
   {
     id: 'glitch',
-    name: 'Glitch',
-    description: 'Des bandes de couleur sautent par intermittence.',
+    name: 'Glitch chromatique',
+    description: 'De larges blocs de couleur sautent et se décalent par intermittence.',
     category: 'Ambiance',
   },
   {
-    id: 'minimal',
-    name: 'Minimal',
-    description: 'Un fond presque fixe, avec un seul halo lent.',
-    category: 'Ambiance',
+    id: 'spotlight',
+    name: 'Projecteur',
+    description: 'Un projecteur et sa poussière suivent la souris sur une scène noire.',
+    category: 'Interactif',
+    reactive: true,
+  },
+  {
+    id: 'constellation',
+    name: 'Constellation',
+    description: 'Un réseau de points se connecte et s’écarte autour du pointeur.',
+    category: 'Interactif',
+    reactive: true,
+  },
+  {
+    id: 'ripple',
+    name: 'Ondes',
+    description: 'Des cercles se propagent depuis la souris, avec quelques ondes ambiantes.',
+    category: 'Interactif',
+    reactive: true,
   },
   {
     id: 'none',
@@ -166,6 +159,28 @@ export const BACKGROUND_OPTIONS: BackgroundOption[] = [
 
 export const DEFAULT_BACKGROUND_ID = 'waves';
 export const BACKGROUND_IDS = new Set(BACKGROUND_OPTIONS.map((option) => option.id));
+
+/** Anciens fonds remplacés par la nouvelle galerie, avec leur équivalent le plus proche. */
+const LEGACY_BACKGROUND_IDS: Record<string, string> = {
+  mesh: 'aurora',
+  plasma: 'aurora',
+  clouds: 'aurora',
+  diamonds: 'grid',
+  snow: 'stars',
+  bubbles: 'ripple',
+  confetti: 'embers',
+  minimal: 'none',
+};
+
+export function resolveBackgroundId(id: string | null | undefined): string {
+  if (!id) return DEFAULT_BACKGROUND_ID;
+  if (BACKGROUND_IDS.has(id)) return id;
+  return LEGACY_BACKGROUND_IDS[id] ?? DEFAULT_BACKGROUND_ID;
+}
+export const REACTIVE_BACKGROUND_IDS = new Set(
+  BACKGROUND_OPTIONS.filter((option) => option.reactive).map((option) => option.id),
+);
+export const CANVAS_BACKGROUND_IDS = new Set(['dedsec', 'constellation', 'ripple']);
 
 export function isBackgroundId(id: string | null | undefined): id is string {
   return Boolean(id && BACKGROUND_IDS.has(id));
@@ -210,5 +225,5 @@ export function backgroundForPath(
   backgrounds: Record<string, string> | null | undefined,
 ): string {
   const chosen = backgrounds?.[pageKeyForPath(pathname)];
-  return isBackgroundId(chosen) ? chosen : DEFAULT_BACKGROUND_ID;
+  return resolveBackgroundId(chosen);
 }

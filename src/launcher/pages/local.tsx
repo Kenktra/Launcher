@@ -1200,7 +1200,7 @@ export function SettingsPage() {
       <section className="liquid-glass-panel rounded-2xl border border-white/12 bg-white/[0.04] p-5">
         <h2 className="text-sm font-semibold text-ink-primary">Apparence</h2>
         <p className="mt-1 text-xs text-ink-secondary">
-          Neuf thèmes de base, plus tes thèmes personnels. Les modifications restent sur ce compte local.
+          Des thèmes de base, dont DedSec, plus tes thèmes personnels. Les modifications restent sur ce compte local.
         </p>
         <div className="mt-4 grid gap-4 sm:grid-cols-[1fr_auto] sm:items-end">
           <div>

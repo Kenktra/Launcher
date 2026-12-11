@@ -21,6 +21,7 @@ import {
   type LocalProgress,
 } from '@/launcher/localProgress';
 import { useLauncherStore } from '@/launcher/store';
+import { ProfileBadgeGrid } from '@/launcher/profileBadges';
 
 export function ProgressionCard({ progress }: { progress: LocalProgress }) {
   return (
@@ -171,6 +172,10 @@ export function ProgressPage() {
           <h2 className="text-base font-semibold tracking-tight text-ink-primary">Barre d’XP</h2>
         </div>
         <ProgressionCard progress={progress} />
+      </section>
+
+      <section className="mt-6">
+        <ProfileBadgeGrid games={games} profile={profile} />
       </section>
 
       <section className="mt-6">

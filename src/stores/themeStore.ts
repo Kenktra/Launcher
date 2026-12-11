@@ -9,6 +9,7 @@ import type {
 } from '@shared/contracts';
 
 export type LiquidGlassThemeId =
+  | 'dedsec'
   | 'neutral-gray'
   | 'silver-mist'
   | 'arctic-cyan'
@@ -100,6 +101,59 @@ export interface LiquidGlassThemeDefinition {
 }
 
 export const LIQUID_GLASS_THEMES: Record<string, LiquidGlassThemeDefinition> = {
+  dedsec: {
+    id: 'dedsec',
+    name: 'DedSec',
+    subtitle: 'Glitch urbain, code et contestation',
+    description:
+      'Hommage à DedSec : noir profond, blanc cassé et rouge signal, avec des reflets de glitch et une ambiance de réseau pirate.',
+    badge: 'Principal',
+    previewSwatches: ['#FF2D55', '#E6EAF2', '#07080A'],
+    canvas: '#07080A',
+    base: 'rgba(13, 15, 19, 0.80)',
+    surface: 'rgba(21, 24, 30, 0.62)',
+    elevated: 'rgba(31, 35, 43, 0.70)',
+    hover: 'rgba(44, 49, 60, 0.78)',
+    textPrimary: '#F5F7FA',
+    textSecondary: '#B8BEC9',
+    textMuted: '#6F7785',
+    accentPrimary: '#FF2D55',
+    accentHover: '#FF5C7A',
+    accentSoft: 'rgba(255, 45, 85, 0.18)',
+    accentSecondary: '#E6EAF2',
+    accentContrast: '#0A0A0C',
+    rimTop: 'rgba(245, 247, 250, 0.34)',
+    rimSide: 'rgba(255, 45, 85, 0.24)',
+    rimBottom: 'rgba(0, 0, 0, 0.48)',
+    specularGlow: 'rgba(255, 45, 85, 0.22)',
+    causticHighlight: 'rgba(230, 234, 242, 0.14)',
+    ambientShadow: 'rgba(0, 0, 0, 0.86)',
+    elevatedShadow: 'rgba(255, 45, 85, 0.16)',
+    waveDeepStart: '#0A0C10',
+    waveDeepMid: '#151922',
+    waveDeepEnd: '#050608',
+    waveMidStart: '#20242E',
+    waveMidCenter: '#3A0D19',
+    waveMidEnd: '#0B0D12',
+    waveCrestPrimary: '#FF2D55',
+    waveCrestSecondary: '#E6EAF2',
+    orbPrimary: 'rgba(255, 45, 85, 0.24)',
+    orbSecondary: 'rgba(230, 234, 242, 0.14)',
+    orbTertiary: 'rgba(90, 20, 38, 0.28)',
+    chartPrimary: '#FF2D55',
+    chartSecondary: '#E6EAF2',
+    chartTertiary: '#7A1C30',
+    borderSubtle: 'rgba(255, 255, 255, 0.12)',
+    borderStrong: 'rgba(255, 45, 85, 0.36)',
+    fontSans: '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
+    fontMono: '"JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace',
+    radiusCard: 6,
+    radiusControl: 4,
+    spacingUnit: 4,
+    shadowSoft: '0 1px 2px rgba(0, 0, 0, 0.34), 0 10px 28px -18px rgba(255, 45, 85, 0.28)',
+    shadowStrong: '0 2px 8px rgba(0, 0, 0, 0.42), 0 22px 52px -24px rgba(255, 45, 85, 0.36)',
+    transitionMs: 120,
+  },
   'neutral-gray': {
     id: 'neutral-gray',
     style: 'neutral',
