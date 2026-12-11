@@ -12,14 +12,12 @@ export interface RipplePoint {
 }
 
 export interface HoverRippleApi {
-  start: (element: HTMLElement | null, palette: Palette) => number;
-  update: (token: number, palette: Palette) => void;
+  start: (element: HTMLElement | null, palette: Palette, gameId?: string) => number;
   end: (token: number, point?: RipplePoint) => void;
 }
 
 const NOOP_RIPPLE: HoverRippleApi = {
   start: () => 0,
-  update: () => undefined,
   end: () => undefined,
 };
 
@@ -31,17 +29,20 @@ export function useGameHoverRipple(): HoverRippleApi {
 
 /**
  * Branche les réglages de l'application sur le moteur d'onde et monte le
- * calque de rendu. L'API reste identique pour les cartes de jeu : `start`
- * ouvre une onde, `update` remplace sa palette, `end` la rétracte.
+ * calque de rendu. `start` ouvre une onde, `end` la rétracte.
  */
 export function HoverRippleProvider({ children }: { children: ReactNode }) {
   const reducedMotion = useEffectiveReducedMotion();
+  const performanceMode = useLauncherStore((state) => state.settings.performanceMode);
+  const motionOff = reducedMotion || performanceMode;
   const duration = useLauncherStore((state) => state.settings.hoverDuration) ?? 700;
   const edge = useLauncherStore((state) => state.settings.hoverEdge) ?? 'fade';
   const exit = useLauncherStore((state) => state.settings.hoverExit) ?? 'shrink';
   const fluidity = useLauncherStore((state) => state.settings.hoverFluidity) ?? 65;
-  const irregularity =
-    useLauncherStore((state) => state.settings.hoverIrregularity) ?? 32;
+  const irregularity = Math.min(
+    30,
+    Math.max(0, useLauncherStore((state) => state.settings.hoverIrregularity) ?? 12),
+  );
   const location = useLocation();
 
   useEffect(() => {
@@ -52,9 +53,10 @@ export function HoverRippleProvider({ children }: { children: ReactNode }) {
       rimOpacity: 0.55,
       edgeMode: edge === 'pixels' ? 'pixels' : 'fade',
       exitMode: exit,
-      reducedMotion,
+      // Le mode performance coupe l'onde, l'effet plein écran le plus coûteux.
+      reducedMotion: motionOff,
     });
-  }, [duration, edge, exit, fluidity, irregularity, reducedMotion]);
+  }, [duration, edge, exit, fluidity, irregularity, motionOff]);
 
   useEffect(() => {
     themeWaveEngine.attach();
@@ -71,16 +73,15 @@ export function HoverRippleProvider({ children }: { children: ReactNode }) {
   }, [location.pathname]);
 
   useEffect(() => {
-    if (reducedMotion) themeWaveEngine.retractAll();
-  }, [reducedMotion]);
+    if (motionOff) themeWaveEngine.retractAll();
+  }, [motionOff]);
 
   const value = useMemo<HoverRippleApi>(
     () => ({
-      start: (element, palette) => {
+      start: (element, palette, gameId) => {
         if (!element) return 0;
-        return themeWaveEngine.begin(element.getBoundingClientRect(), palette);
+        return themeWaveEngine.begin(element.getBoundingClientRect(), palette, gameId);
       },
-      update: (token, palette) => themeWaveEngine.updateTheme(token, palette),
       end: (token, point) => themeWaveEngine.end(token, point),
     }),
     [],

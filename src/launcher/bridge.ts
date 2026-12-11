@@ -6,7 +6,7 @@ import {
   LOCAL_ADMIN_PASSWORD,
   LOCAL_ADMIN_PSEUDO,
 } from './localAdmin';
-import { coverPalette, fallbackPalette } from './palette';
+import { coverPalette, fallbackPalette, paletteFromRgba } from './palette';
 import type {
   AddGameInput,
   AppSettings,
@@ -39,7 +39,7 @@ const DEFAULT_SETTINGS: AppSettings = {
   hoverEdge: 'fade',
   hoverExit: 'shrink',
   hoverFluidity: 65,
-  hoverIrregularity: 32,
+  hoverIrregularity: 12,
 };
 
 function readStorage<T>(key: string, fallback: T): T {
@@ -324,9 +324,18 @@ export const bridge = {
     return call<boolean>('launcher_scan_action', { stableKey, action });
   },
 
-  async getPalette(path: string): Promise<Palette> {
-    if (!isTauriRuntime()) return coverPalette(path);
+  async getPalette(path: string, cacheKey?: string): Promise<Palette> {
+    if (!isTauriRuntime()) return coverPalette(path, cacheKey);
     if (!path) return fallbackPalette('Jeu');
+    // Même clusterer OKLab que le navigateur : le backend renvoie une
+    // vignette RGBA 16:9, le frontend applique les seuils et les 3 groupes.
+    try {
+      const bytes = await call<number[]>('launcher_get_cover_pixels', { path });
+      const palette = paletteFromRgba(bytes, cacheKey ?? path);
+      if (palette) return palette;
+    } catch {
+      // Ancien backend ou vignette illisible : repli RGB ci-dessous.
+    }
     return call<Palette>('launcher_get_palette', { path });
   },
 

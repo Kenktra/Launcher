@@ -1630,7 +1630,7 @@ export function SettingsPage() {
   const hoverEdge = settings.hoverEdge ?? 'fade';
   const hoverExit = settings.hoverExit ?? 'shrink';
   const hoverFluidity = settings.hoverFluidity ?? 65;
-  const hoverIrregularity = settings.hoverIrregularity ?? 32;
+  const hoverIrregularity = Math.min(30, Math.max(0, settings.hoverIrregularity ?? 12));
   const [durationDraft, setDurationDraft] = useState<number | null>(null);
   const durationTimer = useRef<number | null>(null);
   const shownDuration = durationDraft ?? hoverDuration;
@@ -1798,10 +1798,10 @@ export function SettingsPage() {
           Survol des jeux
         </h2>
         <p className="mt-1 text-xs text-ink-secondary">
-          Au survol, une onde part du centre de la jaquette et teinte l’interface derrière un
-          front organique. La texture, les ombres et le contraste restent lisibles. Les couleurs
-          viennent de la jaquette ; elle-même garde ses vraies couleurs. Le clavier déclenche la
-          même onde.
+          Au survol, une onde part du centre de la carte et teinte l’interface derrière un front
+          organique. Ses couleurs viennent de la jaquette de ce jeu ; la jaquette elle-même garde
+          ses vraies couleurs. Chaque carte pilote sa propre onde : dès que le pointeur la quitte,
+          l’onde se rétracte. Le clavier déclenche la même onde.
         </p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <label className="block sm:col-span-2">
@@ -1876,28 +1876,29 @@ export function SettingsPage() {
           </label>
           <label className="block">
             <span className="mb-1.5 flex items-center justify-between gap-2 text-xs font-medium text-ink-secondary">
-              Irrégularité du front
+              Irrégularité de l’onde
               <span className="text-[10px] text-ink-muted">{hoverIrregularity} %</span>
             </span>
             <input
               type="range"
               min={0}
-              max={100}
-              step={5}
+              max={30}
+              step={1}
               value={hoverIrregularity}
               onChange={(event) =>
                 void saveSettings({ hoverIrregularity: Number(event.target.value) })
               }
               className="w-full accent-[var(--accent-primary)]"
-              aria-label="Irrégularité du front de l’onde"
+              aria-label="Irrégularité de l’onde de survol"
             />
           </label>
         </div>
         <p className="mt-3 text-[11px] leading-relaxed text-ink-muted">
-          Chaque survol ajoute une onde : la plus récente passe au-dessus, les précédentes
-          continuent. Dès que le pointeur quitte toutes les cartes, les ondes en cours s’inversent
-          depuis leur avancement. L’effet s’arrête quand « Réduire les animations » est actif ; le
-          clavier déclenche le même effet.
+          Une valeur de 12 % donne un contour légèrement irrégulier ; 0 % donne un cercle
+          régulier. Chaque survol ajoute une onde : la plus récente passe au-dessus, les anciennes
+          continuent leur rétraction. Quitter une carte inverse son onde immédiatement, même si le
+          pointeur reste dans la bibliothèque. L’effet s’arrête quand « Réduire les animations »
+          est actif.
         </p>
       </section>
 

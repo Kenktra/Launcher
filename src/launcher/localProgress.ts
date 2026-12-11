@@ -281,7 +281,11 @@ export function buildLocalModuleTable(
           ['Bord de l’onde', settings.hoverEdge, account],
           ['Sortie de l’onde', settings.hoverExit, account],
           ['Fluidité du survol', `${settings.hoverFluidity ?? 65} %`, account],
-          ['Irrégularité du front', `${settings.hoverIrregularity ?? 32} %`, account],
+          [
+            'Irrégularité de l’onde',
+            `${Math.min(30, Math.max(0, settings.hoverIrregularity ?? 12))} %`,
+            account,
+          ],
           ['Nom de l’appareil', settings.deviceName, account],
         ],
         emptyLabel: 'Aucune préférence locale.',

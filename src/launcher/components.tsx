@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FocusEvent as ReactFocusEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type FocusEvent as ReactFocusEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import {
   ChevronDown,
   Gamepad2,
@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useLocation } from 'react-router-dom';
 import { CoverImage } from '@/components/ui/CoverImage';
+import { isTauriRuntime } from '@/config/env';
 import { ConfirmDialog } from '@/components/ui/ModalDialog';
 import { BackgroundScene } from './backgrounds/BackgroundScene';
 import {
@@ -28,7 +29,7 @@ import { useLauncherStore } from './store';
 import { useGameHoverRipple } from './hoverRipple';
 import { useEffectiveReducedMotion } from './useEffectiveReducedMotion';
 import { bridge } from './bridge';
-import { fallbackPalette } from './palette';
+import { extractPaletteFromImage, paletteFromSource } from './palette';
 import { useThemeStore, LIQUID_GLASS_THEMES, LIQUID_GLASS_THEME_LIST } from '@/stores/themeStore';
 import { useCustomizerStore } from './customizer/store';
 import type { LocalGame, Palette, Platform } from './types';
@@ -83,42 +84,96 @@ export function GameCard({
   onRemove: () => void;
   onSetCover: () => void;
 }) {
+  const cardRef = useRef<HTMLDivElement | null>(null);
   const coverRef = useRef<HTMLDivElement | null>(null);
   const hovered = useRef(false);
   const focused = useRef(false);
   const tokenRef = useRef(0);
+  const startingRef = useRef(false);
   const ripple = useGameHoverRipple();
   const rippleRef = useRef(ripple);
   const reducedMotion = useEffectiveReducedMotion();
-  const [palette, setPalette] = useState<Palette | null>(null);
-  const paletteRequestRef = useRef<Promise<Palette> | null>(null);
+  const paletteRef = useRef<Palette | null>(null);
+  const paletteKeyRef = useRef('');
+  const gameId = game.id;
+  const coverSource = game.coverUrl ?? '';
 
-  // La palette est préparée dès le montage : la première vague doit déjà
-  // utiliser les couleurs de la jaquette, pas une palette de secours.
-  useEffect(() => {
-    setPalette(null);
-    paletteRequestRef.current = null;
-    if (!game.coverUrl) return;
-    let alive = true;
-    const request = bridge.getPalette(game.coverUrl);
-    paletteRequestRef.current = request;
-    void request
-      .then((value) => {
-        if (!alive) return;
-        setPalette(value);
-        if (paletteRequestRef.current === request) paletteRequestRef.current = null;
-      })
-      .catch(() => {
-        if (alive && paletteRequestRef.current === request) paletteRequestRef.current = null;
-      });
-    return () => {
-      alive = false;
-    };
-  }, [game.coverUrl]);
+  /**
+   * Palette de la jaquette réellement affichée. L'image peut changer de
+   * source (jaquette auto, image de secours) : le cache est donc lié à
+   * l'identifiant du jeu et à l'URL affichée, pas seulement au jeu.
+   */
+  const resolveCardPalette = useCallback(async (): Promise<Palette | null> => {
+    const image = coverRef.current?.querySelector('img') ?? null;
+    const source = image?.currentSrc || image?.src || coverSource;
+    const key = `${gameId}|${source}`;
+    if (paletteRef.current && paletteKeyRef.current === key) return paletteRef.current;
+
+    if (image) {
+      if (!image.complete) {
+        try {
+          // Attendre le décodage évite de lire une image encore vide. Un
+          // décodage qui échoue n'empêche pas de tenter la source ensuite.
+          await image.decode();
+        } catch {
+          // On poursuit avec la largeur naturelle et le repli par URL.
+        }
+      }
+      if (image.naturalWidth > 0) {
+        const direct = extractPaletteFromImage(image, key);
+        if (direct) {
+          paletteRef.current = direct;
+          paletteKeyRef.current = key;
+          return direct;
+        }
+      }
+    }
+
+    let palette = source ? await paletteFromSource(source, key) : null;
+    // Le protocole d'asset natif peut interdire la lecture canvas : le
+    // backend Rust lit alors le même fichier de jaquette.
+    if (!palette && isTauriRuntime() && game.coverUrl) {
+      try {
+        palette = await bridge.getPalette(game.coverUrl, key);
+      } catch {
+        palette = null;
+      }
+    }
+    if (palette) {
+      paletteRef.current = palette;
+      paletteKeyRef.current = key;
+    }
+    return palette;
+  }, [coverSource, game.coverUrl, gameId]);
 
   useEffect(() => {
     rippleRef.current = ripple;
   }, [ripple]);
+
+  useEffect(() => {
+    paletteRef.current = null;
+    paletteKeyRef.current = '';
+    let alive = true;
+    const run = () => {
+      if (!alive) return;
+      void resolveCardPalette().then((value) => {
+        if (alive && value) paletteRef.current = value;
+      });
+    };
+    // L'image est montée juste après cet effet : un frame suffit pour la lire.
+    const frame =
+      typeof window.requestAnimationFrame === 'function'
+        ? window.requestAnimationFrame(run)
+        : window.setTimeout(run, 0);
+    return () => {
+      alive = false;
+      if (typeof window.cancelAnimationFrame === 'function') {
+        window.cancelAnimationFrame(frame);
+      } else {
+        window.clearTimeout(frame);
+      }
+    };
+  }, [resolveCardPalette]);
 
   useEffect(
     () => () => {
@@ -131,19 +186,22 @@ export function GameCard({
   );
 
   const startPalette = () => {
-    if (reducedMotion) return;
-    const preview = palette ?? fallbackPalette(game.title);
-    if (!palette) setPalette(preview);
-    tokenRef.current = ripple.start(coverRef.current, preview);
-    if (palette || !game.coverUrl) return;
-    const request = paletteRequestRef.current ?? bridge.getPalette(game.coverUrl);
-    paletteRequestRef.current = request;
+    if (reducedMotion || tokenRef.current || startingRef.current) return;
+    if (!cardRef.current) return;
+    startingRef.current = true;
+    // Toujours relire la jaquette affichée : si l'image a changé depuis le
+    // montage, la clé diffère et une nouvelle palette est extraite.
+    const request = resolveCardPalette();
     void request
-      .then((value) => {
-        setPalette(value);
-        if (tokenRef.current) ripple.update(tokenRef.current, value);
+      .then((palette) => {
+        if (!palette || reducedMotion) return;
+        if (!hovered.current && !focused.current) return;
+        if (tokenRef.current || !cardRef.current) return;
+        tokenRef.current = ripple.start(cardRef.current, palette, gameId);
       })
-      .catch(() => undefined);
+      .finally(() => {
+        startingRef.current = false;
+      });
   };
 
   const stopPalette = (point?: { x: number; y: number }) => {
@@ -160,6 +218,11 @@ export function GameCard({
   const handlePointerLeave = (event: ReactPointerEvent<HTMLDivElement>) => {
     hovered.current = false;
     if (!focused.current) stopPalette({ x: event.clientX, y: event.clientY });
+  };
+
+  const handleTouchStart = () => {
+    hovered.current = true;
+    startPalette();
   };
 
   const handleTouchEnd = () => {
@@ -184,6 +247,7 @@ export function GameCard({
 
   return (
     <div
+      ref={cardRef}
       data-game-id={game.id}
       className="game-card liquid-glass-panel group relative flex flex-col overflow-hidden rounded-2xl border border-white/12 bg-surface/80 outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
       tabIndex={0}
@@ -191,9 +255,10 @@ export function GameCard({
       aria-label={game.title}
       onPointerEnter={handlePointerEnter}
       onPointerLeave={handlePointerLeave}
+      onPointerCancel={handlePointerLeave}
       onFocus={handleFocus}
       onBlur={handleBlur}
-      onTouchStart={startPalette}
+      onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchEnd}
     >
