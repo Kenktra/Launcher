@@ -28,6 +28,15 @@ import { ControlCenterPreferencesPage } from './launcher/pages/controlCenter/Pre
 import { ControlCenterSystemPage } from './launcher/pages/controlCenter/SystemPage';
 import { ControlCenterServerFeaturePage } from './launcher/pages/controlCenter/ServerFeaturePage';
 import { SERVER_FEATURE_PAGES } from './launcher/controlCenter/featurePages';
+import {
+  StudioDiscoverPage,
+  StudioPublicPage,
+  StudioRankingsPage,
+  StudioRecruitmentPage,
+  StudiosLayout,
+} from './launcher/pages/studios/PublicPages';
+import { StudioManagePage } from './launcher/pages/studios/ManagePage';
+import { StudioAdminPage } from './launcher/pages/studios/AdminPage';
 import './launcher/launcher.css';
 
 const ModelStudioPage = lazy(() =>
@@ -64,6 +73,14 @@ export default function App() {
           <Route path="progress" element={<ProgressPage />} />
           <Route path="known" element={<KnownPage />} />
           <Route path="studio" element={<StudioPage />} />
+          <Route path="studios" element={<StudiosLayout />}>
+            <Route index element={<StudioDiscoverPage />} />
+            <Route path="recruitment" element={<StudioRecruitmentPage />} />
+            <Route path="rankings" element={<StudioRankingsPage />} />
+            <Route path="manage" element={<StudioManagePage />} />
+            <Route path="admin" element={<StudioAdminPage />} />
+            <Route path=":slug" element={<StudioPublicPage />} />
+          </Route>
           <Route
             path="studio/model"
             element={

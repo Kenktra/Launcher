@@ -3,7 +3,10 @@ import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-route
 import {
   Activity,
   Award,
+  BriefcaseBusiness,
+  Building2,
   Compass,
+  Factory,
   Gamepad2,
   Gauge,
   Globe2,
@@ -16,6 +19,7 @@ import {
   Search,
   Server,
   Settings,
+  ShieldCheck,
   Sparkles,
   TrendingUp,
   Trophy,
@@ -131,9 +135,19 @@ function SidebarContent({
     })),
   ];
   const badges = computeProfileBadges(games, profile);
+  const studioHubItems = [
+    { to: '/studios', label: 'Découvrir les studios', icon: Building2, end: true },
+    { to: '/studios/recruitment', label: 'Recrutement', icon: BriefcaseBusiness },
+    { to: '/studios/rankings', label: 'Classements studios', icon: Trophy },
+    { to: '/studios/manage', label: 'Mon studio', icon: Factory },
+    ...(isLocalSuperAdmin(profile)
+      ? [{ to: '/studios/admin', label: 'Admin studios', icon: ShieldCheck }]
+      : []),
+  ];
   const sections = [
     NAV_SECTIONS[0],
     NAV_SECTIONS[1],
+    { label: 'Studios de jeux', items: studioHubItems },
     { label: 'Studio', items: studioItems },
     ...NAV_SECTIONS.slice(2),
   ];

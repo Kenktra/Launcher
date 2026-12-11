@@ -5,7 +5,7 @@ const metaEnv = (import.meta as { env?: Record<string, unknown> }).env ?? {};
 export const IS_DEV: boolean = Boolean(metaEnv.DEV ?? true);
 
 /** Version affichée dans l'app. Doit rester alignée avec package.json. */
-export const APP_VERSION = '1.3.0';
+export const APP_VERSION = '1.4.0';
 
 const injectedVersion = typeof metaEnv.VITE_APP_VERSION === 'string' ? metaEnv.VITE_APP_VERSION.trim() : '';
 export const APP_DISPLAY_VERSION = injectedVersion || APP_VERSION;

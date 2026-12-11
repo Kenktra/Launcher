@@ -1,6 +1,6 @@
 [package]
 name = "gamelauncher-desktop"
-version = "1.3.0"
+version = "1.4.0"
 description = "Game Launcher : bibliothèque de jeux locale, native et hors ligne."
 authors = ["Game Launcher"]
 edition = "2021"

@@ -50,7 +50,10 @@ conserve la bibliothèque, les comptes et les réglages.
 - **Compte local** : pseudo et mot de passe vérifiés sur l’ordinateur. Aucun e-mail,
 aucun serveur, aucun appel réseau.
 - **Super administrateur local** : compte provisoire `superadmin` / `superadmin`,
-créé sur l’appareil. Voir [`docs/LOCAL_ADMIN.md`](docs/LOCAL_ADMIN.md).
+  créé sur l’appareil. Voir [`docs/LOCAL_ADMIN.md`](docs/LOCAL_ADMIN.md).
+- **Studios de jeux** : équipes, recrutement, projets, messagerie, versions, bêta,
+  bugs, statistiques, badges et validation par le Super Admin. Aperçu local documenté
+  dans [`docs/STUDIOS.md`](docs/STUDIOS.md).
 - **Neuf thèmes** Liquid Glass / neutres, favoris, recherche, tri, couvertures de secours.
 - **Mise à jour en place** : installation signée par-dessus la version existante,
   avec une barre de progression puis redémarrage automatique. Aucune
