@@ -79,6 +79,7 @@ export interface LauncherPreferences {
     highContrast: boolean;
     focusRing: boolean;
     roundedCorners: boolean;
+    hoverMask: boolean;
   };
   studio: {
     preset: StudioPreset;
@@ -165,6 +166,7 @@ const DEFAULT_PREFERENCES_VALUE: LauncherPreferences = {
     highContrast: false,
     focusRing: true,
     roundedCorners: true,
+    hoverMask: false,
   },
   studio: {
     preset: 'web',
@@ -237,14 +239,26 @@ export function computeStreak(days: string[], now = new Date()): number {
   return streak;
 }
 
-/** Niveau de flamme : 0 à 5, pour l'affichage de la série. */
+/**
+ * Sept paliers de flamme. L'indice 0 correspond à l'absence de série.
+ * Chaque seuil est le nombre de jours consécutifs qui ouvre le palier.
+ */
+export const FLAME_THRESHOLDS = [0, 1, 3, 7, 14, 30, 60, 100] as const;
+
+/** Niveau de flamme : 0 à 7, pour l'affichage de la série. */
 export function flameLevel(streak: number): number {
-  if (streak <= 0) return 0;
-  if (streak < 3) return 1;
-  if (streak < 7) return 2;
-  if (streak < 14) return 3;
-  if (streak < 30) return 4;
-  return 5;
+  if (!Number.isFinite(streak) || streak <= 0) return 0;
+  let level = 0;
+  for (let index = 1; index < FLAME_THRESHOLDS.length; index += 1) {
+    if (streak >= FLAME_THRESHOLDS[index]) level = index;
+  }
+  return level;
+}
+
+/** Nombre de jours à atteindre pour le palier suivant, ou null au maximum. */
+export function nextFlameThreshold(streak: number): number | null {
+  const level = flameLevel(streak);
+  return level >= FLAME_THRESHOLDS.length - 1 ? null : FLAME_THRESHOLDS[level + 1];
 }
 
 export const FLAME_LABELS = [
@@ -252,8 +266,10 @@ export const FLAME_LABELS = [
   'Étincelle',
   'Braise',
   'Flamme',
+  'Flamme vive',
   'Brasier',
-  'Brasier légendaire',
+  'Flamme bleue',
+  'Flamme légendaire',
 ];
 
 /** Les sept derniers jours, du plus ancien à aujourd'hui. */

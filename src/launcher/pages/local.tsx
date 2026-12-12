@@ -64,7 +64,13 @@ import {
   formatRelativeDate,
 } from '../components';
 import type { AppSettings, LocalGame, Platform, ScanGame, ScanStatus } from '../types';
-import { usePreferences, usePreferencesStore } from '../preferences';
+import {
+  computeStreak,
+  usePreferences,
+  usePreferencesStore,
+} from '../preferences';
+import { FlameBadge } from '../FlameBadge';
+import { SCAN_NOISE_LABELS, scanNoiseFamily, type ScanNoiseFamily } from '../scanNoise';
 import { requestGameLaunch } from '../LaunchCountdown';
 import { PreferencesHub } from './settings/PreferencesHub';
 import { DiagnosticsPanel } from './settings/DiagnosticsPanel';
@@ -471,6 +477,7 @@ export function HomePage() {
   const setCover = useLauncherStore((state) => state.setCover);
   const removeGame = useLauncherStore((state) => state.removeGame);
   const preferences = usePreferences();
+  const streak = computeStreak(preferences.data.activityDays);
   const clearSession = usePreferencesStore((state) => state.clearSession);
   const [pendingScript, setPendingScript] = useState<string | null>(null);
   const [pendingRemove, setPendingRemove] = useState<string | null>(null);
@@ -513,13 +520,21 @@ export function HomePage() {
         title={greeting}
         description="Ta bibliothèque, tes règles. Les données de jeu restent sur cet appareil."
         actions={
-          <Link
-            to="/add"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-contrast transition-opacity hover:opacity-90"
-          >
-            <PlusCircle className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
-            Ajouter un jeu
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            {preferences.progress.flames && streak > 0 ? (
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-orange-300/25 bg-orange-400/10 px-2.5 py-2">
+                <FlameBadge streak={streak} size="sm" />
+                <span className="text-[11px] text-ink-secondary">de série</span>
+              </span>
+            ) : null}
+            <Link
+              to="/add"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-contrast transition-opacity hover:opacity-90"
+            >
+              <PlusCircle className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
+              Ajouter un jeu
+            </Link>
+          </div>
         }
       />
 
@@ -1413,6 +1428,7 @@ export function KnownPage() {
   const scanAction = useLauncherStore((state) => state.scanAction);
   const preferences = usePreferences();
   const [query, setQuery] = useState('');
+  const [showNoise, setShowNoise] = useState(false);
 
   useEffect(() => {
     void refreshScan('all');
@@ -1422,9 +1438,20 @@ export function KnownPage() {
     void refreshScan(tab);
   };
 
-  const visible = scanGames.filter((game) =>
-    query.trim() ? `${game.title} ${game.path}`.toLowerCase().includes(query.trim().toLowerCase()) : true,
-  );
+  const normalizedQuery = query.trim().toLowerCase();
+  const rows = scanGames
+    .map((game) => ({ game, family: scanNoiseFamily(game) }))
+    .filter(({ game, family }) => {
+      if (!showNoise && family && (game.status === 'new' || game.status === 'known')) {
+        return false;
+      }
+      if (!normalizedQuery) return true;
+      return `${game.title} ${game.path}`.toLowerCase().includes(normalizedQuery);
+    });
+  const hiddenNoise = scanGames.filter(
+    (game) =>
+      scanNoiseFamily(game) !== null && (game.status === 'new' || game.status === 'known'),
+  ).length;
 
   const progressPercent =
     scanProgress && scanSummary && scanSummary.scanned > 0
@@ -1496,17 +1523,38 @@ export function KnownPage() {
         />
       </div>
 
+      {hiddenNoise > 0 ? (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5">
+          <p className="text-[11px] text-ink-secondary">
+            <span className="font-semibold text-ink-primary">{hiddenNoise}</span> élément(s)
+            technique(s) {showNoise ? 'affiché(s)' : 'masqué(s)'} : outils de développement,
+            installateurs, raccourcis et composants d’applications.
+          </p>
+          <button
+            type="button"
+            onClick={() => setShowNoise((value) => !value)}
+            className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-ink-primary hover:bg-white/[0.08]"
+          >
+            {showNoise ? 'Masquer' : `Afficher (${hiddenNoise})`}
+          </button>
+        </div>
+      ) : null}
+
       {!isTauriRuntime() ? (
         <div className="mb-4 rounded-lg border border-amber-300/20 bg-amber-300/10 px-3 py-2 text-xs text-amber-100">
           Le scan de disque nécessite l’application native. En navigateur, l’analyse est désactivée.
         </div>
       ) : null}
 
-      {visible.length === 0 ? (
+      {rows.length === 0 ? (
         <EmptyState
           icon={<Compass className="h-6 w-6" strokeWidth={1.6} aria-hidden="true" />}
           title="Aucun résultat à afficher"
-          description="Lance un scan pour chercher les jeux installés dans les dossiers standards. Les résultats restent modifiables à tout moment."
+          description={
+            hiddenNoise > 0 && !showNoise
+              ? 'Tous les résultats de cette liste sont des éléments techniques. Utilise « Afficher » pour les revoir et les ajouter si besoin.'
+              : 'Lance un scan pour chercher les jeux installés dans les dossiers standards. Les résultats restent modifiables à tout moment.'
+          }
           action={
             <button type="button" onClick={() => void startScan()} disabled={scanning} className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-contrast disabled:opacity-50">
               Lancer un scan
@@ -1515,8 +1563,13 @@ export function KnownPage() {
         />
       ) : (
         <div className="space-y-2">
-          {visible.map((game) => (
-            <ScanRow key={game.stableKey} game={game} onAction={(action) => void scanAction(game.stableKey, action)} />
+          {rows.map(({ game, family }) => (
+            <ScanRow
+              key={game.stableKey}
+              game={game}
+              noiseFamily={family}
+              onAction={(action) => void scanAction(game.stableKey, action)}
+            />
           ))}
         </div>
       )}
@@ -1554,7 +1607,15 @@ export function KnownPage() {
   );
 }
 
-function ScanRow({ game, onAction }: { game: ScanGame; onAction: (action: 'accept' | 'ignore' | 'unignore' | 'ban' | 'unban') => void }) {
+function ScanRow({
+  game,
+  noiseFamily,
+  onAction,
+}: {
+  game: ScanGame;
+  noiseFamily?: ScanNoiseFamily | null;
+  onAction: (action: 'accept' | 'ignore' | 'unignore' | 'ban' | 'unban') => void;
+}) {
   return (
     <div className="liquid-glass-panel flex flex-col gap-3 rounded-xl border border-white/10 bg-white/[0.03] p-3 sm:flex-row sm:items-center">
       <div className="min-w-0 flex-1">
@@ -1564,6 +1625,14 @@ function ScanRow({ game, onAction }: { game: ScanGame; onAction: (action: 'accep
           <span className="rounded border border-white/10 bg-white/[0.05] px-1.5 py-0.5 text-[10px] text-ink-secondary">
             {STATUS_LABELS[game.status]}
           </span>
+          {noiseFamily ? (
+            <span
+              className="rounded border border-amber-300/25 bg-amber-300/10 px-1.5 py-0.5 text-[10px] text-amber-100"
+              title="Masqué par défaut dans la liste"
+            >
+              {SCAN_NOISE_LABELS[noiseFamily]}
+            </span>
+          ) : null}
           <span className="text-[10px] text-ink-muted">{game.source}</span>
         </div>
         <p className="mt-1 break-all font-mono text-[10px] leading-snug text-ink-muted">{game.path}</p>
@@ -1626,6 +1695,8 @@ export function SettingsPage() {
   const [overlayError, setOverlayError] = useState<string | null>(null);
   const [overlayVersion, setOverlayVersion] = useState<string | null>(null);
   const inPlaceUpdates = canSelfUpdate(platform);
+  const preferences = usePreferences();
+  const updatePreferences = usePreferencesStore((state) => state.update);
   const hoverDuration = settings.hoverDuration ?? 700;
   const hoverEdge = settings.hoverEdge ?? 'fade';
   const hoverExit = settings.hoverExit ?? 'shrink';
@@ -1803,6 +1874,26 @@ export function SettingsPage() {
           viennent de la jaquette ; elle-même garde ses vraies couleurs. Le clavier déclenche la
           même onde.
         </p>
+        <label className="mt-3 flex cursor-pointer items-start justify-between gap-4 rounded-lg border border-white/10 bg-black/15 px-3 py-2.5">
+          <span>
+            <span className="block text-sm font-medium text-ink-primary">
+              Masque de couleur au survol
+            </span>
+            <span className="mt-0.5 block text-[11px] text-ink-muted">
+              Désactivé par défaut. Quand il est activé, la carte teinte l’interface avec les
+              couleurs de sa jaquette.
+            </span>
+          </span>
+          <input
+            type="checkbox"
+            checked={preferences.appearance.hoverMask}
+            onChange={(event) =>
+              updatePreferences('appearance', { hoverMask: event.target.checked })
+            }
+            className="mt-0.5 h-5 w-5 shrink-0 accent-[var(--accent-primary)]"
+            aria-label="Activer le masque de couleur au survol des cartes"
+          />
+        </label>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <label className="block sm:col-span-2">
             <span className="mb-1.5 flex items-center justify-between gap-2 text-xs font-medium text-ink-secondary">
@@ -2083,6 +2174,7 @@ export function SettingsPage() {
         <UpdateOverlay
           phase={overlayPhase}
           version={overlayVersion}
+          fromVersion={APP_DISPLAY_VERSION}
           progress={overlayProgress}
           error={overlayError}
           downloadUrl={update?.downloadUrl ?? update?.releaseUrl ?? null}

@@ -36,6 +36,8 @@ import { isLocalSuperAdmin } from './localAdmin';
 import { LoadingScreen, ThemeSwitcher } from './components';
 import { HoverRippleProvider } from './hoverRipple';
 import { useAccountPreferences } from './accountPreferences';
+import { FlameBadge } from './FlameBadge';
+import { computeStreak } from './preferences';
 import { useEffectiveReducedMotion } from './useEffectiveReducedMotion';
 import { GuideMascot } from './mascot/GuideMascot';
 import { computeProfileBadges, ProfileBadgeList } from './profileBadges';
@@ -43,6 +45,7 @@ import { DedSecEasterEgg } from './easterEgg';
 import { CommandPalette } from './CommandPalette';
 import { LaunchCountdownHost } from './LaunchCountdown';
 import { LoungeOverlay } from './LoungeOverlay';
+import { AppUpdateCenter } from './UpdateOverlay';
 import { usePreferences } from './preferences';
 import { APP_DISPLAY_VERSION, HOST_TEST_BUILD } from '@/config/env';
 import { STUDIO_APPS, useStudioStore } from '@/studio/store';
@@ -135,6 +138,9 @@ function SidebarContent({
     })),
   ];
   const badges = computeProfileBadges(games, profile);
+  const preferences = usePreferences();
+  const streak = computeStreak(preferences.data.activityDays);
+  const showFlame = preferences.progress.flames && streak > 0;
   const studioHubItems = [
     { to: '/studios', label: 'Découvrir les studios', icon: Building2, end: true },
     { to: '/studios/recruitment', label: 'Recrutement', icon: BriefcaseBusiness },
@@ -226,11 +232,16 @@ function SidebarContent({
             {profile?.displayName.slice(0, 1).toUpperCase() ?? 'L'}
           </span>
           <span className="min-w-0">
-            <span className="block truncate text-xs font-medium text-ink-primary">
-              {profile?.displayName ?? 'Profil local'}
+            <span className="flex items-center gap-1 truncate text-xs font-medium text-ink-primary">
+              <span className="truncate">{profile?.displayName ?? 'Profil local'}</span>
+              {showFlame ? <FlameBadge streak={streak} size="xs" showDays={false} /> : null}
             </span>
             <span className="block truncate text-[10px] text-ink-muted">
-              {isLocalSuperAdmin(profile) ? 'Super administrateur local' : 'Hors ligne · cet appareil'}
+              {showFlame
+                ? `Série de ${streak} jour${streak > 1 ? 's' : ''}`
+                : isLocalSuperAdmin(profile)
+                  ? 'Super administrateur local'
+                  : 'Hors ligne · cet appareil'}
             </span>
           </span>
           <div className="ml-auto flex shrink-0 items-center gap-1">
@@ -522,6 +533,7 @@ export function LauncherShell() {
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <LaunchCountdownHost />
       <LoungeOverlay />
+      <AppUpdateCenter />
       </HoverRippleProvider>
     </div>
   );

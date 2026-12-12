@@ -4,7 +4,6 @@ import {
   Award,
   Check,
   ClipboardCheck,
-  Flame,
   Gamepad2,
   Lock,
   Share2,
@@ -31,11 +30,14 @@ import { useLauncherStore } from '@/launcher/store';
 import { ProfileBadgeGrid } from '@/launcher/profileBadges';
 import {
   FLAME_LABELS,
+  FLAME_THRESHOLDS,
   computeStreak,
   flameLevel,
   lastSevenDays,
+  nextFlameThreshold,
   usePreferences,
 } from '@/launcher/preferences';
+import { FLAME_LEVELS, FlameBadge } from '@/launcher/FlameBadge';
 import { useToastStore } from '@/stores/toastStore';
 
 export function ProgressionCard({ progress }: { progress: LocalProgress }) {
@@ -184,31 +186,28 @@ function StreakCard({
 }) {
   const level = flameLevel(streak);
   const label = FLAME_LABELS[level];
+  const next = nextFlameThreshold(streak);
   return (
     <div className="relative overflow-hidden rounded-2xl border border-orange-300/20 bg-gradient-to-br from-orange-500/[0.12] via-amber-400/[0.05] to-transparent p-4">
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-ink-primary">Série de jours</h2>
           <p className="mt-1 text-[11px] text-ink-muted">
-            Une flamme grandit à 3, 7, 14 et 30 jours.
+            Sept flammes : {FLAME_THRESHOLDS.slice(1, -1).join(', ')} puis {FLAME_THRESHOLDS.at(-1)}{' '}
+            jours.
           </p>
         </div>
         <span
-          className={`inline-flex h-12 w-12 items-center justify-center rounded-xl border ${
+          className={`inline-flex h-16 w-16 items-center justify-center rounded-2xl border ${
             streak > 0
-              ? 'border-orange-300/35 bg-orange-400/15 text-orange-200'
+              ? 'border-orange-300/35 bg-orange-400/10'
               : 'border-white/12 bg-white/[0.05] text-ink-muted'
           }`}
-          aria-hidden="true"
         >
           {flames ? (
-            <Flame
-              strokeWidth={1.8}
-              fill={streak > 0 ? 'currentColor' : 'none'}
-              style={{ width: 18 + level * 4, height: 18 + level * 4 }}
-            />
+            <FlameBadge streak={streak} size="lg" showDays={false} />
           ) : (
-            <Timer className="h-5 w-5" strokeWidth={1.8} />
+            <Timer className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
           )}
         </span>
       </div>
@@ -218,8 +217,11 @@ function StreakCard({
           {streak === 1 ? 'jour de suite' : 'jours de suite'} · {label}
         </span>
       </p>
+      <p className="mt-1 text-[11px] text-ink-muted">
+        {next ? `Prochain palier à ${next} jours.` : 'Palier maximum atteint.'}
+      </p>
       <div className="mt-2 flex gap-1" aria-hidden="true">
-        {Array.from({ length: 5 }).map((_, index) => (
+        {Array.from({ length: FLAME_LEVELS }).map((_, index) => (
           <span
             key={index}
             className={`h-1.5 flex-1 rounded-full ${

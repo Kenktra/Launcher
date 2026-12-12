@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'r
 import { useLocation } from 'react-router-dom';
 import { useLauncherStore } from './store';
 import { useEffectiveReducedMotion } from './useEffectiveReducedMotion';
+import { usePreferences } from './preferences';
 import { themeWaveEngine } from './theme-wave/engine';
 import { ThemeWaveOverlay } from './theme-wave/Overlay';
 import type { Palette } from './types';
@@ -36,6 +37,7 @@ export function useGameHoverRipple(): HoverRippleApi {
  */
 export function HoverRippleProvider({ children }: { children: ReactNode }) {
   const reducedMotion = useEffectiveReducedMotion();
+  const hoverMask = usePreferences().appearance.hoverMask;
   const duration = useLauncherStore((state) => state.settings.hoverDuration) ?? 700;
   const edge = useLauncherStore((state) => state.settings.hoverEdge) ?? 'fade';
   const exit = useLauncherStore((state) => state.settings.hoverExit) ?? 'shrink';
@@ -71,19 +73,19 @@ export function HoverRippleProvider({ children }: { children: ReactNode }) {
   }, [location.pathname]);
 
   useEffect(() => {
-    if (reducedMotion) themeWaveEngine.retractAll();
-  }, [reducedMotion]);
+    if (reducedMotion || !hoverMask) themeWaveEngine.retractAll();
+  }, [reducedMotion, hoverMask]);
 
   const value = useMemo<HoverRippleApi>(
     () => ({
       start: (element, palette) => {
-        if (!element) return 0;
+        if (!hoverMask || !element) return 0;
         return themeWaveEngine.begin(element.getBoundingClientRect(), palette);
       },
       update: (token, palette) => themeWaveEngine.updateTheme(token, palette),
       end: (token, point) => themeWaveEngine.end(token, point),
     }),
-    [],
+    [hoverMask],
   );
 
   return (

@@ -20,6 +20,101 @@
   will-change: transform;
 }
 
+/* Flamme de série : mouvement lent et continu, coupé par « Réduire les animations ». */
+.flame-badge .flame-body {
+  transform-box: fill-box;
+  transform-origin: 50% 92%;
+  animation: flame-dance 3s ease-in-out infinite;
+}
+
+.flame-badge .flame-core {
+  transform-box: fill-box;
+  transform-origin: 50% 55%;
+  animation: flame-core 1.7s ease-in-out infinite;
+}
+
+.flame-badge .flame-glow {
+  animation: flame-glow 3.6s ease-in-out infinite;
+}
+
+.flame-badge .flame-spark {
+  opacity: 0;
+  transform-box: fill-box;
+}
+
+.flame-badge .flame-spark-a {
+  animation: flame-spark 2.6s ease-out infinite;
+}
+
+.flame-badge .flame-spark-b {
+  animation: flame-spark 3.4s ease-out 0.9s infinite;
+}
+
+.flame-badge .flame-spark-c {
+  animation: flame-spark 2.2s ease-out 1.5s infinite;
+}
+
+.flame-aura {
+  position: absolute;
+  inset: 14%;
+  z-index: -1;
+  border-radius: 9999px;
+  opacity: 0.32;
+  filter: blur(7px);
+  animation: flame-glow 3.6s ease-in-out infinite;
+}
+
+@keyframes flame-dance {
+  0%,
+  100% {
+    transform: scale(1, 1) rotate(-1deg);
+  }
+  35% {
+    transform: scale(1.04, 0.97) rotate(1.4deg);
+  }
+  65% {
+    transform: scale(0.97, 1.05) rotate(-1.8deg);
+  }
+}
+
+@keyframes flame-core {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.85;
+  }
+  50% {
+    transform: scale(1.12, 0.94);
+    opacity: 1;
+  }
+}
+
+@keyframes flame-glow {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.8;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes flame-spark {
+  0% {
+    opacity: 0;
+    transform: translateY(0) scale(1);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-14px) scale(0.2);
+  }
+}
+
 .reduce-motion .game-card,
 .reduce-motion .game-card img {
   transition: none !important;
