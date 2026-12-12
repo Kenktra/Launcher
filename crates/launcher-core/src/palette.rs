@@ -12,6 +12,18 @@ pub fn extract_palette_from_path(path: impl AsRef<Path>, count: usize) -> CoreRe
     extract_palette_from_rgb(&pixels, count)
 }
 
+/// Pixels RGBA d'une vignette recadrée 16:9. Le frontend applique son
+/// clusterer OKLab, pour que le natif et le navigateur suivent les mêmes règles.
+pub fn cover_pixels(path: impl AsRef<Path>, width: u32, height: u32) -> CoreResult<Vec<u8>> {
+    let image = image::open(path.as_ref())?;
+    let resized = image.resize_to_fill(
+        width.max(1),
+        height.max(1),
+        image::imageops::FilterType::Triangle,
+    );
+    Ok(resized.to_rgba8().into_raw())
+}
+
 pub fn extract_palette_from_rgb(pixels: &[[u8; 3]], count: usize) -> CoreResult<Palette> {
     if pixels.is_empty() {
         return Err(CoreError::InvalidInput(

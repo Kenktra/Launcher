@@ -1,4 +1,3 @@
-import { representativeColors, type HoverRgb } from '../hoverTheme';
 import type { Palette } from '../types';
 
 /**
@@ -8,8 +7,9 @@ import type { Palette } from '../types';
  *   - tertiary  : accents et halo du front ;
  *   - rim       : trait fin du front.
  *
- * Les couleurs sont normalisées en OKLCH pour rester vives, distinctes et
- * lisibles, sans sortir de la famille de teintes de la jaquette.
+ * Les trois premières couleurs sont celles de la jaquette, classées par
+ * proportion. Leur chroma est réduit à 70 % et leur teinte reste intacte. La
+ * luminosité n'est ajustée que pour que les contrôles restent lisibles.
  */
 
 export interface ThemeRgb {
@@ -36,11 +36,11 @@ export interface WaveTheme {
   rim: ThemeColor;
 }
 
-const NEUTRAL: [HoverRgb, HoverRgb, HoverRgb] = [
-  [70, 82, 104],
-  [122, 146, 180],
-  [198, 210, 228],
-];
+type HoverRgb = [number, number, number];
+
+/** Part du chroma d'origine conservée dans l'onde. */
+const CHROMA_RETENTION = 0.7;
+const DUPLICATE_DISTANCE = 0.035;
 
 const clamp = (value: number, min = 0, max = 1): number =>
   Math.min(max, Math.max(min, value));
@@ -143,11 +143,6 @@ function makeColor(l: number, chroma: number, hue: number): ThemeColor {
   };
 }
 
-function hueDistance(a: number, b: number): number {
-  const diff = Math.abs(a - b) % 360;
-  return diff > 180 ? 360 - diff : diff;
-}
-
 function oklchOf(color: HoverRgb): { l: number; c: number; h: number } {
   const [l, a, b] = rgbToOklab(color[0] / 255, color[1] / 255, color[2] / 255);
   return {
@@ -157,37 +152,83 @@ function oklchOf(color: HoverRgb): { l: number; c: number; h: number } {
   };
 }
 
+function labOf(color: HoverRgb): [number, number, number] {
+  return rgbToOklab(color[0] / 255, color[1] / 255, color[2] / 255);
+}
+
+function labDistance(first: HoverRgb, second: HoverRgb): number {
+  const firstLab = labOf(first);
+  const secondLab = labOf(second);
+  return Math.hypot(
+    firstLab[0] - secondLab[0],
+    firstLab[1] - secondLab[1],
+    firstLab[2] - secondLab[2],
+  );
+}
+
 export function colorToCss(color: ThemeRgb, alpha = 1): string {
   return `rgba(${color.r}, ${color.g}, ${color.b}, ${clamp(alpha)})`;
 }
 
-export function buildWaveTheme(palette: Palette): WaveTheme {
-  let colors: [HoverRgb, HoverRgb, HoverRgb] = NEUTRAL;
-  try {
-    colors = representativeColors(palette);
-  } catch {
-    colors = NEUTRAL;
+function cleanRgb(entry: unknown): HoverRgb | null {
+  if (!Array.isArray(entry) || entry.length < 3) return null;
+  const channels = entry.slice(0, 3);
+  if (!channels.every((channel) => Number.isFinite(channel))) return null;
+  return channels.map((channel) => clamp(Number(channel), 0, 255)) as HoverRgb;
+}
+
+/** Couleurs réelles de la jaquette, dans l'ordre de proportion, sans doublon. */
+function coverColors(palette: Palette): [HoverRgb, HoverRgb, HoverRgb] {
+  const source = [palette.dominant, ...(palette.colors ?? [])];
+  const colors: HoverRgb[] = [];
+  for (const entry of source) {
+    const color = cleanRgb(entry);
+    if (!color) continue;
+    if (colors.some((existing) => labDistance(existing, color) < DUPLICATE_DISTANCE)) continue;
+    colors.push(color);
   }
 
-  const [primaryRgb, secondaryRgb, tertiaryRgb] = colors;
+  const seed = colors[0] ?? ([112, 118, 128] as HoverRgb);
+  // Trois groupes au moins : les manquants sont des variantes de luminosité
+  // des couleurs présentes, jamais une teinte importée d'ailleurs.
+  for (const delta of [0.16, -0.16, 0.3, -0.3]) {
+    if (colors.length >= 3) break;
+    const lab = labOf(colors[0] ?? seed);
+    const candidate: HoverRgb = [
+      labToRgb(clamp(lab[0] + delta), lab[1], lab[2]).r,
+      labToRgb(clamp(lab[0] + delta), lab[1], lab[2]).g,
+      labToRgb(clamp(lab[0] + delta), lab[1], lab[2]).b,
+    ];
+    if (colors.every((existing) => labDistance(existing, candidate) >= 0.02)) {
+      colors.push(candidate);
+    }
+  }
+  while (colors.length < 3) colors.push(colors[colors.length - 1]);
+  return [colors[0], colors[1], colors[2]];
+}
+
+export function buildWaveTheme(palette: Palette): WaveTheme {
+  const [primaryRgb, secondaryRgb, tertiaryRgb] = coverColors(palette);
   const first = oklchOf(primaryRgb);
   const second = oklchOf(secondaryRgb);
   const third = oklchOf(tertiaryRgb);
 
-  // Reste dans la famille de teintes de la jaquette : décalages analogiques,
-  // jamais une rotation complémentaire qui inventerait une couleur.
-  let secondaryHue = second.c < 0.02 ? first.h + 20 : second.h;
-  if (hueDistance(first.h, secondaryHue) < 10) secondaryHue = first.h + 20;
-  let tertiaryHue = third.c < 0.02 ? secondaryHue + 22 : third.h;
-  if (hueDistance(secondaryHue, tertiaryHue) < 9) tertiaryHue = secondaryHue + 22;
-  if (hueDistance(first.h, tertiaryHue) < 9) tertiaryHue = secondaryHue + 30;
-
-  const chromaSeed = clamp(Math.max(first.c, second.c * 0.9, third.c * 0.8, 0.03), 0.02, 0.14);
-
-  const primary = makeColor(0.58, chromaSeed * 1.5 + 0.08, first.h);
-  const secondary = makeColor(0.71, chromaSeed * 1.35 + 0.095, secondaryHue);
-  const tertiary = makeColor(0.83, chromaSeed * 1.15 + 0.07, tertiaryHue);
-  const rim = makeColor(0.9, Math.min(0.1, tertiary.c * 0.85), tertiary.h);
+  // Réduction de 30 % du chroma, teinte conservée. La luminosité de la
+  // couleur principale reste celle de la jaquette : le mélange `color`
+  // conserve la luminance de l'interface. Les rôles de contrôle et d'accent
+  // sont bornés pour garder un contraste lisible.
+  const primary = makeColor(first.l, first.c * CHROMA_RETENTION, first.h);
+  const secondary = makeColor(
+    clamp(second.l, 0.48, 0.72),
+    second.c * CHROMA_RETENTION,
+    second.h,
+  );
+  const tertiary = makeColor(
+    clamp(third.l, 0.55, 0.82),
+    third.c * CHROMA_RETENTION,
+    third.h,
+  );
+  const rim = makeColor(0.92, Math.min(0.06, tertiary.c * 0.8), tertiary.h);
 
   return {
     key: `${primaryRgb.join('-')}:${secondaryRgb.join('-')}:${tertiaryRgb.join('-')}`,

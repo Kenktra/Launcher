@@ -50,16 +50,20 @@
       "icons/icon.ico"
     ],
     "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper",
+        "silent": true
+      },
       "nsis": {
         "installMode": "currentUser",
+        "compression": "bzip2",
         "languages": [
           "French",
           "English"
         ],
         "displayLanguageSelector": true,
         "installerIcon": "icons/icon.ico",
-        "startMenuFolder": "GameLauncher",
-        "compression": "lzma"
+        "startMenuFolder": "GameLauncher"
       },
       "wix": {
         "language": "fr-FR"

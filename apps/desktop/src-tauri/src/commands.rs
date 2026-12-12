@@ -5,7 +5,7 @@ use launcher_core::launch::launch_game_with_child;
 use launcher_core::models::{
     AddGameInput, Game, Platform, ScanOptions, ScanProgress, ScanResult, ScanStatus, ScanSummary,
 };
-use launcher_core::palette::extract_and_cache_palette;
+use launcher_core::palette::{cover_pixels, extract_and_cache_palette};
 use launcher_core::scan::scan;
 use launcher_core::Database;
 use serde::{Deserialize, Serialize};
@@ -106,7 +106,7 @@ impl Default for SettingsFile {
             hover_edge: "fade".to_string(),
             hover_exit: "shrink".to_string(),
             hover_fluidity: 65,
-            hover_irregularity: 32,
+            hover_irregularity: 12,
         }
     }
 }
@@ -700,6 +700,12 @@ pub fn launcher_scan_action(
         }
         _ => Err("Action inconnue.".to_string()),
     }
+}
+
+#[tauri::command]
+pub fn launcher_get_cover_pixels(path: String) -> Result<Vec<u8>, String> {
+    // 56 × 32 couvre la carte 16:9 ; le frontend fait le clustering OKLab.
+    cover_pixels(Path::new(&path), 56, 32).map_err(err)
 }
 
 #[tauri::command]

@@ -149,22 +149,40 @@ export function getLiveCoverRects(now = performance.now()): WaveRect[] {
 
 /**
  * Construit un cercle fermé légèrement irrégulier.
- * Le chemin est généré une fois par onde à un grand rayon de référence puis
- * mis à l'échelle : le liseré et le front de teinte restent identiques.
+ *
+ * `irregularity` est la variation relative du rayon : 0,12 donne un contour
+ * qui s'écarte d'environ ± 12 % du rayon moyen. Trois ondulations larges sont
+ * composées une seule fois par onde, avec des phases dérivées du seed : la
+ * forme reste stable pendant toute la durée et ne scintille pas d'une image
+ * à l'autre. Le chemin est généré à un grand rayon de référence puis mis à
+ * l'échelle : le liseré et le front de teinte restent identiques.
  */
+/**
+ * Facteur de rayon du contour pour une direction donnée.
+ * 0 % renvoie exactement 1 ; 12 % oscille entre environ 0,88 et 1,12.
+ */
+export function organicRadiusFactor(
+  angle: number,
+  seed: number,
+  irregularity: number,
+): number {
+  const amp = Math.min(0.32, Math.max(0, irregularity));
+  // Somme de trois harmoniques larges, normalisée à ± 1. Pas de bruit fin
+  // ni de terme à haute fréquence : le contour reste lisse et organique.
+  const wobble =
+    Math.sin(angle * 2 + seed) * 0.5 +
+    Math.sin(angle * 3 + seed * 1.7 + 1.3) * 0.3 +
+    Math.sin(angle * 5 - seed * 2.1 + 2.4) * 0.2;
+  return 1 + amp * wobble;
+}
+
 export function buildOrganicWavePath(seed: number, irregularity: number, radius = 1000): string {
-  const points = 300;
-  const amp = 0.005 + 0.032 * clamp(irregularity);
+  const points = 240;
   const coordinates: Array<[number, number]> = [];
 
   for (let index = 0; index < points; index += 1) {
     const angle = (index / points) * Math.PI * 2;
-    const wobble =
-      Math.sin(angle * 3 + seed * 1.7) * 0.52 +
-      Math.sin(angle * 5 - seed * 2.3) * 0.29 +
-      Math.sin(angle * 8 + seed * 3.9) * 0.16;
-    const stretch = Math.sin(angle * 2 + seed * 0.85) * 0.4;
-    const currentRadius = radius * (1 + amp * wobble + amp * stretch);
+    const currentRadius = radius * organicRadiusFactor(angle, seed, irregularity);
     coordinates.push([Math.cos(angle) * currentRadius, Math.sin(angle) * currentRadius]);
   }
 
