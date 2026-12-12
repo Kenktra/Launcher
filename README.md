@@ -45,7 +45,13 @@ conserve la bibliothèque, les comptes et les réglages.
 - **Scan de jeux installés** : dossiers Steam, applications, bundles macOS, entrées
   `.desktop`, avec progression, annulation et timeout.
 - **Connus** : accepte, ignore ou bannis un résultat. Ces décisions restent sur
-  l’appareil.
+  l’appareil. Les installateurs, mises à jour, raccourcis, outils de
+  développement et composants techniques sont masqués par défaut ; le bouton
+  **Afficher** les fait réapparaître et permet de les ajouter.
+- **Série de jours** : une flamme à sept paliers montre la régularité sur
+  l’accueil, la page Progression et le profil.
+- **Survol discret** : le masque de couleur au survol est désactivé par défaut.
+  Active-le dans **Réglages → Survol des jeux**.
 - **Temps de jeu** : mesuré à la fin du processus quand le lanceur peut l’attendre.
 - **Compte local** : pseudo et mot de passe vérifiés sur l’ordinateur. Aucun e-mail,
 aucun serveur, aucun appel réseau.

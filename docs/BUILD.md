@@ -178,7 +178,10 @@ bunx @tauri-apps/cli build --config '{"bundle":{"createUpdaterArtifacts":false}}
 ## CI — `.github/workflows/release.yml`
 
 Déclencheurs : chaque push sur `main` ou `freebuff/**`, tag `v*`, ou
-`workflow_dispatch`. La release est **publiée automatiquement** pour que les
+`workflow_dispatch`. Seuls les pushes sur `main` et les tags `v*` publient une
+release. Les branches `freebuff/**` construisent les installeurs sans toucher à
+`latest` : une version plus basse ne doit pas masquer la dernière version.
+La release est **publiée automatiquement** pour que les
 liens stables du `README.md` fonctionnent. Une APK Android ou un format
 desktop manquant n’empêche pas la publication des autres installeurs. Le CLI est invoqué de
 façon cohérente avec `bunx @tauri-apps/cli` (dont le binaire est `tauri`)
@@ -282,7 +285,10 @@ publication de la release.
 ### Installateurs Windows
 
 - **NSIS** : installation par utilisateur (`currentUser`), langues
-  français/anglais avec sélecteur au lancement, icône de l'application.
+  français/anglais avec sélecteur au lancement, icône de l'application,
+  raccourcis groupés dans le dossier « GameLauncher » du menu Démarrer et
+  compression LZMA (`bundle.windows.nsis.compression = "lzma"`) pour un
+  installeur plus léger.
 - **MSI** : localisé en français (`bundle.windows.wix.language = "fr-FR"`).
   Un seul MSI est publié ; le job `release` normalise tous les `*.msi` vers
   `GameLauncher-<version>-windows-x64.msi`.

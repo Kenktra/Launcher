@@ -3,7 +3,7 @@ import type { Update } from '@tauri-apps/plugin-updater';
 import type { Platform } from './types';
 
 const RELEASES_API = 'https://api.github.com/repos/Kenktra/Launcher/releases/latest';
-const RELEASES_PAGE = 'https://github.com/Kenktra/Launcher/releases/latest';
+export const RELEASES_URL = 'https://github.com/Kenktra/Launcher/releases/latest';
 
 export interface UpdateAsset {
   name: string;
@@ -123,7 +123,16 @@ export function updatePercent(downloaded: number, total: number): number | null 
  */
 export async function checkSelfUpdate(): Promise<SelfUpdateCheck | null> {
   const { check } = await import('@tauri-apps/plugin-updater');
-  const update = await check();
+  let update: Update | null;
+  try {
+    update = await check();
+  } catch (error) {
+    if (pendingUpdate) {
+      await pendingUpdate.close().catch(() => undefined);
+      pendingUpdate = null;
+    }
+    throw error;
+  }
   if (pendingUpdate && pendingUpdate !== update) {
     await pendingUpdate.close().catch(() => undefined);
   }
@@ -235,7 +244,7 @@ export async function checkForUpdates(
       : [],
   );
   const asset = pickAsset(assets, platform);
-  const releaseUrl = data.html_url || RELEASES_PAGE;
+  const releaseUrl = data.html_url || RELEASES_URL;
 
   return {
     currentVersion: APP_VERSION,

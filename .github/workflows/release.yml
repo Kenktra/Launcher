@@ -339,7 +339,15 @@ jobs:
       - desktop
       - android
     # Un format desktop ou l'APK peut manquer : publier les assets disponibles.
-    if: always() && needs.prepare.result == 'success' && needs.desktop.result != 'cancelled' && needs.desktop.result != 'skipped'
+    # Seuls main et les tags v* publient. Une branche de travail ne doit pas
+    # publier une version plus basse, qui deviendrait « latest » et casserait
+    # les mises à jour en place (le manifeste latest.json répondrait 404).
+    if: |
+      always() &&
+      needs.prepare.result == 'success' &&
+      needs.desktop.result != 'cancelled' &&
+      needs.desktop.result != 'skipped' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -443,7 +451,8 @@ jobs:
 
             Installeurs générés par la CI pour la version courante.
 
-            - Windows : NSIS/MSI non signés — SmartScreen affichera un avertissement.
+            - Windows : NSIS bilingue (raccourcis groupés dans « GameLauncher ») et MSI
+              français, non signés — SmartScreen affichera un avertissement.
             - Linux : AppImage, `.deb`, `.rpm`.
             - macOS : `.dmg` non signé — Gatekeeper affichera un avertissement.
             - Android : APK debug-signé, à installer par sideload.
