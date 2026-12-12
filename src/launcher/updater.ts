@@ -2,7 +2,7 @@ import { APP_VERSION, isTauriRuntime } from '@/config/env';
 import type { Update } from '@tauri-apps/plugin-updater';
 import type { Platform } from './types';
 
-const RELEASES_API = 'https://api.github.com/repos/Kenktra/Launcher/releases/latest';
+const RELEASES_API = 'https://api.github.com/repos/Kenktra/Launcher/releases?per_page=100';
 export const RELEASES_URL = 'https://github.com/Kenktra/Launcher/releases/latest';
 
 export interface UpdateAsset {
@@ -48,6 +48,8 @@ interface GitHubRelease {
   body?: string;
   html_url?: string;
   published_at?: string;
+  draft?: boolean;
+  prerelease?: boolean;
   message?: string;
   assets?: GitHubAsset[];
 }
@@ -69,6 +71,22 @@ export function compareVersions(left: string, right: string): number {
     if (difference !== 0) return difference > 0 ? 1 : -1;
   }
   return 0;
+}
+
+/**
+ * GitHub classe « latest » par date de publication, pas par numéro de
+ * version. Une release plus ancienne publiée après une plus récente masque
+ * donc la mise à jour. On lit la liste et on garde la version la plus haute.
+ */
+export function pickLatestRelease(releases: GitHubRelease[]): GitHubRelease | null {
+  let best: GitHubRelease | null = null;
+  for (const release of releases) {
+    if (release.draft || release.prerelease) continue;
+    const tag = String(release.tag_name ?? '').trim();
+    if (!/^v?\d+\.\d+\.\d+$/.test(tag)) continue;
+    if (!best || compareVersions(tag, String(best.tag_name ?? '')) > 0) best = release;
+  }
+  return best;
 }
 
 export function cleanNotes(notes: string): string {
@@ -219,7 +237,7 @@ export async function checkForUpdates(
     throw new Error('Impossible de joindre GitHub. Vérifie ta connexion.');
   }
 
-  const data = (await response.json().catch(() => ({}))) as GitHubRelease;
+  const data = (await response.json().catch(() => ({}))) as GitHubRelease[] | GitHubRelease;
 
   if (!response.ok) {
     if (response.status === 403 || response.status === 429) {
@@ -231,27 +249,32 @@ export async function checkForUpdates(
     throw new Error(`GitHub a répondu avec le code ${response.status}.`);
   }
 
-  const latestVersion = String(data.tag_name ?? '')
+  const release = pickLatestRelease(Array.isArray(data) ? data : []);
+  if (!release) {
+    throw new Error('Aucune version publiée sur GitHub pour le moment.');
+  }
+
+  const latestVersion = String(release.tag_name ?? '')
     .replace(/^v/i, '')
     .trim();
   if (!latestVersion) {
     throw new Error('GitHub a renvoyé une version illisible.');
   }
 
-  const assets: UpdateAsset[] = (data.assets ?? []).flatMap((asset) =>
+  const assets: UpdateAsset[] = (release.assets ?? []).flatMap((asset) =>
     asset.name && asset.browser_download_url
       ? [{ name: asset.name, downloadUrl: asset.browser_download_url }]
       : [],
   );
   const asset = pickAsset(assets, platform);
-  const releaseUrl = data.html_url || RELEASES_URL;
+  const releaseUrl = release.html_url || RELEASES_URL;
 
   return {
     currentVersion: APP_VERSION,
     latestVersion,
-    name: data.name?.trim() || `Version ${latestVersion}`,
-    notes: cleanNotes(data.body ?? ''),
-    publishedAt: data.published_at ?? null,
+    name: release.name?.trim() || `Version ${latestVersion}`,
+    notes: cleanNotes(release.body ?? ''),
+    publishedAt: release.published_at ?? null,
     releaseUrl,
     downloadUrl: asset?.downloadUrl ?? null,
     updateAvailable: compareVersions(latestVersion, APP_VERSION) > 0,

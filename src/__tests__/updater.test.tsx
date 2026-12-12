@@ -4,6 +4,7 @@ import {
   cleanNotes,
   compareVersions,
   pickAsset,
+  pickLatestRelease,
   updatePercent,
 } from '../launcher/updater';
 
@@ -13,6 +14,18 @@ describe('updater', () => {
     expect(compareVersions('v1.2.0', '1.2.0')).toBe(0);
     expect(compareVersions('1.2.10', '1.2.9')).toBe(1);
     expect(compareVersions('1.0.0', '1.0.1')).toBe(-1);
+  });
+
+  it('prend la version la plus haute, pas la dernière publiée', () => {
+    const releases = [
+      { tag_name: 'v1.4.24', assets: [{ name: 'GameLauncher-windows-x64-setup.exe', browser_download_url: 'a' }] },
+      { tag_name: 'v1.3.26', assets: [] },
+      { tag_name: 'v1.5.0', draft: true, assets: [] },
+      { tag_name: 'v1.6.0', prerelease: true, assets: [] },
+      { tag_name: 'nightly', assets: [] },
+    ];
+    expect(pickLatestRelease(releases)?.tag_name).toBe('v1.4.24');
+    expect(pickLatestRelease([])).toBeNull();
   });
 
   it('calcule la progression du téléchargement', () => {
