@@ -12,6 +12,7 @@ Dernière version publiée : **[github.com/Kenktra/Launcher/releases/latest](htt
 |---|---|---|
 | Windows | Installateur NSIS | [GameLauncher-windows-x64-setup.exe](https://github.com/Kenktra/Launcher/releases/latest/download/GameLauncher-windows-x64-setup.exe) |
 | Windows | Paquet MSI | [GameLauncher-windows-x64.msi](https://github.com/Kenktra/Launcher/releases/latest/download/GameLauncher-windows-x64.msi) |
+| Windows | ZIP portable (sans installation) | [GameLauncher-windows-x64-portable.zip](https://github.com/Kenktra/Launcher/releases/latest/download/GameLauncher-windows-x64-portable.zip) |
 | Linux | AppImage | [GameLauncher-linux-x86_64.AppImage](https://github.com/Kenktra/Launcher/releases/latest/download/GameLauncher-linux-x86_64.AppImage) |
 | Linux | Debian/Ubuntu | [GameLauncher-linux-amd64.deb](https://github.com/Kenktra/Launcher/releases/latest/download/GameLauncher-linux-amd64.deb) |
 | Linux | Fedora/RHEL | [GameLauncher-linux-x86_64.rpm](https://github.com/Kenktra/Launcher/releases/latest/download/GameLauncher-linux-x86_64.rpm) |
@@ -28,13 +29,18 @@ Les fichiers `SHA256SUMS.txt` sont joints à chaque release.
 > Si la page est vide, lancez ce workflow depuis l’onglet **Actions** ; les
 > liens ci-dessus fonctionnent dès que la release est créée.
 
-Les binaires ne sont pas signés : SmartScreen (Windows) et Gatekeeper (macOS)
-affichent un avertissement au premier lancement.
+Les binaires Windows ne sont signés que si le certificat de signature de la CI
+est configuré. Sans certificat, SmartScreen et Windows Defender peuvent
+afficher un avertissement. Si le `.exe` est bloqué, utilise le `.msi` ou le ZIP
+portable. Sur macOS, Gatekeeper affiche un avertissement (application non
+notariée).
 
 **Mise à jour en place** : dans l’application, ouvre **Réglages → Mises à jour**,
 puis **Installer la mise à jour**. L’application télécharge la nouvelle version,
 l’installe par-dessus l’ancienne et redémarre. Elle ne réinstalle pas tout et
-conserve la bibliothèque, les comptes et les réglages.
+conserve la bibliothèque, les comptes et les réglages. Cette mise à jour
+demande la clé `TAURI_SIGNING_PRIVATE_KEY` dans la CI ; sans elle, télécharge
+le nouvel installateur manuellement.
 
 ## Fonctionnalités
 

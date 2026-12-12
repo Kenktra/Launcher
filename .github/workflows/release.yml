@@ -103,6 +103,30 @@ jobs:
       - name: Install frontend dependencies
         run: bun install --frozen-lockfile
 
+      - name: Import Windows code-signing certificate
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        env:
+          WINDOWS_CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE }}
+          WINDOWS_CERTIFICATE_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+        run: |
+          if (-not $env:WINDOWS_CERTIFICATE) {
+            Write-Host "::warning title=Signature Windows absente::Ajoute les secrets WINDOWS_CERTIFICATE et WINDOWS_CERTIFICATE_PASSWORD. Sans certificat Authenticode, Defender peut signaler l'installateur comme un faux positif."
+            exit 0
+          }
+          $pfxPath = Join-Path $env:RUNNER_TEMP 'gamelauncher-codesign.pfx'
+          $bytes = [Convert]::FromBase64String(($env:WINDOWS_CERTIFICATE -replace '\s', ''))
+          [IO.File]::WriteAllBytes($pfxPath, $bytes)
+          if ($env:WINDOWS_CERTIFICATE_PASSWORD) {
+            $secure = ConvertTo-SecureString -String $env:WINDOWS_CERTIFICATE_PASSWORD -Force -AsPlainText
+            $cert = Import-PfxCertificate -FilePath $pfxPath -CertStoreLocation Cert:\CurrentUser\My -Password $secure
+          } else {
+            $cert = Import-PfxCertificate -FilePath $pfxPath -CertStoreLocation Cert:\CurrentUser\My
+          }
+          Remove-Item $pfxPath -Force
+          [IO.File]::AppendAllText($env:GITHUB_ENV, "WINDOWS_CERT_THUMBPRINT=$($cert.Thumbprint)`n")
+          Write-Host "Certificat Authenticode importé : $($cert.Subject)"
+
       - name: Stamp release version
         run: node scripts/version.mjs set "${{ needs.prepare.outputs.version }}"
 
@@ -144,12 +168,33 @@ jobs:
         run: |
           set +e
           ARGS=()
+          CONFIG='{}'
           if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
             echo "Signature des mises à jour activée."
           else
             echo "::warning title=Signature des mises à jour absente::Ajoute TAURI_SIGNING_PRIVATE_KEY pour publier les mises à jour en place."
-            ARGS+=(--config '{"bundle":{"createUpdaterArtifacts":false}}')
+            CONFIG='{"bundle":{"createUpdaterArtifacts":false}}'
           fi
+          if [ "${RUNNER_OS:-}" = "Windows" ]; then
+            if [ -n "${WINDOWS_CERT_THUMBPRINT:-}" ]; then
+              echo "Signature Authenticode Windows activée."
+              CONFIG="$(CONFIG="$CONFIG" THUMB="$WINDOWS_CERT_THUMBPRINT" node -e '
+                const config = JSON.parse(process.env.CONFIG);
+                config.bundle = config.bundle || {};
+                config.bundle.windows = {
+                  ...(config.bundle.windows || {}),
+                  certificateThumbprint: process.env.THUMB,
+                  digestAlgorithm: "sha256",
+                  timestampUrl: "http://timestamp.digicert.com",
+                  tsp: true,
+                };
+                process.stdout.write(JSON.stringify(config));
+              ')"
+            else
+              echo "::warning title=Signature Windows absente::Ajoute WINDOWS_CERTIFICATE et WINDOWS_CERTIFICATE_PASSWORD. Sans certificat, Defender peut signaler l'installateur comme un faux positif."
+            fi
+          fi
+          ARGS+=(--config "$CONFIG")
           bunx @tauri-apps/cli build "${ARGS[@]}" > tauri-build.log 2>&1
           status=$?
           tail -n 80 tauri-build.log
@@ -168,6 +213,25 @@ jobs:
             cp -R "$dir/." artifacts/desktop/
           done < <(find target apps/desktop/src-tauri/target -type d -path '*/release/bundle' -print0 2>/dev/null || true)
           test "$(find artifacts/desktop -type f | wc -l)" -gt 0
+
+      - name: Package Windows portable build
+        if: matrix.os == 'windows-latest'
+        shell: pwsh
+        run: |
+          $release = "target/release"
+          $main = Get-ChildItem -Path $release -Filter *.exe -File |
+            Where-Object { $_.Name -notmatch '^(build-script|nsis-output)' } |
+            Sort-Object Length -Descending |
+            Select-Object -First 1
+          if (-not $main) { throw "Aucun exécutable release trouvé dans $release." }
+          $portable = Join-Path $env:RUNNER_TEMP "portable/GameLauncher"
+          New-Item -ItemType Directory -Force -Path $portable | Out-Null
+          Copy-Item $main.FullName (Join-Path $portable "Game Launcher.exe")
+          Get-ChildItem -Path $release -Filter *.dll -File |
+            ForEach-Object { Copy-Item $_.FullName $portable }
+          $zip = "artifacts/desktop/GameLauncher-${{ needs.prepare.outputs.version }}-windows-x64-portable.zip"
+          Compress-Archive -Path (Join-Path $portable '*') -DestinationPath $zip -Force
+          Write-Host "ZIP portable : $zip"
 
       - name: Upload desktop bundle
         uses: actions/upload-artifact@v4
@@ -372,17 +436,34 @@ jobs:
           VERSION="${{ steps.version.outputs.version }}"
           mkdir -p release-assets
 
+          # Les builds NSIS/MSI existent en deux variantes quand les artefacts
+          # de mise à jour sont activés : la variante normale et la variante
+          # `*-updater`. On publie la normale (WebView2 embarqué) et on ignore
+          # l'autre, pour que le fichier et sa signature `.sig` correspondent.
           while IFS= read -r -d '' file; do
             base="$(basename "$file")"
             out=""
             case "$base" in
-              *.exe.sig) out="GameLauncher-${VERSION}-windows-x64-setup.exe.sig" ;;
+              *.exe.sig)
+                case "$file" in
+                  *updater*) continue ;;
+                  *) out="GameLauncher-${VERSION}-windows-x64-setup.exe.sig" ;;
+                esac ;;
               *.msi.sig) continue ;;
               *.AppImage.sig) out="GameLauncher-${VERSION}-linux-x86_64.AppImage.sig" ;;
               *.app.tar.gz.sig) out="GameLauncher-${VERSION}-macos.app.tar.gz.sig" ;;
               *.app.tar.gz) out="GameLauncher-${VERSION}-macos.app.tar.gz" ;;
-              *.exe) out="GameLauncher-${VERSION}-windows-x64-setup.exe" ;;
-              *.msi) out="GameLauncher-${VERSION}-windows-x64.msi" ;;
+              *.exe)
+                case "$file" in
+                  *updater*) continue ;;
+                  *) out="GameLauncher-${VERSION}-windows-x64-setup.exe" ;;
+                esac ;;
+              *.msi)
+                case "$file" in
+                  *updater*) continue ;;
+                  *) out="GameLauncher-${VERSION}-windows-x64.msi" ;;
+                esac ;;
+              *.zip) out="GameLauncher-${VERSION}-windows-x64-portable.zip" ;;
               *.AppImage) out="GameLauncher-${VERSION}-linux-x86_64.AppImage" ;;
               *.deb) out="GameLauncher-${VERSION}-linux-amd64.deb" ;;
               *.rpm) out="GameLauncher-${VERSION}-linux-x86_64.rpm" ;;
@@ -394,6 +475,14 @@ jobs:
           done < <(find artifacts -type f -print0)
 
           test "$(find release-assets -type f | wc -l)" -gt 0
+          for required in \
+            "GameLauncher-${VERSION}-windows-x64-setup.exe" \
+            "GameLauncher-${VERSION}-windows-x64-portable.zip"; do
+            if [ ! -f "release-assets/$required" ]; then
+              echo "::error title=Artefact Windows manquant::$required est requis pour cette release."
+              exit 1
+            fi
+          done
           for pattern in '*.exe' '*.msi' '*.AppImage' '*.deb' '*.rpm' '*.dmg'; do
             count="$(find release-assets -maxdepth 1 -type f -name "$pattern" | wc -l)"
             if [ "$count" -eq 0 ]; then
@@ -443,12 +532,16 @@ jobs:
 
             Installeurs générés par la CI pour la version courante.
 
-            - Windows : NSIS/MSI non signés — SmartScreen affichera un avertissement.
+            - Windows : NSIS (WebView2 embarqué, compression `bzip2`) et MSI.
+              Signature Authenticode seulement si `WINDOWS_CERTIFICATE` est configuré.
+              Sans certificat, Windows Defender peut signaler un faux positif.
+              Si le `.exe` est bloqué, utilise le `.msi` ou le ZIP portable.
+              Signaler un faux positif : https://www.microsoft.com/en-us/wdsi/filesubmission
+            - Windows : ZIP portable, sans installation.
             - Linux : AppImage, `.deb`, `.rpm`.
             - macOS : `.dmg` non signé — Gatekeeper affichera un avertissement.
             - Android : APK debug-signé, à installer par sideload.
             - iOS : pas d'IPA signé dans cette release. Voir `docs/BUILD.md`
               pour AltStore/SideStore (Apple ID gratuit, expiration 7 jours).
 
-            Vérifiez les empreintes avec `SHA256SUMS.txt`. Aucun certificat payant
-            n'est utilisé.
+            Vérifiez les empreintes avec `SHA256SUMS.txt`.

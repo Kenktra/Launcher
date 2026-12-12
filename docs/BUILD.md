@@ -138,6 +138,25 @@ Ne régénère pas la paire si l'application est déjà distribuée : les ancien
 versions refuseraient la nouvelle signature. La clé privée ne doit jamais
 être commitée.
 
+### Signature Authenticode Windows (optionnelle)
+
+Pour éviter le faux positif Defender sur l'installateur NSIS, ajoute deux
+secrets dans **Settings → Secrets and variables → Actions** :
+
+- `WINDOWS_CERTIFICATE` : le fichier PFX encodé en base64 ;
+- `WINDOWS_CERTIFICATE_PASSWORD` : son mot de passe.
+
+La CI importe le certificat, puis passe `certificateThumbprint`, SHA-256 et un
+timestamp DigiCert à Tauri. Le certificat Authenticode signe l'application et
+l'installateur. Il est distinct de la clé minisign `TAURI_SIGNING_PRIVATE_KEY`,
+qui signe le manifeste de mise à jour.
+
+Sans certificat, le build continue, mais Defender peut signaler le fichier.
+Dans ce cas, utilise le MSI ou le ZIP portable, et signale le faux positif à
+Microsoft : <https://www.microsoft.com/en-us/wdsi/filesubmission>.
+Pour un projet open source, SignPath Foundation peut fournir un certificat
+gratuit : <https://signpath.org/>.
+
 ### Publication
 
 La CI publie `latest.json` avec la release. Il référence :
@@ -221,6 +240,7 @@ produit un avertissement, sans bloquer les autres :
 ```text
 GameLauncher-<version>-windows-x64-setup.exe
 GameLauncher-<version>-windows-x64.msi
+GameLauncher-<version>-windows-x64-portable.zip
 GameLauncher-<version>-linux-x86_64.AppImage
 GameLauncher-<version>-linux-amd64.deb
 GameLauncher-<version>-linux-x86_64.rpm
@@ -283,17 +303,23 @@ publication de la release.
 
 - **NSIS** : installation par utilisateur (`currentUser`), langues
   français/anglais avec sélecteur au lancement, icône de l'application.
+  WebView2 est embarqué (`embedBootstrapper`) : l'installateur ne télécharge
+  pas d'exécutable pendant l'installation. Compression `bzip2`.
 - **MSI** : localisé en français (`bundle.windows.wix.language = "fr-FR"`).
   Un seul MSI est publié ; le job `release` normalise tous les `*.msi` vers
   `GameLauncher-<version>-windows-x64.msi`.
-- Aucun des deux n'est signé : SmartScreen affiche un avertissement au premier
-  lancement (voir ci-dessous).
+- **ZIP portable** : l'exécutable release est aussi publié dans
+  `GameLauncher-<version>-windows-x64-portable.zip`, sans installation.
+- Sans `WINDOWS_CERTIFICATE`, les deux installateurs ne sont pas signés :
+  SmartScreen et Defender peuvent afficher un avertissement (voir ci-dessous).
 
 ## Distribution et avertissements
 
-- **Windows** : les binaires ne sont pas signés. SmartScreen peut afficher
-  « Windows a protégé votre PC ». Il faut expliquer comment poursuivre ;
-  aucun certificat payant n'est utilisé.
+- **Windows** : sans certificat Authenticode, SmartScreen peut afficher
+  « Windows a protégé votre PC » et Defender peut signaler un faux positif.
+  Le MSI ou le ZIP portable servent de secours. Avec `WINDOWS_CERTIFICATE`,
+  les binaires sont signés. Signaler un faux positif :
+  <https://www.microsoft.com/en-us/wdsi/filesubmission>.
 - **macOS** : l'app n'est pas notariée. Gatekeeper peut bloquer le premier
   lancement ; l'utilisateur doit ouvrir via clic droit → Ouvrir ou
   Réglages → Confidentialité et sécurité. Aucun compte développeur payant.
