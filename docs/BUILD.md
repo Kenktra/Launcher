@@ -201,8 +201,9 @@ Déclencheurs : chaque push sur `main` ou `freebuff/**`, tag `v*`, ou
 release. Les branches `freebuff/**` construisent les installeurs sans toucher à
 `latest` : une version plus basse ne doit pas masquer la dernière version.
 La release est **publiée automatiquement** pour que les
-liens stables du `README.md` fonctionnent. Une APK Android ou un format
-desktop manquant n’empêche pas la publication des autres installeurs. Le CLI est invoqué de
+liens stables du `README.md` fonctionnent. Le `.exe` NSIS et le ZIP portable
+Windows sont requis ; un MSI, une APK ou un format Linux/macOS manquant
+produit un avertissement sans bloquer les autres installeurs. Le CLI est invoqué de
 façon cohérente avec `bunx @tauri-apps/cli` (dont le binaire est `tauri`)
 plutôt qu'avec `tauri-action`, afin que le chemin local et le chemin CI soient
 identiques.
@@ -308,8 +309,8 @@ publication de la release.
 - **NSIS** : installation par utilisateur (`currentUser`), langues
   français/anglais avec sélecteur au lancement, icône de l'application,
   raccourcis groupés dans le dossier « GameLauncher » du menu Démarrer.
-  WebView2 est embarqué (`embedBootstrapper`) : l'installateur ne télécharge
-  pas d'exécutable pendant l'installation. Compression `bzip2`.
+  Le bootstrapper WebView2 est embarqué (`embedBootstrapper`) : le runtime est
+  téléchargé seulement s'il manque sur l'appareil. Compression `bzip2`.
 - **MSI** : localisé en français (`bundle.windows.wix.language = "fr-FR"`).
   Un seul MSI est publié ; le job `release` normalise tous les `*.msi` vers
   `GameLauncher-<version>-windows-x64.msi`.

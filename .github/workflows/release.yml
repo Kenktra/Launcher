@@ -471,7 +471,7 @@ jobs:
                   *updater*) continue ;;
                   *) out="GameLauncher-${VERSION}-windows-x64.msi" ;;
                 esac ;;
-              *.zip) out="GameLauncher-${VERSION}-windows-x64-portable.zip" ;;
+              *-portable.zip) out="GameLauncher-${VERSION}-windows-x64-portable.zip" ;;
               *.AppImage) out="GameLauncher-${VERSION}-linux-x86_64.AppImage" ;;
               *.deb) out="GameLauncher-${VERSION}-linux-amd64.deb" ;;
               *.rpm) out="GameLauncher-${VERSION}-linux-x86_64.rpm" ;;

@@ -13,11 +13,14 @@ export interface RipplePoint {
 }
 
 export interface HoverRippleApi {
+  /** Faux quand le masque est coupé : inutile d'extraire une palette. */
+  enabled: boolean;
   start: (element: HTMLElement | null, palette: Palette, gameId?: string) => number;
   end: (token: number, point?: RipplePoint) => void;
 }
 
 const NOOP_RIPPLE: HoverRippleApi = {
+  enabled: false,
   start: () => 0,
   end: () => undefined,
 };
@@ -80,13 +83,14 @@ export function HoverRippleProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<HoverRippleApi>(
     () => ({
+      enabled: hoverMask && !motionOff,
       start: (element, palette, gameId) => {
         if (!hoverMask || !element) return 0;
         return themeWaveEngine.begin(element.getBoundingClientRect(), palette, gameId);
       },
       end: (token, point) => themeWaveEngine.end(token, point),
     }),
-    [hoverMask],
+    [hoverMask, motionOff],
   );
 
   return (

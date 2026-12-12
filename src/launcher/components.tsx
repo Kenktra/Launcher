@@ -153,6 +153,8 @@ export function GameCard({
   useEffect(() => {
     paletteRef.current = null;
     paletteKeyRef.current = '';
+    // Masque coupé : aucune palette à extraire pour un effet invisible.
+    if (!ripple.enabled) return;
     let alive = true;
     const run = () => {
       if (!alive) return;
@@ -173,7 +175,7 @@ export function GameCard({
         window.clearTimeout(frame);
       }
     };
-  }, [resolveCardPalette]);
+  }, [resolveCardPalette, ripple.enabled]);
 
   useEffect(
     () => () => {
@@ -186,7 +188,7 @@ export function GameCard({
   );
 
   const startPalette = () => {
-    if (reducedMotion || tokenRef.current || startingRef.current) return;
+    if (!ripple.enabled || reducedMotion || tokenRef.current || startingRef.current) return;
     if (!cardRef.current) return;
     startingRef.current = true;
     // Toujours relire la jaquette affichée : si l'image a changé depuis le
