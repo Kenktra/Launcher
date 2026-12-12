@@ -1,12 +1,28 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   canSelfUpdate,
+  checkForUpdates,
   cleanNotes,
   compareVersions,
   pickAsset,
   pickLatestRelease,
   updatePercent,
 } from '../launcher/updater';
+
+function githubResponse(body: unknown, status = 200, link: string | null = null) {
+  const headers = new Headers();
+  if (link) headers.set('link', link);
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    headers,
+    json: async () => body,
+  } as Response;
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+});
 
 describe('updater', () => {
   it('compare les versions numériquement', () => {
@@ -26,6 +42,59 @@ describe('updater', () => {
     ];
     expect(pickLatestRelease(releases)?.tag_name).toBe('v1.4.24');
     expect(pickLatestRelease([])).toBeNull();
+  });
+
+  it('interroge la liste des releases, pas la dernière publiée', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      githubResponse([
+        { tag_name: 'v1.3.26', draft: false, prerelease: false, assets: [] },
+        {
+          tag_name: 'v1.5.29',
+          draft: false,
+          prerelease: false,
+          assets: [
+            { name: 'GameLauncher-1.5.29-windows-x64-setup.exe', browser_download_url: 'https://example.com/setup.exe' },
+          ],
+        },
+      ]),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await checkForUpdates('windows');
+
+    expect(String(fetchMock.mock.calls[0]?.[0])).toContain('/releases?per_page=100');
+    expect(result.latestVersion).toBe('1.5.29');
+    expect(result.downloadUrl).toBe('https://example.com/setup.exe');
+    expect(result.updateAvailable).toBe(true);
+  });
+
+  it('suit la pagination GitHub', async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        githubResponse(
+          [{ tag_name: 'v1.5.0', draft: false, prerelease: false, assets: [] }],
+          200,
+          '<https://api.github.com/repositories/1/releases?per_page=100&page=2>; rel="next"',
+        ),
+      )
+      .mockResolvedValueOnce(
+        githubResponse([{ tag_name: 'v1.6.1', draft: false, prerelease: false, assets: [] }]),
+      );
+    vi.stubGlobal('fetch', fetchMock);
+
+    const result = await checkForUpdates('linux');
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(result.latestVersion).toBe('1.6.1');
+  });
+
+  it('explique les erreurs GitHub', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(githubResponse({}, 403)));
+    await expect(checkForUpdates('windows')).rejects.toThrow(/limité/);
+
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(githubResponse([])));
+    await expect(checkForUpdates('windows')).rejects.toThrow(/Aucune version/);
   });
 
   it('calcule la progression du téléchargement', () => {

@@ -3,6 +3,7 @@ import type { Update } from '@tauri-apps/plugin-updater';
 import type { Platform } from './types';
 
 const RELEASES_API = 'https://api.github.com/repos/Kenktra/Launcher/releases?per_page=100';
+const MAX_RELEASE_PAGES = 5;
 export const RELEASES_URL = 'https://github.com/Kenktra/Launcher/releases/latest';
 
 export interface UpdateAsset {
@@ -50,7 +51,6 @@ interface GitHubRelease {
   published_at?: string;
   draft?: boolean;
   prerelease?: boolean;
-  message?: string;
   assets?: GitHubAsset[];
 }
 
@@ -87,6 +87,11 @@ export function pickLatestRelease(releases: GitHubRelease[]): GitHubRelease | nu
     if (!best || compareVersions(tag, String(best.tag_name ?? '')) > 0) best = release;
   }
   return best;
+}
+
+function nextPageUrl(linkHeader: string | null): string | null {
+  const match = linkHeader?.match(/<([^>]+)>\s*;\s*rel="next"/i);
+  return match ? match[1] : null;
 }
 
 export function cleanNotes(notes: string): string {
@@ -225,31 +230,39 @@ export async function checkForUpdates(
   platform: Platform,
   signal?: AbortSignal,
 ): Promise<UpdateCheck> {
-  let response: Response;
-  try {
-    response = await fetch(RELEASES_API, {
-      cache: 'no-store',
-      signal,
-      headers: { Accept: 'application/vnd.github+json' },
-    });
-  } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') throw error;
-    throw new Error('Impossible de joindre GitHub. Vérifie ta connexion.');
+  const releases: GitHubRelease[] = [];
+  let url: string | null = RELEASES_API;
+  for (let page = 0; url && page < MAX_RELEASE_PAGES; page += 1) {
+    let response: Response;
+    try {
+      response = await fetch(url, {
+        cache: 'no-store',
+        signal,
+        headers: { Accept: 'application/vnd.github+json' },
+      });
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') throw error;
+      throw new Error('Impossible de joindre GitHub. Vérifie ta connexion.');
+    }
+
+    const data = (await response.json().catch(() => ({}))) as GitHubRelease[] | GitHubRelease;
+
+    if (!response.ok) {
+      if (response.status === 403 || response.status === 429) {
+        throw new Error('GitHub a limité le nombre de demandes. Réessaie dans une heure.');
+      }
+      if (response.status === 404) {
+        throw new Error('Aucune version publiée sur GitHub pour le moment.');
+      }
+      throw new Error(`GitHub a répondu avec le code ${response.status}.`);
+    }
+
+    if (!Array.isArray(data)) break;
+    releases.push(...data);
+    url = nextPageUrl(response.headers.get('link'));
   }
 
-  const data = (await response.json().catch(() => ({}))) as GitHubRelease[] | GitHubRelease;
-
-  if (!response.ok) {
-    if (response.status === 403 || response.status === 429) {
-      throw new Error('GitHub a limité le nombre de demandes. Réessaie dans une heure.');
-    }
-    if (response.status === 404) {
-      throw new Error('Aucune version publiée sur GitHub pour le moment.');
-    }
-    throw new Error(`GitHub a répondu avec le code ${response.status}.`);
-  }
-
-  const release = pickLatestRelease(Array.isArray(data) ? data : []);
+  const release = pickLatestRelease(releases);
   if (!release) {
     throw new Error('Aucune version publiée sur GitHub pour le moment.');
   }
@@ -257,9 +270,6 @@ export async function checkForUpdates(
   const latestVersion = String(release.tag_name ?? '')
     .replace(/^v/i, '')
     .trim();
-  if (!latestVersion) {
-    throw new Error('GitHub a renvoyé une version illisible.');
-  }
 
   const assets: UpdateAsset[] = (release.assets ?? []).flatMap((asset) =>
     asset.name && asset.browser_download_url
