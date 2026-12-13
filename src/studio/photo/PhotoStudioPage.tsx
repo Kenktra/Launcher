@@ -430,10 +430,13 @@ export function PhotoStudioPage() {
           </label>
         </aside>
 
-        <section className="liquid-glass-panel overflow-hidden rounded-xl border border-white/10 bg-black/30">
-          <div className="flex items-center gap-2 border-b border-white/10 px-2.5 py-2 text-[10px] text-ink-muted">
+        <section className="liquid-glass-panel order-first overflow-hidden rounded-xl border border-white/10 bg-black/30 xl:order-none">
+          <div className="flex flex-wrap items-center gap-2 border-b border-white/10 px-2.5 py-2 text-[10px] text-ink-muted">
             <Layers className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
             Canevas 960 × 600 · glisse, tourne et redimensionne les calques
+            <span className="w-full text-[10px] sm:hidden">
+              Fais défiler le canevas horizontalement pour le voir en entier.
+            </span>
           </div>
           <div className="overflow-auto p-3">
             <div className="mx-auto w-[960px] max-w-full">

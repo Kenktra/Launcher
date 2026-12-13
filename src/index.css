@@ -152,8 +152,8 @@
   --color-accent-secondary-hover: var(--accent-secondary-hover);
   --color-accent-contrast: var(--accent-contrast);
 
-  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", SFMono-Regular, Menlo, monospace;
 }
 
 @layer base {
@@ -461,23 +461,41 @@
   animation: none !important;
 }
 
-/* Native modal dialog best practices */
-dialog:modal {
-  overscroll-behavior: contain;
-  margin: auto;
-  background: transparent;
-  border: none;
-  padding: 0;
-  color: var(--text-primary);
-  max-width: min(94vw, 44rem);
-  max-height: 90vh;
-}
+/* Native modal dialog best practices.
+   Les styles de base restent dans @layer base : les utilitaires Tailwind
+   (max-w-md, max-w-xl…) gardent ainsi la priorité sur la largeur. */
+@layer base {
+  dialog {
+    max-width: 94vw;
+  }
 
-dialog::backdrop {
-  overflow: hidden;
-  overscroll-behavior: contain;
-  background: rgba(6, 8, 12, 0.74);
-  backdrop-filter: blur(14px);
+  dialog:modal {
+    overscroll-behavior: contain;
+    margin: auto;
+    background: transparent;
+    border: none;
+    padding: 0;
+    color: var(--text-primary);
+    width: 100%;
+    max-height: 90vh;
+  }
+
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
+    background: rgba(6, 8, 12, 0.74);
+    backdrop-filter: blur(14px);
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--accent-primary);
+    cursor: pointer;
+  }
+
+  kbd {
+    color: var(--text-secondary);
+  }
 }
 
 .visually-hidden:where(:not(:focus-within, :active)) {
@@ -709,45 +727,144 @@ dialog::backdrop {
 [data-theme="silver-mist"] .hover\:text-accent:hover {
   color: #262b35;
 }
-[data-theme="silver-mist"] .text-emerald-100,
-[data-theme="silver-mist"] .text-emerald-200,
-[data-theme="silver-mist"] .text-emerald-300,
-[data-theme="silver-mist"] .text-teal-100,
-[data-theme="silver-mist"] .text-teal-200 {
-  color: #065f46;
+/* On cible les jetons de classe exacts (`[class~=…]`) : les variantes
+   `hover:text-…` gardent ainsi leur effet au survol. Les variantes avec
+   opacité (`text-amber-100/75`) sont couvertes séparément. */
+[data-theme="silver-mist"] :is(
+  [class~="text-emerald-100"],
+  [class~="text-emerald-200"],
+  [class~="text-emerald-300"],
+  [class~="text-teal-100"],
+  [class~="text-teal-200"],
+  [class*="text-emerald-100/"],
+  [class*="text-teal-100/"]
+) {
+  color: #065f46 !important;
 }
-[data-theme="silver-mist"] .text-sky-100,
-[data-theme="silver-mist"] .text-sky-200,
-[data-theme="silver-mist"] .text-cyan-200 {
-  color: #075985;
+[data-theme="silver-mist"] :is(
+  [class~="text-sky-100"],
+  [class~="text-sky-200"],
+  [class~="text-cyan-100"],
+  [class~="text-cyan-200"],
+  [class*="text-sky-100/"],
+  [class*="text-cyan-100/"]
+) {
+  color: #075985 !important;
 }
-[data-theme="silver-mist"] .text-amber-100,
-[data-theme="silver-mist"] .text-amber-200,
-[data-theme="silver-mist"] .text-amber-300 {
-  color: #92400e;
+[data-theme="silver-mist"] :is(
+  [class~="text-amber-100"],
+  [class~="text-amber-200"],
+  [class~="text-amber-300"],
+  [class~="text-orange-100"],
+  [class*="text-amber-100/"],
+  [class*="text-amber-200/"],
+  [class*="text-orange-100/"]
+) {
+  color: #92400e !important;
 }
-[data-theme="silver-mist"] .text-orange-100,
-[data-theme="silver-mist"] .text-red-100,
-[data-theme="silver-mist"] .text-red-200,
-[data-theme="silver-mist"] .text-red-300 {
-  color: #991b1b;
+[data-theme="silver-mist"] :is(
+  [class~="text-red-100"],
+  [class~="text-red-200"],
+  [class~="text-red-300"],
+  [class~="text-rose-100"],
+  [class~="text-rose-200"],
+  [class~="text-rose-300"],
+  [class*="text-red-100/"],
+  [class*="text-rose-100/"]
+) {
+  color: #991b1b !important;
 }
-[data-theme="silver-mist"] .text-rose-200,
-[data-theme="silver-mist"] .text-rose-300 {
-  color: #9f1239;
+[data-theme="silver-mist"] [class~="text-indigo-200"] {
+  color: #3730a3 !important;
 }
-[data-theme="silver-mist"] .text-indigo-200 {
-  color: #3730a3;
+[data-theme="silver-mist"] :is(
+  [class~="text-green-100"],
+  [class~="text-green-200"],
+  [class~="text-green-300"],
+  [class*="text-green-100/"]
+) {
+  color: #166534 !important;
+}
+[data-theme="silver-mist"] :is([class~="text-lime-200"], [class~="text-lime-300"]) {
+  color: #3f6212 !important;
+}
+[data-theme="silver-mist"] :is(
+  [class~="text-slate-100"],
+  [class~="text-slate-200"],
+  [class~="text-slate-300"]
+) {
+  color: #334155 !important;
+}
+[data-theme="silver-mist"] [class~="text-yellow-100"] {
+  color: #854d0e !important;
+}
+[data-theme="silver-mist"] [class~="text-fuchsia-100"] {
+  color: #86198f !important;
 }
 
-[data-theme="silver-mist"] .text-green-100,
-[data-theme="silver-mist"] .text-green-200,
-[data-theme="silver-mist"] .text-green-300 {
-  color: #166534;
+/* Silver Mist : lisibilité du petit texte et des états actifs sur verre clair. */
+[data-theme="silver-mist"] {
+  color-scheme: light;
+  --text-muted: #4b5563 !important;
+  --text-secondary: #333b4a !important;
+  --border-subtle: rgba(17, 24, 39, 0.16) !important;
+  --border-strong: rgba(17, 24, 39, 0.28) !important;
 }
-[data-theme="silver-mist"] .text-lime-200,
-[data-theme="silver-mist"] .text-lime-300 {
-  color: #3f6212;
+
+[data-theme="silver-mist"] input[type="checkbox"],
+[data-theme="silver-mist"] input[type="radio"] {
+  accent-color: #2b313c;
+}
+
+[data-theme="silver-mist"] [class*="bg-white/[0.11]"] {
+  background-color: rgba(17, 24, 39, 0.1) !important;
+}
+
+[data-theme="silver-mist"] [class*="bg-white/[0.08]"] {
+  background-color: rgba(17, 24, 39, 0.08) !important;
+}
+
+[data-theme="silver-mist"] [class*="bg-accent/15"],
+[data-theme="silver-mist"] [class*="bg-accent/10"] {
+  background-color: rgba(17, 24, 39, 0.09) !important;
+}
+
+[data-theme="silver-mist"] select option {
+  background-color: #f4f6fa;
+  color: #171a21;
+}
+
+/* Silver Mist : un interrupteur actif garde un fond sombre, sinon la piste
+   blanche se confond avec le verre clair. */
+[data-theme="silver-mist"] [role="switch"][aria-checked="true"] {
+  background-color: #2b313c !important;
+  border-color: #2b313c !important;
+  color: #ffffff !important;
+}
+
+/* Silver Mist : les fenêtres flottantes (palette, modales, bulle du guide)
+   ont besoin d'un fond plus opaque pour rester lisibles au-dessus du flou. */
+[data-theme="silver-mist"] [role="dialog"] {
+  background-color: rgba(250, 252, 255, 0.97) !important;
+  border-color: rgba(17, 24, 39, 0.18) !important;
+}
+
+[data-theme="silver-mist"] [data-screen="chrome-drawer"] {
+  background-color: rgba(248, 250, 252, 0.98) !important;
+  border-color: rgba(17, 24, 39, 0.16) !important;
+}
+
+[data-theme="silver-mist"] dialog {
+  background-color: rgba(250, 252, 255, 0.98) !important;
+}
+
+[data-theme="silver-mist"] ::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.5);
+}
+
+[data-theme="silver-mist"] ::-webkit-scrollbar-thumb {
+  background: rgba(51, 59, 74, 0.35);
+  border-color: rgba(255, 255, 255, 0.4);
 }
 
 /* ============================================================================

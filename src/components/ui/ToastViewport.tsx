@@ -35,7 +35,7 @@ export function ToastViewport() {
     <div
       aria-live="polite"
       aria-atomic="false"
-      className="pointer-events-none fixed right-4 bottom-4 z-50 flex w-full max-w-sm flex-col gap-2"
+      className="pointer-events-none fixed bottom-20 right-4 z-50 flex w-[calc(100vw-2rem)] max-w-sm flex-col gap-2"
     >
       {toasts.map((toast) => {
         const cfg = TONE_CONFIG[toast.tone];

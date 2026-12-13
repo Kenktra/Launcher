@@ -189,7 +189,7 @@ export function CodeStudioPage() {
       theme: 'vs-dark',
       automaticLayout: true,
       fontSize: 13,
-      fontFamily: 'JetBrains Mono, ui-monospace, SFMono-Regular, monospace',
+      fontFamily: 'ui-monospace, "Cascadia Code", SFMono-Regular, monospace',
       fontLigatures: true,
       minimap: { enabled: false },
       scrollBeyondLastLine: false,
@@ -440,11 +440,11 @@ export function CodeStudioPage() {
             ))}
             <span className="ml-auto text-[10px] text-ink-muted">{status}</span>
           </div>
-          <div ref={containerRef} className="h-[560px] w-full" />
+          <div ref={containerRef} className="h-[360px] w-full sm:h-[480px] xl:h-[560px]" />
         </section>
 
         <aside className="space-y-3">
-          <section className="liquid-glass-panel flex h-[420px] flex-col overflow-hidden rounded-xl border border-white/10 bg-black/40">
+          <section className="liquid-glass-panel flex h-[280px] flex-col overflow-hidden rounded-xl border border-white/10 bg-black/40 xl:h-[420px]">
             <div className="flex items-center gap-1.5 border-b border-white/10 px-2.5 py-2">
               <Terminal className="h-3.5 w-3.5 text-accent" strokeWidth={1.8} aria-hidden="true" />
               <span className="text-[10px] font-semibold uppercase tracking-widest text-ink-muted">Console</span>

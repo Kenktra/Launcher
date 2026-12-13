@@ -439,7 +439,7 @@ export function ProgressPage() {
         </div>
       ) : null}
 
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatCard
           label="Temps de jeu"
           value={formatDuration(progress.totalPlaytimeSeconds)}
@@ -564,13 +564,15 @@ export function ProgressPage() {
           </div>
         ) : (
           <div className="mt-3 overflow-x-auto rounded-xl border border-white/10">
-            <table className="w-full min-w-[560px] border-collapse text-left text-xs">
+            <table className="w-full border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-white/10 bg-black/20">
-                  {['Jeu', 'Plateforme', 'Temps de jeu', 'Dernière activité'].map((column) => (
+                  {['Jeu', 'Plateforme', 'Temps de jeu', 'Dernière activité'].map((column, index) => (
                     <th
                       key={column}
-                      className="px-3 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-ink-muted"
+                      className={`px-3 py-2.5 text-[10px] font-semibold uppercase tracking-widest text-ink-muted ${
+                        index === 1 || index === 3 ? 'hidden sm:table-cell' : ''
+                      }`}
                     >
                       {column}
                     </th>
@@ -592,11 +594,11 @@ export function ProgressPage() {
                         ) : null}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 text-ink-secondary">{game.platform}</td>
+                    <td className="hidden px-3 py-2.5 text-ink-secondary sm:table-cell">{game.platform}</td>
                     <td className="px-3 py-2.5 text-ink-secondary">
                       {formatDuration(game.playtimeSeconds)}
                     </td>
-                    <td className="px-3 py-2.5 text-ink-secondary">
+                    <td className="hidden px-3 py-2.5 text-ink-secondary sm:table-cell">
                       {formatRelativeDate(game.lastLaunchedAt)}
                     </td>
                   </tr>

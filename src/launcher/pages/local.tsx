@@ -636,7 +636,7 @@ export function HomePage() {
               <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
             </Link>
           </div>
-          <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mt-3 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             {favoriteGames.map((game) => (
               <GameCard
                 key={game.id}
@@ -674,7 +674,7 @@ export function HomePage() {
           />
         </div>
       ) : (
-        <div className="mt-3 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           {recent.map((game) => (
             <GameCard
               key={game.id}
@@ -820,8 +820,8 @@ export function LibraryPage() {
         : 'gap-4';
   const gridColumns =
     preferences.library.density === 'compact'
-      ? 'sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'
-      : 'sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4';
+      ? 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'
+      : 'grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4';
   const managesCollection = activeCollection !== null;
 
   const launch = (id: string) => {

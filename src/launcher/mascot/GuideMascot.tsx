@@ -201,7 +201,7 @@ function layoutSpot(
   };
 }
 
-export function GuideMascot() {
+export function GuideMascot({ hidden = false }: { hidden?: boolean }) {
   const profile = useLauncherStore((state) => state.profile);
   const preferences = useAccountPreferences(profile?.pseudo);
   const updatePreferences = useAccountPreferencesStore((state) => state.update);
@@ -262,6 +262,10 @@ export function GuideMascot() {
             ? 'intro'
             : null;
   const bubbleVisible = bubbleMode !== null;
+  // Au repos, Nester reste petit pour ne pas masquer les cartes. Il reprend sa
+  // taille complète dès qu'un message, la visite ou un départ s'affiche.
+  const idleCompact = !bubbleVisible && !tourOpen && !leaving;
+  const idleScale = viewport.width < 640 ? 0.34 : 0.5;
 
   const greet = () => {
     setWaving(true);
@@ -592,7 +596,7 @@ export function GuideMascot() {
     return () => window.removeEventListener('keydown', onKeyDown);
   });
 
-  if (!enabled) return null;
+  if (hidden || !enabled) return null;
 
   const isLastStep = stepIndex >= TOUR_STEPS.length - 1;
   const eyebrow =
@@ -821,7 +825,8 @@ export function GuideMascot() {
           ref={charRef}
           className="pointer-events-none absolute z-[78] transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
           style={{
-            transform: `translate3d(${Math.round(stage.charX)}px, ${Math.round(stage.charY)}px, 0)`,
+            transformOrigin: 'left bottom',
+            transform: `translate3d(${Math.round(stage.charX)}px, ${Math.round(stage.charY)}px, 0) scale(${idleCompact ? idleScale : 1})`,
           }}
         >
           <button

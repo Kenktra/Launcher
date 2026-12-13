@@ -88,7 +88,7 @@ export function ControlCenterLayout() {
       <nav
         data-guide="control-center-tabs"
         aria-label="Sections du centre de contrôle"
-        className="flex flex-wrap gap-1 rounded-xl border border-white/10 bg-black/15 p-1"
+        className="flex gap-1 overflow-x-auto rounded-xl border border-white/10 bg-black/15 p-1 pb-1.5 sm:flex-wrap sm:overflow-visible sm:pb-1"
       >
         {TABS.map((tab) => {
           const Icon = tab.icon;

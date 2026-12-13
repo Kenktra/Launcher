@@ -692,7 +692,7 @@ export function ModelStudioPage() {
           </button>
         </aside>
 
-        <section className="liquid-glass-panel overflow-hidden rounded-xl border border-white/10 bg-black/30">
+        <section className="liquid-glass-panel order-first overflow-hidden rounded-xl border border-white/10 bg-black/30 xl:order-none">
           <div className="flex flex-wrap items-center gap-1.5 border-b border-white/10 px-2.5 py-2">
             {[
               { mode: 'translate' as const, label: 'Déplacer', icon: Move3D },
@@ -721,7 +721,7 @@ export function ModelStudioPage() {
               Clic pour sélectionner · glisser pour tourner
             </span>
           </div>
-          <div ref={stageRef} className="h-[520px] w-full touch-none [&>canvas]:block [&>canvas]:h-full [&>canvas]:w-full" />
+          <div ref={stageRef} className="h-[320px] w-full touch-none sm:h-[420px] xl:h-[520px] [&>canvas]:block [&>canvas]:h-full [&>canvas]:w-full" />
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 px-2.5 py-1.5 text-[10px] text-ink-muted">
             <span>{status}</span>
             <span>{objects.length} objet(s)</span>

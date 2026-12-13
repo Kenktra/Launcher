@@ -5,7 +5,7 @@ const metaEnv = (import.meta as { env?: Record<string, unknown> }).env ?? {};
 export const IS_DEV: boolean = Boolean(metaEnv.DEV ?? true);
 
 /** Version affichée dans l'app. Doit rester alignée avec package.json. */
-export const APP_VERSION = '1.5.0';
+export const APP_VERSION = '1.5.30';
 
 const injectedVersion = typeof metaEnv.VITE_APP_VERSION === 'string' ? metaEnv.VITE_APP_VERSION.trim() : '';
 export const APP_DISPLAY_VERSION = injectedVersion || APP_VERSION;
@@ -31,7 +31,9 @@ function hashString(value: string): number {
 export function generateFallbackCoverSvg(title: string, subtitle?: string): string {
   const safeTitle = (title || 'Jeu').slice(0, 42);
   const initial = safeTitle.trim().charAt(0).toUpperCase() || 'G';
-  const hash = hashString(safeTitle);
+  // Le titre et le sous-titre sont déjà affichés par les cartes : la jaquette
+  // de secours reste purement décorative pour éviter les doublons de texte.
+  const hash = hashString(`${safeTitle} ${subtitle ?? ''}`);
   const hue = hash % 360;
   const hue2 = (hue + 58) % 360;
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
@@ -54,27 +56,8 @@ export function generateFallbackCoverSvg(title: string, subtitle?: string): stri
   <rect width="800" height="450" fill="url(#glow)"/>
   <rect x="430" y="92" width="250" height="190" rx="42" fill="url(#glass)" stroke="#ffffff" stroke-opacity="0.24"/>
   <text x="555" y="225" text-anchor="middle" fill="#ffffff" fill-opacity="0.92" font-family="system-ui, sans-serif" font-size="132" font-weight="700">${initial}</text>
-  <text x="48" y="354" fill="#ffffff" fill-opacity="0.92" font-family="system-ui, sans-serif" font-size="34" font-weight="700">${escapeXml(safeTitle)}</text>
-  <text x="50" y="390" fill="#ffffff" fill-opacity="0.52" font-family="system-ui, sans-serif" font-size="14">${escapeXml((subtitle || 'Bibliothèque locale').slice(0, 52))}</text>
 </svg>`;
   return encodeSvgDataUri(svg);
-}
-
-function escapeXml(value: string): string {
-  return value.replace(/[<>&"']/g, (char) => {
-    switch (char) {
-      case '<':
-        return '&lt;';
-      case '>':
-        return '&gt;';
-      case '&':
-        return '&amp;';
-      case '"':
-        return '&quot;';
-      default:
-        return '&apos;';
-    }
-  });
 }
 
 /**

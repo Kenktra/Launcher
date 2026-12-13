@@ -160,7 +160,7 @@ function SidebarContent({
 
   return (
     <div data-screen="chrome" className="flex h-full flex-col">
-      <div className="flex items-center gap-2.5 px-4 pb-5 pt-5">
+      <div className="flex items-center gap-2.5 px-4 pb-4 pt-4">
         <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-accent text-accent-contrast shadow-lg">
           <Gamepad2 className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
         </span>
@@ -192,7 +192,7 @@ function SidebarContent({
         </kbd>
       </button>
 
-      <nav className="flex-1 space-y-5 overflow-y-auto px-3 pb-4">
+      <nav className="min-h-0 flex-1 space-y-3.5 overflow-y-auto px-3 pb-4">
         {sections.map((section) => (
           <div key={section.label}>
             <p className="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-widest text-ink-muted">
@@ -208,7 +208,7 @@ function SidebarContent({
                     end={item.end}
                     onClick={onNavigate}
                     className={({ isActive }) =>
-                      `flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors ${
+                      `flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm transition-colors ${
                         isActive
                           ? 'bg-white/[0.11] font-medium text-ink-primary'
                           : 'text-ink-secondary hover:bg-white/[0.05] hover:text-ink-primary'
@@ -225,7 +225,7 @@ function SidebarContent({
         ))}
       </nav>
 
-      <div className="space-y-3 border-t border-white/10 px-3 py-3">
+      <div className="space-y-2.5 border-t border-white/10 px-3 py-2.5">
         <ThemeSwitcher compact />
         <div className="flex items-center gap-2 rounded-lg border border-white/10 bg-white/[0.03] px-2.5 py-2">
           <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.08] text-xs font-semibold text-ink-primary">
@@ -241,7 +241,7 @@ function SidebarContent({
                 ? `Série de ${streak} jour${streak > 1 ? 's' : ''}`
                 : isLocalSuperAdmin(profile)
                   ? 'Super administrateur local'
-                  : 'Hors ligne · cet appareil'}
+                  : 'Hors ligne'}
             </span>
           </span>
           <div className="ml-auto flex shrink-0 items-center gap-1">
@@ -521,14 +521,14 @@ export function LauncherShell() {
       <main id="main-content" tabIndex={-1} className={`relative z-10 min-h-dvh ${mainPadding}`}>
         <div
           data-screen={screenKey}
-          className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8"
+          className="mx-auto w-full max-w-7xl px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-28 lg:pt-8"
         >
           <Outlet />
         </div>
       </main>
 
       {inAppNotifications ? <ToastViewport /> : null}
-      <GuideMascot />
+      <GuideMascot hidden={drawerOpen || paletteOpen} />
       <DedSecEasterEgg />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <LaunchCountdownHost />

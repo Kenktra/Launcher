@@ -56,17 +56,20 @@ export function StudioLibrarySection() {
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                 />
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
-                <span className="absolute left-2.5 top-2.5 inline-flex items-center gap-1 rounded-md border border-white/15 bg-black/45 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white/85 backdrop-blur-sm">
-                  <Icon className="h-3 w-3" strokeWidth={1.9} aria-hidden="true" />
-                  {app.tagline}
+                <span className="absolute left-2.5 top-2.5 inline-flex max-w-[calc(100%-1.25rem)] items-center gap-1 rounded-md border border-white/15 bg-black/45 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-white/85 backdrop-blur-sm">
+                  <Icon className="h-3 w-3 shrink-0" strokeWidth={1.9} aria-hidden="true" />
+                  <span className="truncate">{app.tagline}</span>
                 </span>
                 <div className="absolute inset-x-2.5 bottom-2.5 flex items-end justify-between gap-2">
                   <div className="min-w-0">
                     <p className="truncate text-sm font-semibold text-white drop-shadow">
                       {app.name}
                     </p>
-                    <p className="mt-0.5 truncate text-[10px] text-white/65">
-                      v{app.version} · {app.capabilities.slice(0, 3).join(' · ')}
+                    <p
+                      className="mt-0.5 truncate text-[11px] text-white/75"
+                      title={app.capabilities.join(' · ')}
+                    >
+                      v{app.version} · {app.capabilities.slice(0, 2).join(' · ')}
                     </p>
                   </div>
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-white/15 bg-white/10 px-2 py-1 text-[10px] font-semibold text-white backdrop-blur-sm transition-colors group-hover:bg-white/20">

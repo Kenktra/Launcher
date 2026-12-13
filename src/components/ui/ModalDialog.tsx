@@ -65,9 +65,9 @@ export function ModalDialog({
       <div className="flex flex-col max-h-[88vh]">
         <div className="flex items-start justify-between gap-4 border-b border-white/10 px-6 py-4">
           <div>
-            <h1 id={titleId} className="text-base font-semibold text-ink-primary">
+            <h2 id={titleId} className="text-base font-semibold text-ink-primary">
               {title}
-            </h1>
+            </h2>
             {description ? (
               <p id={descId} className="mt-1 text-sm text-ink-secondary">
                 {description}
@@ -120,7 +120,7 @@ export function ConfirmDialog({
         {destructive ? (
           <div className="flex items-start gap-3 rounded-lg border border-white/25 bg-white/[0.08] p-3 text-xs text-ink-primary">
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-ink-secondary" strokeWidth={1.75} aria-hidden="true" />
-            <span>Cette action sera journalisée et appliquée immédiatement sur le serveur.</span>
+            <span>Vérifie ton choix : cette action s’applique tout de suite.</span>
           </div>
         ) : null}
 
@@ -142,7 +142,7 @@ export function ConfirmDialog({
             onClick={() => void onConfirm()}
             className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:opacity-50 ${
               destructive
-                ? 'border border-white/30 bg-white/[0.16] text-ink-primary hover:bg-white/[0.24]'
+                ? 'border border-red-300/35 bg-red-400/15 text-red-100 hover:bg-red-400/25'
                 : 'bg-accent text-accent-contrast hover:bg-accent-hover'
             }`}
           >

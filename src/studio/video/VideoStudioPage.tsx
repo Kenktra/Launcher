@@ -252,7 +252,7 @@ export function VideoStudioPage() {
         <aside className="space-y-3">
           <section className="liquid-glass-panel rounded-xl border border-white/10 bg-white/[0.03] p-3">
             <h2 className="text-[10px] font-semibold uppercase tracking-widest text-ink-muted">Clips</h2>
-            <div className="mt-2 max-h-80 space-y-1 overflow-y-auto">
+            <div className="mt-2 max-h-40 space-y-1 overflow-y-auto xl:max-h-80">
               {clips.map((clip, index) => (
                 <div
                   key={clip.id}

@@ -273,12 +273,12 @@ export function GameCard({
           className="h-full w-full transition-transform duration-500 group-hover:scale-[1.04]"
         />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
-        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-3">
+        <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-2 p-2.5 sm:p-3">
           <div className="min-w-0">
             <h3 className="truncate text-sm font-semibold text-white drop-shadow">{game.title}</h3>
             <div className="mt-1 flex items-center gap-2">
               <PlatformBadge platform={game.platform} />
-              <span className="text-[10px] text-white/70">{formatDuration(game.playtimeSeconds)}</span>
+              <span className="whitespace-nowrap text-[10px] text-white/70">{formatDuration(game.playtimeSeconds)}</span>
             </div>
           </div>
           <button
@@ -297,11 +297,11 @@ export function GameCard({
         </div>
       </div>
 
-      <div className="flex items-center gap-2 px-3 py-2.5">
+      <div className="flex items-center gap-1.5 px-2 py-2 sm:gap-2 sm:px-3 sm:py-2.5">
         <button
           type="button"
           onClick={onLaunch}
-          className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-accent-contrast transition-opacity hover:opacity-90"
+          className="inline-flex min-w-0 flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent px-2 py-2 text-[11px] font-semibold text-accent-contrast transition-opacity hover:opacity-90 sm:px-3 sm:text-xs"
           title="Lancer le jeu"
         >
           <Play className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
@@ -312,7 +312,7 @@ export function GameCard({
           onClick={onSetCover}
           title="Changer la jaquette"
           aria-label="Changer la jaquette"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/12 text-ink-secondary transition-colors hover:bg-elevated hover:text-ink-primary"
+          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/12 text-ink-secondary transition-colors hover:bg-elevated hover:text-ink-primary sm:h-8 sm:w-8"
         >
           <ImageIcon className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
         </button>
@@ -321,7 +321,7 @@ export function GameCard({
           onClick={onRemove}
           title="Retirer de la bibliothèque"
           aria-label="Retirer de la bibliothèque"
-          className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/12 text-ink-secondary transition-colors hover:bg-elevated hover:text-ink-primary"
+          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/12 text-ink-secondary transition-colors hover:bg-elevated hover:text-ink-primary sm:h-8 sm:w-8"
         >
           <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
         </button>
@@ -508,6 +508,7 @@ export function InterfaceCustomizer() {
   const customized = useThemeStore((state) => state.hasCustomization);
   const customizeUi = useThemeStore((state) => state.customizeUi);
   const resetCustomization = useThemeStore((state) => state.resetCustomization);
+  const startEditing = useCustomizerStore((state) => state.startEditing);
   const location = useLocation();
   const dedsecUnlocked = useCustomizerStore((state) => state.dedsecUnlocked);
   const [open, setOpen] = useState(false);
@@ -547,10 +548,10 @@ export function InterfaceCustomizer() {
             Couleurs, fonds animés, bordures, arrondis et espacements. Le thème choisi reste la base.
           </p>
           <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">
-            Pour déplacer et styler chaque élément, utilise le bouton « Modifier » en bas de l’écran.
+            Pour déplacer et styler chaque élément, ouvre l’éditeur visuel.
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
           <span
             className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
               customized ? 'border-accent/60 bg-accent/15 text-accent' : 'border-white/10 text-ink-muted'
@@ -558,6 +559,14 @@ export function InterfaceCustomizer() {
           >
             {customized ? 'Modifié' : 'Défaut'}
           </span>
+          <button
+            type="button"
+            onClick={startEditing}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-contrast"
+          >
+            <MousePointer2 className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
+            Éditeur visuel
+          </button>
           <button
             type="button"
             onClick={() => setOpen((current) => !current)}

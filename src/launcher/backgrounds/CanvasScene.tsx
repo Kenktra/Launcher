@@ -544,7 +544,7 @@ export function CanvasScene({ id, preview = false, paused = false }: CanvasScene
         context.lineTo(targetNode.x + size, targetNode.y + size - 4);
         context.stroke();
         const labelSize = Math.max(6, Math.min(9, width / 96));
-        context.font = `${labelSize}px ui-monospace, "JetBrains Mono", monospace`;
+        context.font = `${labelSize}px ui-monospace, "Cascadia Code", monospace`;
         context.fillStyle = rgba(colors.secondary, 0.42);
         context.fillText(
           `ctOS // NODE ${String(scene.target + 1).padStart(2, '0')}`,
@@ -555,7 +555,7 @@ export function CanvasScene({ id, preview = false, paused = false }: CanvasScene
 
       // Pluie de code avec têtes lumineuses et glyphes corrompus.
       const fontSize = Math.max(7, Math.min(13, width / 86));
-      context.font = `${fontSize}px ui-monospace, "JetBrains Mono", monospace`;
+      context.font = `${fontSize}px ui-monospace, "Cascadia Code", monospace`;
       for (const column of scene.columns) {
         column.y += column.speed * dt;
         const total = column.glyphs.length * (fontSize + 4);
@@ -665,7 +665,7 @@ export function CanvasScene({ id, preview = false, paused = false }: CanvasScene
       context.restore();
 
       const labelSize = Math.max(6, Math.min(10, width / 86));
-      context.font = `${labelSize}px ui-monospace, "JetBrains Mono", monospace`;
+      context.font = `${labelSize}px ui-monospace, "Cascadia Code", monospace`;
       context.fillStyle = rgba(colors.primary, 0.5);
       context.fillText('DEDSEC // SIGNAL', reticle.x + radius * 0.86, reticle.y - radius * 0.36);
       context.fillStyle = rgba(colors.secondary, 0.22);
@@ -701,7 +701,7 @@ export function CanvasScene({ id, preview = false, paused = false }: CanvasScene
         context.save();
         context.globalAlpha = 0.08;
         context.fillStyle = rgba(colors.secondary, 1);
-        context.font = `700 ${Math.max(22, width * 0.085)}px "Plus Jakarta Sans", sans-serif`;
+        context.font = `700 ${Math.max(22, width * 0.085)}px ui-sans-serif, system-ui, sans-serif`;
         context.fillText('DEDSEC', 18, height - 18);
         context.globalAlpha = 0.42;
         context.font = `${labelSize}px ui-monospace, monospace`;
@@ -753,7 +753,7 @@ export function CanvasScene({ id, preview = false, paused = false }: CanvasScene
 
         if (width > 220) {
           context.save();
-          context.font = `700 ${Math.max(22, width * 0.085)}px "Plus Jakarta Sans", sans-serif`;
+          context.font = `700 ${Math.max(22, width * 0.085)}px ui-sans-serif, system-ui, sans-serif`;
           context.fillStyle = rgba(colors.primary, 0.13);
           context.fillText('DEDSEC', 22, height - 18);
           context.fillStyle = rgba(colors.secondary, 0.07);

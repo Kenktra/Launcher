@@ -189,11 +189,11 @@ function StudioCard({ studio, games }: { studio: Studio; games: StudioGame[] }) 
         </p>
         {studio.badges.length > 0 ? (
           <div className="mt-2 flex flex-wrap gap-1">
-            {studio.badges.slice(0, 2).map((award) => (
+            {studio.badges.slice(0, 1).map((award) => (
               <BadgePill key={award.badgeId} badgeId={award.badgeId} compact />
             ))}
-            {studio.badges.length > 2 ? (
-              <span className="text-[10px] text-ink-muted">+{studio.badges.length - 2}</span>
+            {studio.badges.length > 1 ? (
+              <span className="text-[10px] text-ink-muted">+{studio.badges.length - 1}</span>
             ) : null}
           </div>
         ) : null}

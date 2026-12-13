@@ -784,11 +784,11 @@ export function VisualEditor() {
         onClick={() => {
           if (!editing) startEditing();
         }}
-        className="fixed bottom-5 right-5 z-[60] inline-flex items-center gap-2 rounded-xl border border-white/20 bg-accent px-4 py-2.5 text-sm font-semibold text-accent-contrast shadow-2xl transition-transform hover:scale-[1.03]"
+        className="fixed bottom-5 right-5 z-[60] hidden h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-accent text-accent-contrast shadow-2xl transition-transform hover:scale-[1.05] sm:inline-flex"
         title="Modifier l’interface"
+        aria-label="Modifier l’interface"
       >
         <Pencil className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
-        Modifier
       </button>
 
       {editing && hoverRect && (!selectedRect || !sameRect(hoverRect, selectedRect)) ? (
