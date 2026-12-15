@@ -210,11 +210,12 @@ identiques.
 
 ### Version des installeurs
 
-La version de base est lue dans `package.json`. Pour un push de branche, la
-CI utilise `MAJOR.MINOR.<numéro du run>` : chaque push construit donc une
-version plus récente. Seuls `main` et les tags `v*` publient une release.
-Pour un tag `v*`, la version du tag est utilisée après vérification avec
-`package.json`.
+La version de base est lue dans `package.json`. Un push sur `main` publie
+cette version : incrémente-la avec `bun run version:set X.Y.Z` avant de
+fusionner, et la CI crée le tag `vX.Y.Z` avec la release. Un tag `v*` poussé
+manuellement doit correspondre à `package.json`. Les branches `freebuff/**`
+ne publient pas : elles construisent une version de test
+`MAJOR.MINOR.<numéro du run>`.
 
 Avant de changer de version majeure ou mineure :
 

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { APP_VERSION } from '../config/env';
 import {
   canSelfUpdate,
   checkForUpdates,
@@ -45,15 +46,16 @@ describe('updater', () => {
   });
 
   it('interroge la liste des releases, pas la dernière publiée', async () => {
+    const latest = `${Number(APP_VERSION.split('.')[0]) + 1}.0.0`;
     const fetchMock = vi.fn().mockResolvedValue(
       githubResponse([
         { tag_name: 'v1.3.26', draft: false, prerelease: false, assets: [] },
         {
-          tag_name: 'v1.5.29',
+          tag_name: `v${latest}`,
           draft: false,
           prerelease: false,
           assets: [
-            { name: 'GameLauncher-1.5.29-windows-x64-setup.exe', browser_download_url: 'https://example.com/setup.exe' },
+            { name: `GameLauncher-${latest}-windows-x64-setup.exe`, browser_download_url: 'https://example.com/setup.exe' },
           ],
         },
       ]),
@@ -63,7 +65,7 @@ describe('updater', () => {
     const result = await checkForUpdates('windows');
 
     expect(String(fetchMock.mock.calls[0]?.[0])).toContain('/releases?per_page=100');
-    expect(result.latestVersion).toBe('1.5.29');
+    expect(result.latestVersion).toBe(latest);
     expect(result.downloadUrl).toBe('https://example.com/setup.exe');
     expect(result.updateAvailable).toBe(true);
   });

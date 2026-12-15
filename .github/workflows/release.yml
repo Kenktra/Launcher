@@ -48,7 +48,11 @@ jobs:
               echo "Le tag v$VERSION ne correspond pas à la version $BASE de package.json." >&2
               exit 1
             fi
+          elif [ "${GITHUB_REF:-}" = "refs/heads/main" ]; then
+            # main publie la version déclarée dans package.json (bumpée avant fusion).
+            VERSION="$BASE"
           else
+            # Branches de travail : build de test non publié, version par run.
             VERSION="${BASE%.*}.${GITHUB_RUN_NUMBER}"
           fi
           if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then
