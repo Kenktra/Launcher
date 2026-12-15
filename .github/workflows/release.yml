@@ -51,6 +51,10 @@ jobs:
           elif [ "${GITHUB_REF:-}" = "refs/heads/main" ]; then
             # main publie la version déclarée dans package.json (bumpée avant fusion).
             VERSION="$BASE"
+            if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null 2>&1; then
+              echo "::error title=Version déjà publiée::Le tag v$VERSION existe déjà. Incrémente la version avec bun run version:set X.Y.Z avant de pousser sur main."
+              exit 1
+            fi
           else
             # Branches de travail : build de test non publié, version par run.
             VERSION="${BASE%.*}.${GITHUB_RUN_NUMBER}"

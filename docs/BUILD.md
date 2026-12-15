@@ -213,9 +213,10 @@ identiques.
 La version de base est lue dans `package.json`. Un push sur `main` publie
 cette version : incrémente-la avec `bun run version:set X.Y.Z` avant de
 fusionner, et la CI crée le tag `vX.Y.Z` avec la release. Un tag `v*` poussé
-manuellement doit correspondre à `package.json`. Les branches `freebuff/**`
-ne publient pas : elles construisent une version de test
-`MAJOR.MINOR.<numéro du run>`.
+manuellement doit correspondre à `package.json`. Un push sur `main` refuse de
+construire la release si le tag `vX.Y.Z` existe déjà : incrémente la version
+avant chaque fusion. Les branches `freebuff/**` ne publient pas : elles
+construisent une version de test `MAJOR.MINOR.<numéro du run>`.
 
 Avant de changer de version majeure ou mineure :
 
