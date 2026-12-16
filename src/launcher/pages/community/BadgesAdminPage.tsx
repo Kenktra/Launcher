@@ -159,7 +159,7 @@ export function BadgesAdminPage() {
       >
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <label className="block w-full sm:max-w-sm">
-            <span className="mb-1 block text-[11px] font-medium text-ink-secondary">Profil</span>
+            <span className="mb-1 block text-[0.6875rem] font-medium text-ink-secondary">Profil</span>
             <select
               value={target?.id ?? ''}
               onChange={(event) => {
@@ -181,7 +181,7 @@ export function BadgesAdminPage() {
               <ProfileAvatar profile={target} size="lg" />
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-ink-primary">{target.displayName}</p>
-                <p className="truncate text-[11px] text-ink-muted">@{target.username}</p>
+                <p className="truncate text-[0.6875rem] text-ink-muted">@{target.username}</p>
                 <div className="mt-1 flex flex-wrap gap-1">
                   {awards?.slice(0, 4).map((award) => (
                     <BadgeChip key={award.badgeId} badgeId={award.badgeId} featured={award.featured} />
@@ -192,7 +192,7 @@ export function BadgesAdminPage() {
           ) : null}
         </div>
         {target && awards === null ? (
-          <p className="mt-3 rounded-lg border border-amber-300/20 bg-amber-300/[0.06] px-3 py-2 text-[11px] leading-relaxed text-amber-100/90">
+          <p className="mt-3 rounded-lg border border-amber-300/20 bg-amber-300/[0.06] px-3 py-2 text-[0.6875rem] leading-relaxed text-amber-100/90">
             Les badges de ce profil sont masqués par ses réglages de confidentialité. Tu peux tout de
             même attribuer un badge manuel : le backend refusera un doublon. Le retrait n’est
             proposé que pour les badges visibles.
@@ -222,23 +222,23 @@ export function BadgesAdminPage() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <h3 className="text-xs font-semibold text-ink-primary">{definition.name}</h3>
-                    <p className="text-[10px] uppercase tracking-wide text-ink-muted">
+                    <p className="text-[0.625rem] uppercase tracking-wide text-ink-muted">
                       {definition.category}
                     </p>
                   </div>
                   {award ? (
-                    <span className="shrink-0 rounded-full border border-emerald-300/25 bg-emerald-300/10 px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-emerald-100">
+                    <span className="shrink-0 rounded-full border border-emerald-300/25 bg-emerald-300/10 px-2 py-0.5 text-[0.5625rem] font-semibold uppercase tracking-wide text-emerald-100">
                       Attribué
                     </span>
                   ) : (
-                    <span className="shrink-0 rounded-full border border-white/12 bg-white/[0.04] px-2 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-ink-muted">
+                    <span className="shrink-0 rounded-full border border-white/12 bg-white/[0.04] px-2 py-0.5 text-[0.5625rem] font-semibold uppercase tracking-wide text-ink-muted">
                       Non attribué
                     </span>
                   )}
                 </div>
-                <p className="text-[11px] leading-relaxed text-ink-secondary">{definition.description}</p>
+                <p className="text-[0.6875rem] leading-relaxed text-ink-secondary">{definition.description}</p>
                 {award ? (
-                  <div className="space-y-0.5 text-[10px] text-ink-muted">
+                  <div className="space-y-0.5 text-[0.625rem] text-ink-muted">
                     <p>Attribué le {formatBadgeDate(award.awardedAt)}</p>
                     {award.awardedBy ? <p>Par @{award.awardedBy}</p> : null}
                     {award.note ? <p className="italic text-ink-secondary">« {award.note} »</p> : null}
@@ -248,7 +248,7 @@ export function BadgesAdminPage() {
                 {!award ? (
                   <div className="mt-auto space-y-1.5">
                     <label className="block">
-                      <span className="mb-1 block text-[10px] font-medium text-ink-secondary">
+                      <span className="mb-1 block text-[0.625rem] font-medium text-ink-secondary">
                         Note facultative (motif, événement…)
                       </span>
                       <input
@@ -262,7 +262,7 @@ export function BadgesAdminPage() {
                         maxLength={NOTE_MAX}
                         placeholder="Ex. Participation à la bêta 2026"
                         aria-label={`Note pour ${definition.name}`}
-                        className="w-full rounded-lg border border-white/14 bg-black/20 px-2.5 py-1.5 text-[11px] text-ink-primary outline-none placeholder:text-ink-muted focus:border-accent/60"
+                        className="w-full rounded-lg border border-white/14 bg-black/20 px-2.5 py-1.5 text-[0.6875rem] text-ink-primary outline-none placeholder:text-ink-muted focus:border-accent/60"
                       />
                     </label>
                     <button
@@ -274,7 +274,7 @@ export function BadgesAdminPage() {
                           awardBadge(actor!, target.id, definition.id, notes[definition.id] ?? ''),
                         )
                       }
-                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-2.5 py-1.5 text-[11px] font-semibold text-accent-contrast transition-opacity hover:opacity-90 disabled:opacity-50"
+                      className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-2.5 py-1.5 text-[0.6875rem] font-semibold text-accent-contrast transition-opacity hover:opacity-90 disabled:opacity-50"
                     >
                       {busy ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} aria-hidden="true" />
@@ -290,7 +290,7 @@ export function BadgesAdminPage() {
                       target &&
                       void run(definition.id, () => revokeBadge(actor!, target.id, definition.id))
                     }
-                    className="mt-auto inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary disabled:opacity-50"
+                    className="mt-auto inline-flex items-center justify-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[0.6875rem] font-medium text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary disabled:opacity-50"
                   >
                     {busy ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2} aria-hidden="true" />
@@ -310,7 +310,7 @@ export function BadgesAdminPage() {
         title="Règles de fonctionnement"
         description="Rappel des règles appliquées par le moteur de badges."
       >
-        <ul className="grid gap-2 text-[11px] leading-relaxed text-ink-secondary sm:grid-cols-2">
+        <ul className="grid gap-2 text-[0.6875rem] leading-relaxed text-ink-secondary sm:grid-cols-2">
           <li className="rounded-lg border border-white/10 bg-black/15 px-3 py-2">
             Les {Object.keys(BADGE_BY_ID).length - MANUAL_BADGES.length} badges automatiques dépendent
             de conditions réelles : ancienneté du compte, jeux, temps de jeu ({formatDuration(36000)} et{' '}

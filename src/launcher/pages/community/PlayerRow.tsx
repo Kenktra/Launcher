@@ -44,18 +44,18 @@ export function PlayerRow({
             <RoleChip role={profile.role} />
           </div>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
-            <span className="truncate text-[11px] text-ink-muted">@{profile.username}</span>
+            <span className="truncate text-[0.6875rem] text-ink-muted">@{profile.username}</span>
             <OnlineLabel online={profile.online} />
           </div>
           <div className="mt-1">
             {common === null ? (
               profile.privacy.library === 'private' ? (
-                <span className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.03] px-1.5 py-0.5 text-[10px] text-ink-muted">
+                <span className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.03] px-1.5 py-0.5 text-[0.625rem] text-ink-muted">
                   <Lock className="h-2.5 w-2.5" strokeWidth={1.9} aria-hidden="true" />
                   Bibliothèque privée
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.03] px-1.5 py-0.5 text-[10px] text-ink-muted">
+                <span className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.03] px-1.5 py-0.5 text-[0.625rem] text-ink-muted">
                   <Lock className="h-2.5 w-2.5" strokeWidth={1.9} aria-hidden="true" />
                   Bibliothèque réservée aux amis
                 </span>
@@ -63,7 +63,7 @@ export function PlayerRow({
             ) : (
               <Link
                 to={`${profilePath}?tab=common`}
-                className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-medium text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary"
+                className="inline-flex items-center gap-1 rounded-md border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-[0.625rem] font-medium text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary"
               >
                 <Gamepad2 className="h-2.5 w-2.5" strokeWidth={1.9} aria-hidden="true" />
                 {common} jeu{common > 1 ? 'x' : ''} en commun

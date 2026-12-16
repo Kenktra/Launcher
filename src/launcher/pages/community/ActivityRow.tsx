@@ -70,7 +70,7 @@ export function ActivityRow({
             </>
           ) : null}
         </p>
-        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-ink-muted">
+        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[0.625rem] text-ink-muted">
           <span>{lowerFirst(formatRelativeDate(event.createdAt))}</span>
           {badge ? <BadgeChip badgeId={badge.id} /> : null}
         </div>

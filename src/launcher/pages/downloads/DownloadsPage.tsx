@@ -183,8 +183,8 @@ export function DownloadsPage() {
                       <span className="line-clamp-2 text-sm font-semibold text-ink-primary sm:line-clamp-1">
                         {game.title}
                       </span>
-                      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-ink-muted">
-                        <span className="rounded-md border border-white/12 bg-white/[0.04] px-1.5 py-0.5 text-[10px] font-medium text-ink-secondary">
+                      <span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[0.6875rem] text-ink-muted">
+                        <span className="rounded-md border border-white/12 bg-white/[0.04] px-1.5 py-0.5 text-[0.625rem] font-medium text-ink-secondary">
                           {platformLabel(game.platform)}
                         </span>
                         <span>{formatDuration(game.playtimeSeconds)}</span>
@@ -194,7 +194,7 @@ export function DownloadsPage() {
                         </span>
                       </span>
                     </span>
-                    <span className="hidden shrink-0 text-[11px] text-ink-muted sm:inline">
+                    <span className="hidden shrink-0 text-[0.6875rem] text-ink-muted sm:inline">
                       Installé
                     </span>
                     <ArrowRight
@@ -216,7 +216,7 @@ export function DownloadsPage() {
                   Afficher plus de jeux
                   <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
                 </button>
-                <p className="text-[11px] text-ink-muted">
+                <p className="text-[0.6875rem] text-ink-muted">
                   {visible.length} sur {filtered.length} affichés
                 </p>
               </div>
@@ -241,7 +241,7 @@ export function DownloadsPage() {
                 ligne fictive n’est ajoutée en attendant.
               </p>
               {studioCount > 0 ? (
-                <p className="mt-2 text-[11px] text-ink-muted">
+                <p className="mt-2 text-[0.6875rem] text-ink-muted">
                   {studioCount} jeu{studioCount > 1 ? 'x' : ''} publié{studioCount > 1 ? 's' : ''} par
                   des studios {studioCount > 1 ? 'sont consultables' : 'est consultable'} dès maintenant
                   dans le catalogue.
@@ -263,7 +263,7 @@ export function DownloadsPage() {
                   Ma bibliothèque
                 </Link>
               </div>
-              <p className="mt-3 flex items-start gap-1.5 text-[11px] leading-relaxed text-ink-muted">
+              <p className="mt-3 flex items-start gap-1.5 text-[0.6875rem] leading-relaxed text-ink-muted">
                 <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
                 Un téléchargement enregistré ne sera jamais présenté comme une installation sur cet
                 appareil.

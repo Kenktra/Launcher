@@ -128,7 +128,7 @@ export function CommunityPage() {
                 <PlayerRow key={profile.id} profile={profile} me={me}>
                   <Link
                     to={`/profile/${encodeURIComponent(profile.username)}`}
-                    className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-ink-primary hover:bg-white/[0.08]"
+                    className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[0.6875rem] font-medium text-ink-primary hover:bg-white/[0.08]"
                   >
                     Voir le profil
                   </Link>
@@ -137,7 +137,7 @@ export function CommunityPage() {
                       type="button"
                       disabled={busyId === profile.id}
                       onClick={() => void addFriend(profile.id)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1.5 text-[11px] font-semibold text-accent-contrast disabled:opacity-50"
+                      className="inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1.5 text-[0.6875rem] font-semibold text-accent-contrast disabled:opacity-50"
                     >
                       <UserPlus className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
                       Ajouter
@@ -148,7 +148,7 @@ export function CommunityPage() {
             </ul>
           )
         ) : (
-          <p className="mt-3 text-[11px] text-ink-muted">
+          <p className="mt-3 text-[0.6875rem] text-ink-muted">
             {snapshot.profiles.length} autre(s) compte(s) local(aux) dans la communauté.
           </p>
         )}
@@ -184,7 +184,7 @@ export function CommunityPage() {
                 <button
                   type="button"
                   onClick={() => setFeedLimit((value) => value + 15)}
-                  className="rounded-lg border border-white/12 bg-white/[0.04] px-3 py-1.5 text-[11px] font-medium text-ink-secondary hover:bg-white/[0.08] hover:text-ink-primary"
+                  className="rounded-lg border border-white/12 bg-white/[0.04] px-3 py-1.5 text-[0.6875rem] font-medium text-ink-secondary hover:bg-white/[0.08] hover:text-ink-primary"
                 >
                   Afficher plus ({feedEvents.length - feedLimit} restants)
                 </button>
@@ -199,8 +199,8 @@ export function CommunityPage() {
               <ProfileAvatar profile={me} size="lg" />
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold text-ink-primary">{me.displayName}</p>
-                <p className="truncate text-[11px] text-ink-muted">@{me.username}</p>
-                <p className="mt-0.5 text-[10px] text-ink-muted">
+                <p className="truncate text-[0.6875rem] text-ink-muted">@{me.username}</p>
+                <p className="mt-0.5 text-[0.625rem] text-ink-muted">
                   Niveau {me.stats.level} · Membre depuis {formatMemberSince(me.createdAt)}
                 </p>
               </div>
@@ -215,15 +215,15 @@ export function CommunityPage() {
             <div className="mt-3 grid grid-cols-3 gap-1.5 text-center">
               <div className="rounded-lg border border-white/10 bg-black/15 px-1.5 py-2">
                 <p className="text-sm font-semibold text-ink-primary">{me.stats.libraryCount}</p>
-                <p className="text-[9px] uppercase tracking-wide text-ink-muted">Jeux</p>
+                <p className="text-[0.5625rem] uppercase tracking-wide text-ink-muted">Jeux</p>
               </div>
               <div className="rounded-lg border border-white/10 bg-black/15 px-1.5 py-2">
                 <p className="text-sm font-semibold text-ink-primary">{me.stats.friendsCount}</p>
-                <p className="text-[9px] uppercase tracking-wide text-ink-muted">Amis</p>
+                <p className="text-[0.5625rem] uppercase tracking-wide text-ink-muted">Amis</p>
               </div>
               <div className="rounded-lg border border-white/10 bg-black/15 px-1.5 py-2">
                 <p className="text-sm font-semibold text-ink-primary">{me.badges.length}</p>
-                <p className="text-[9px] uppercase tracking-wide text-ink-muted">Badges</p>
+                <p className="text-[0.5625rem] uppercase tracking-wide text-ink-muted">Badges</p>
               </div>
             </div>
             <Link
@@ -239,7 +239,7 @@ export function CommunityPage() {
             title="Suggestions"
             description="Comptes locaux que tu peux ajouter en ami."
             actions={
-              <Link to="/friends?tab=discover" className="text-[11px] font-medium text-accent hover:underline">
+              <Link to="/friends?tab=discover" className="text-[0.6875rem] font-medium text-accent hover:underline">
                 Tout voir
               </Link>
             }
@@ -269,7 +269,7 @@ export function CommunityPage() {
                       >
                         {profile.displayName}
                       </Link>
-                      <p className="truncate text-[10px] text-ink-muted">@{profile.username}</p>
+                      <p className="truncate text-[0.625rem] text-ink-muted">@{profile.username}</p>
                     </div>
                     {profile.friendship === 'none' ? (
                       <button
@@ -282,7 +282,7 @@ export function CommunityPage() {
                         <UserPlus className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
                       </button>
                     ) : (
-                      <span className="shrink-0 rounded-md border border-white/10 bg-white/[0.03] px-1.5 py-0.5 text-[10px] text-ink-muted">
+                      <span className="shrink-0 rounded-md border border-white/10 bg-white/[0.03] px-1.5 py-0.5 text-[0.625rem] text-ink-muted">
                         Demande reçue
                       </span>
                     )}
@@ -293,7 +293,7 @@ export function CommunityPage() {
           </SectionCard>
 
           <SectionCard title="Périmètre de la communauté">
-            <p className="flex items-start gap-2 text-[11px] leading-relaxed text-ink-muted">
+            <p className="flex items-start gap-2 text-[0.6875rem] leading-relaxed text-ink-muted">
               <Globe2 className="mt-0.5 h-3.5 w-3.5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
               Tous les profils, badges et activités affichés proviennent des comptes locaux réels de
               cet appareil. Aucun utilisateur fictif n’est créé. Les réglages de confidentialité sont
@@ -303,7 +303,7 @@ export function CommunityPage() {
               {me.badges.length > 0 ? (
                 <Link
                   to="/profile?tab=badges"
-                  className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-ink-secondary hover:bg-white/[0.08] hover:text-ink-primary"
+                  className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[0.6875rem] font-medium text-ink-secondary hover:bg-white/[0.08] hover:text-ink-primary"
                 >
                   Gérer mes badges
                 </Link>
@@ -311,7 +311,7 @@ export function CommunityPage() {
               {me.role === 'super-admin' ? (
                 <Link
                   to="/admin/badges"
-                  className="rounded-lg border border-amber-300/25 bg-amber-300/10 px-2.5 py-1.5 text-[11px] font-medium text-amber-100 hover:bg-amber-300/15"
+                  className="rounded-lg border border-amber-300/25 bg-amber-300/10 px-2.5 py-1.5 text-[0.6875rem] font-medium text-amber-100 hover:bg-amber-300/15"
                 >
                   Administration des badges
                 </Link>

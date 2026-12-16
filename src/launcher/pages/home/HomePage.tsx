@@ -43,7 +43,7 @@ function isScriptPath(gamePath: unknown): boolean {
 }
 
 const AVATAR_SIZES = {
-  sm: 'h-8 w-8 text-[11px]',
+  sm: 'h-8 w-8 text-[0.6875rem]',
   md: 'h-10 w-10 text-sm',
   lg: 'h-14 w-14 text-lg',
 } as const;
@@ -264,7 +264,7 @@ export function HomePage() {
             {preferences.progress.flames && streak > 0 ? (
               <span className="inline-flex items-center gap-1.5 rounded-lg border border-orange-300/25 bg-orange-400/10 px-2.5 py-2">
                 <FlameBadge streak={streak} size="sm" />
-                <span className="text-[11px] text-ink-secondary">de série</span>
+                <span className="text-[0.6875rem] text-ink-secondary">de série</span>
               </span>
             ) : null}
             <Link
@@ -291,13 +291,13 @@ export function HomePage() {
             <Play className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-accent">
+            <p className="text-[0.625rem] font-semibold uppercase tracking-widest text-accent">
               Reprendre où tu t’es arrêté
             </p>
             <p className="mt-0.5 truncate text-sm font-semibold text-ink-primary">
               {continueGame?.title ?? lastSession.title}
             </p>
-            <p className="mt-0.5 text-[11px] text-ink-muted">
+            <p className="mt-0.5 text-[0.6875rem] text-ink-muted">
               Dernière session {formatRelativeDate(lastSession.startedAt).toLowerCase()}
               {continueGame ? '' : ' · ce jeu n’est plus dans la bibliothèque'}
             </p>
@@ -397,7 +397,7 @@ export function HomePage() {
                   +{gamesAddedThisMonth}
                 </p>
                 <p className="text-xs font-medium text-ink-secondary">jeu(x) ajouté(s) ce mois</p>
-                <p className="mt-0.5 text-[11px] text-ink-muted">{games.length} au total</p>
+                <p className="mt-0.5 text-[0.6875rem] text-ink-muted">{games.length} au total</p>
               </div>
               <div className="rounded-xl border border-white/10 bg-black/15 p-3.5">
                 <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-300/25 bg-amber-300/10 text-amber-200">
@@ -407,7 +407,7 @@ export function HomePage() {
                   +{badgesThisMonth}
                 </p>
                 <p className="text-xs font-medium text-ink-secondary">badge(s) obtenu(s) ce mois</p>
-                <p className="mt-0.5 text-[11px] text-ink-muted">{totalBadges} au total</p>
+                <p className="mt-0.5 text-[0.6875rem] text-ink-muted">{totalBadges} au total</p>
               </div>
               <div className="rounded-xl border border-white/10 bg-black/15 p-3.5">
                 <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-300/25 bg-emerald-300/10 text-emerald-200">
@@ -417,7 +417,7 @@ export function HomePage() {
                   {formatDuration(totalPlaytime)}
                 </p>
                 <p className="text-xs font-medium text-ink-secondary">de temps de jeu cumulé</p>
-                <p className="mt-0.5 text-[11px] text-ink-muted">
+                <p className="mt-0.5 text-[0.6875rem] text-ink-muted">
                   {launchedCount} jeu(x) lancé(s) au moins une fois
                 </p>
               </div>
@@ -462,7 +462,7 @@ export function HomePage() {
                       <span className="block truncate text-sm font-semibold text-ink-primary">
                         {item.label}
                       </span>
-                      <span className="block truncate text-[11px] text-ink-muted">{item.hint}</span>
+                      <span className="block truncate text-[0.6875rem] text-ink-muted">{item.hint}</span>
                     </span>
                     <ArrowRight
                       className="h-4 w-4 shrink-0 text-ink-muted transition-transform group-hover:translate-x-0.5"
@@ -494,12 +494,12 @@ export function HomePage() {
                 </p>
                 <div className="mt-1.5 flex flex-wrap gap-1.5">
                   {me ? (
-                    <span className="rounded-md border border-accent/30 bg-accent/10 px-1.5 py-0.5 text-[10px] font-semibold text-accent">
+                    <span className="rounded-md border border-accent/30 bg-accent/10 px-1.5 py-0.5 text-[0.625rem] font-semibold text-accent">
                       Niveau {me.stats.level}
                     </span>
                   ) : null}
                   {cardProfile.role === 'super-admin' ? (
-                    <span className="rounded-md border border-white/15 bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-ink-secondary">
+                    <span className="rounded-md border border-white/15 bg-white/[0.06] px-1.5 py-0.5 text-[0.625rem] font-medium text-ink-secondary">
                       Super administrateur
                     </span>
                   ) : null}
@@ -512,13 +512,13 @@ export function HomePage() {
                 {visibleFeatured.map((badge) => (
                   <span
                     key={badge.id}
-                    className="max-w-full truncate rounded-md border border-white/12 bg-white/[0.05] px-2 py-0.5 text-[10px] font-medium text-ink-secondary"
+                    className="max-w-full truncate rounded-md border border-white/12 bg-white/[0.05] px-2 py-0.5 text-[0.625rem] font-medium text-ink-secondary"
                   >
                     {badge.name}
                   </span>
                 ))}
                 {featuredBadges.length > visibleFeatured.length ? (
-                  <span className="rounded-md border border-white/12 bg-white/[0.05] px-1.5 py-0.5 text-[10px] text-ink-muted">
+                  <span className="rounded-md border border-white/12 bg-white/[0.05] px-1.5 py-0.5 text-[0.625rem] text-ink-muted">
                     +{featuredBadges.length - visibleFeatured.length}
                   </span>
                 ) : null}
@@ -528,26 +528,26 @@ export function HomePage() {
             {me ? (
               <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
                 <div className="rounded-lg border border-white/10 bg-black/15 px-2 py-2">
-                  <dt className="text-[10px] uppercase tracking-wide text-ink-muted">Amis</dt>
+                  <dt className="text-[0.625rem] uppercase tracking-wide text-ink-muted">Amis</dt>
                   <dd className="text-sm font-semibold tabular-nums text-ink-primary">
                     {me.stats.friendsCount}
                   </dd>
                 </div>
                 <div className="rounded-lg border border-white/10 bg-black/15 px-2 py-2">
-                  <dt className="text-[10px] uppercase tracking-wide text-ink-muted">Jeux</dt>
+                  <dt className="text-[0.625rem] uppercase tracking-wide text-ink-muted">Jeux</dt>
                   <dd className="text-sm font-semibold tabular-nums text-ink-primary">
                     {me.stats.libraryCount}
                   </dd>
                 </div>
                 <div className="rounded-lg border border-white/10 bg-black/15 px-2 py-2">
-                  <dt className="text-[10px] uppercase tracking-wide text-ink-muted">Favoris</dt>
+                  <dt className="text-[0.625rem] uppercase tracking-wide text-ink-muted">Favoris</dt>
                   <dd className="text-sm font-semibold tabular-nums text-ink-primary">
                     {me.stats.favoriteCount}
                   </dd>
                 </div>
               </dl>
             ) : (
-              <p className="mt-3 text-[11px] text-ink-muted">Chargement des statistiques de profil…</p>
+              <p className="mt-3 text-[0.6875rem] text-ink-muted">Chargement des statistiques de profil…</p>
             )}
 
             <Link
@@ -586,7 +586,7 @@ export function HomePage() {
                       >
                         {item.displayName}
                       </Link>
-                      <p className="truncate text-[10px] text-ink-muted">@{item.username}</p>
+                      <p className="truncate text-[0.625rem] text-ink-muted">@{item.username}</p>
                     </div>
                     <button
                       type="button"
@@ -618,7 +618,7 @@ export function HomePage() {
               linkLabel="Communauté"
             />
             {otherActivity.length === 0 ? (
-              <p className="text-[11px] leading-relaxed text-ink-secondary">
+              <p className="text-[0.6875rem] leading-relaxed text-ink-secondary">
                 Aucune activité visible pour le moment. Ajoute des amis ou suis la communauté pour
                 voir ce qu’ils partagent.
               </p>
@@ -633,7 +633,7 @@ export function HomePage() {
                       size="sm"
                     />
                     <div className="min-w-0 flex-1">
-                      <p className="text-[11px] leading-snug text-ink-secondary">
+                      <p className="text-[0.6875rem] leading-snug text-ink-secondary">
                         <Link
                           to={`/profile/${encodeURIComponent(event.username)}`}
                           className="font-medium text-ink-primary hover:underline"
@@ -642,7 +642,7 @@ export function HomePage() {
                         </Link>{' '}
                         {event.detail}
                       </p>
-                      <p className="mt-0.5 text-[10px] text-ink-muted">
+                      <p className="mt-0.5 text-[0.625rem] text-ink-muted">
                         {formatRelativeDate(event.createdAt).toLowerCase()}
                       </p>
                     </div>
@@ -660,7 +660,7 @@ export function HomePage() {
               linkLabel="Gérer mes amis"
             />
             {friends.length === 0 ? (
-              <p className="text-[11px] leading-relaxed text-ink-secondary">
+              <p className="text-[0.6875rem] leading-relaxed text-ink-secondary">
                 Pas encore d’amis. Recherche un pseudo unique dans la communauté pour envoyer une
                 demande.
               </p>
@@ -681,7 +681,7 @@ export function HomePage() {
                       >
                         {friend.displayName}
                       </Link>
-                      <p className="flex items-center gap-1 truncate text-[10px] text-ink-muted">
+                      <p className="flex items-center gap-1 truncate text-[0.625rem] text-ink-muted">
                         <OnlineDot online={friend.online} />
                         <span className="truncate">
                           {friend.online === null
@@ -698,7 +698,7 @@ export function HomePage() {
               </ul>
             )}
             {snapshot && snapshot.me.stats.friendsCount > friends.length ? (
-              <p className="mt-2 text-[10px] text-ink-muted">
+              <p className="mt-2 text-[0.625rem] text-ink-muted">
                 {snapshot.me.stats.friendsCount} ami(s) au total.
               </p>
             ) : null}

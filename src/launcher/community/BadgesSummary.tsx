@@ -27,7 +27,7 @@ export function BadgesSummaryCard({
       actions={
         <Link
           to="/profile?tab=badges"
-          className="inline-flex items-center gap-1 text-[11px] font-medium text-accent hover:underline"
+          className="inline-flex items-center gap-1 text-[0.6875rem] font-medium text-accent hover:underline"
         >
           <Award className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
           Gérer mes badges
@@ -54,7 +54,7 @@ export function BadgesSummaryCard({
           {badges.length > visible.length ? (
             <Link
               to="/profile?tab=badges"
-              className="mt-3 inline-flex text-[11px] font-medium text-accent hover:underline"
+              className="mt-3 inline-flex text-[0.6875rem] font-medium text-accent hover:underline"
             >
               Voir les {badges.length} badges
             </Link>

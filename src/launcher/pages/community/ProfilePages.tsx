@@ -176,7 +176,7 @@ function GameLinkCard({ entry, subtitle }: { entry: CatalogEntry; subtitle?: str
       </div>
       <div className="min-w-0 p-2.5">
         <p className="line-clamp-2 text-xs font-semibold leading-snug text-ink-primary">{entry.title}</p>
-        <p className="mt-0.5 truncate text-[10px] text-ink-muted">{caption}</p>
+        <p className="mt-0.5 truncate text-[0.625rem] text-ink-muted">{caption}</p>
       </div>
     </Link>
   );
@@ -241,7 +241,7 @@ function StatBox({
   return (
     <div className="rounded-xl border border-white/10 bg-black/15 p-3">
       <div className="flex items-center justify-between gap-2 text-ink-muted">
-        <span className="text-[10px] font-semibold uppercase tracking-widest">{label}</span>
+        <span className="text-[0.625rem] font-semibold uppercase tracking-widest">{label}</span>
         <span className="text-ink-secondary" aria-hidden="true">
           {isPrivate ? <Lock className="h-3.5 w-3.5" strokeWidth={1.8} /> : icon}
         </span>
@@ -263,7 +263,7 @@ function SocialLinks({ socials }: { socials: SocialLink[] }) {
           href={social.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex max-w-full items-center gap-1 rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-white/[0.09] hover:text-ink-primary"
+          className="inline-flex max-w-full items-center gap-1 rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[0.6875rem] font-medium text-ink-secondary transition-colors hover:bg-white/[0.09] hover:text-ink-primary"
         >
           <Link2 className="h-3 w-3 shrink-0" strokeWidth={1.8} aria-hidden="true" />
           <span className="truncate">{social.label}</span>
@@ -356,7 +356,7 @@ export function OwnProfilePage() {
                 <p className="text-xs text-ink-muted">@{me.username}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                   <OnlineLabel online={true} />
-                  <span className="text-[11px] text-ink-muted">
+                  <span className="text-[0.6875rem] text-ink-muted">
                     Membre depuis {formatMemberSince(me.createdAt)}
                   </span>
                 </div>
@@ -368,7 +368,7 @@ export function OwnProfilePage() {
                   <BadgeChip key={award.badgeId} badgeId={award.badgeId} featured />
                 ))
               ) : (
-                <span className="text-[11px] text-ink-muted">
+                <span className="text-[0.6875rem] text-ink-muted">
                   Mets en avant jusqu’à {MAX_FEATURED_BADGES} badges sur ton profil.
                 </span>
               )}
@@ -421,7 +421,7 @@ export function OwnProfilePage() {
                 <button
                   type="button"
                   onClick={() => setTab('bibliotheque')}
-                  className="text-[11px] font-medium text-accent hover:underline"
+                  className="text-[0.6875rem] font-medium text-accent hover:underline"
                 >
                   Gérer mes favoris
                 </button>
@@ -444,7 +444,7 @@ export function OwnProfilePage() {
                 <button
                   type="button"
                   onClick={() => setTab('badges')}
-                  className="text-[11px] font-medium text-accent hover:underline"
+                  className="text-[0.6875rem] font-medium text-accent hover:underline"
                 >
                   Gérer mes badges
                 </button>
@@ -473,7 +473,7 @@ export function OwnProfilePage() {
                 <button
                   type="button"
                   onClick={() => setTab('bibliotheque')}
-                  className="text-[11px] font-medium text-accent hover:underline"
+                  className="text-[0.6875rem] font-medium text-accent hover:underline"
                 >
                   Toute la bibliothèque
                 </button>
@@ -493,7 +493,7 @@ export function OwnProfilePage() {
                 <p className="text-xs font-semibold text-ink-primary">
                   Niveau {me.stats.level}
                 </p>
-                <p className="text-[11px] text-ink-muted">
+                <p className="text-[0.6875rem] text-ink-muted">
                   {me.stats.xp} XP · {me.stats.xp % 500} / 500
                 </p>
               </div>
@@ -523,7 +523,7 @@ export function OwnProfilePage() {
                   ],
                 ].map(([label, value]) => (
                   <div key={label} className="rounded-lg border border-white/10 bg-black/15 px-2.5 py-2">
-                    <dt className="text-[10px] uppercase tracking-wide text-ink-muted">{label}</dt>
+                    <dt className="text-[0.625rem] uppercase tracking-wide text-ink-muted">{label}</dt>
                     <dd className="mt-0.5 truncate font-semibold text-ink-primary">{value}</dd>
                   </div>
                 ))}
@@ -536,7 +536,7 @@ export function OwnProfilePage() {
                 <button
                   type="button"
                   onClick={() => setTab('activite')}
-                  className="text-[11px] font-medium text-accent hover:underline"
+                  className="text-[0.6875rem] font-medium text-accent hover:underline"
                 >
                   Tout voir
                 </button>
@@ -590,7 +590,7 @@ function OwnActivityList({
           <button
             type="button"
             onClick={() => setLimit((value) => value + 15)}
-            className="rounded-lg border border-white/12 bg-white/[0.04] px-3 py-1.5 text-[11px] font-medium text-ink-secondary hover:bg-white/[0.08] hover:text-ink-primary"
+            className="rounded-lg border border-white/12 bg-white/[0.04] px-3 py-1.5 text-[0.6875rem] font-medium text-ink-secondary hover:bg-white/[0.08] hover:text-ink-primary"
           >
             Afficher plus ({events.length - limit} restants)
           </button>
@@ -629,13 +629,13 @@ function OwnLibraryTab({
         <>
           <Link
             to="/catalog"
-            className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-ink-primary hover:bg-white/[0.08]"
+            className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[0.6875rem] font-medium text-ink-primary hover:bg-white/[0.08]"
           >
             Parcourir le catalogue
           </Link>
           <Link
             to="/library"
-            className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-ink-secondary hover:bg-white/[0.08] hover:text-ink-primary"
+            className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[0.6875rem] font-medium text-ink-secondary hover:bg-white/[0.08] hover:text-ink-primary"
           >
             Ma bibliothèque locale
           </Link>
@@ -653,7 +653,7 @@ function OwnLibraryTab({
           label="Rechercher dans ma bibliothèque de profil"
           className="w-full sm:max-w-sm"
         />
-        <span className="text-[11px] text-ink-muted">
+        <span className="text-[0.6875rem] text-ink-muted">
           {filtered.length} jeu(x) affiché(s) sur {entries.length}
         </span>
       </div>
@@ -694,7 +694,7 @@ function OwnLibraryTab({
         </>
       )}
       {favorites.size > 0 ? (
-        <p className="mt-3 flex items-center gap-1.5 text-[11px] text-ink-muted">
+        <p className="mt-3 flex items-center gap-1.5 text-[0.6875rem] text-ink-muted">
           <Star className="h-3 w-3 fill-current text-amber-200" strokeWidth={1.8} aria-hidden="true" />
           Les jeux favoris sont mis en avant sur ton profil public et dans l’aperçu.
         </p>
@@ -757,7 +757,7 @@ function OwnBadgesTab({ me }: { me: OwnProfile }) {
           me.role === 'super-admin' ? (
             <Link
               to="/admin/badges"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300/25 bg-amber-300/10 px-2.5 py-1.5 text-[11px] font-medium text-amber-100 hover:bg-amber-300/15"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300/25 bg-amber-300/10 px-2.5 py-1.5 text-[0.6875rem] font-medium text-amber-100 hover:bg-amber-300/15"
             >
               <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
               Administration des badges
@@ -786,7 +786,7 @@ function OwnBadgesTab({ me }: { me: OwnProfile }) {
                         type="button"
                         disabled={award.hidden}
                         onClick={() => void toggleFeatured(award.badgeId)}
-                        className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10px] font-medium transition-colors disabled:opacity-40 ${
+                        className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[0.625rem] font-medium transition-colors disabled:opacity-40 ${
                           award.featured
                             ? 'border-amber-300/40 bg-amber-300/15 text-amber-100 hover:bg-amber-300/20'
                             : 'border-white/12 bg-white/[0.04] text-ink-secondary hover:bg-white/[0.08] hover:text-ink-primary'
@@ -802,7 +802,7 @@ function OwnBadgesTab({ me }: { me: OwnProfile }) {
                       <button
                         type="button"
                         onClick={() => void setBadgeHidden(actor, award.badgeId, !award.hidden)}
-                        className="inline-flex items-center gap-1 rounded-lg border border-white/12 bg-white/[0.04] px-2 py-1 text-[10px] font-medium text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary"
+                        className="inline-flex items-center gap-1 rounded-lg border border-white/12 bg-white/[0.04] px-2 py-1 text-[0.625rem] font-medium text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary"
                       >
                         {award.hidden ? (
                           <Eye className="h-3 w-3" strokeWidth={1.8} aria-hidden="true" />
@@ -869,7 +869,7 @@ function OwnBadgesTab({ me }: { me: OwnProfile }) {
 
 const INPUT_CLASS =
   'w-full rounded-lg border border-white/14 bg-black/20 px-3 py-2 text-xs text-ink-primary outline-none placeholder:text-ink-muted focus:border-accent/60';
-const LABEL_CLASS = 'mb-1 block text-[11px] font-medium text-ink-secondary';
+const LABEL_CLASS = 'mb-1 block text-[0.6875rem] font-medium text-ink-secondary';
 
 const PRIVACY_FIELDS: { key: keyof ProfilePrivacy; label: string; hint: string }[] = [
   {
@@ -997,7 +997,7 @@ function ProfileEditor({ me }: { me: OwnProfile }) {
                   type="button"
                   disabled={busyImage}
                   onClick={() => setCropper('avatar')}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-2.5 py-1.5 text-[11px] font-semibold text-accent-contrast disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-2.5 py-1.5 text-[0.6875rem] font-semibold text-accent-contrast disabled:opacity-50"
                 >
                   <ImagePlus className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
                   {me.avatarUrl ? 'Modifier la photo' : 'Ajouter une photo'}
@@ -1007,7 +1007,7 @@ function ProfileEditor({ me }: { me: OwnProfile }) {
                     type="button"
                     disabled={busyImage}
                     onClick={() => void removeImage('avatar')}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-ink-secondary hover:bg-white/[0.08] hover:text-ink-primary disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[0.6875rem] font-medium text-ink-secondary hover:bg-white/[0.08] hover:text-ink-primary disabled:opacity-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
                     Supprimer la photo
@@ -1016,7 +1016,7 @@ function ProfileEditor({ me }: { me: OwnProfile }) {
               </div>
             </div>
             <div>
-              <p className="mb-1.5 text-[11px] font-medium text-ink-secondary">
+              <p className="mb-1.5 text-[0.6875rem] font-medium text-ink-secondary">
                 Forme d’affichage de l’avatar
               </p>
               <div className="flex flex-wrap gap-1.5" role="group" aria-label="Forme d’affichage de l’avatar">
@@ -1026,7 +1026,7 @@ function ProfileEditor({ me }: { me: OwnProfile }) {
                     type="button"
                     aria-pressed={shape === option.id}
                     onClick={() => setShape(option.id)}
-                    className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
+                    className={`rounded-lg border px-2.5 py-1.5 text-[0.6875rem] font-medium transition-colors ${
                       shape === option.id
                         ? 'border-accent/60 bg-accent/15 text-ink-primary'
                         : 'border-white/12 bg-white/[0.04] text-ink-secondary hover:bg-white/[0.08]'
@@ -1051,7 +1051,7 @@ function ProfileEditor({ me }: { me: OwnProfile }) {
                 type="button"
                 disabled={busyImage}
                 onClick={() => setCropper('banner')}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-2.5 py-1.5 text-[11px] font-semibold text-accent-contrast disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-2.5 py-1.5 text-[0.6875rem] font-semibold text-accent-contrast disabled:opacity-50"
               >
                 <ImagePlus className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
                 {me.bannerUrl ? 'Modifier la bannière' : 'Ajouter une bannière'}
@@ -1061,14 +1061,14 @@ function ProfileEditor({ me }: { me: OwnProfile }) {
                   type="button"
                   disabled={busyImage}
                   onClick={() => void removeImage('banner')}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-ink-secondary hover:bg-white/[0.08] hover:text-ink-primary disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[0.6875rem] font-medium text-ink-secondary hover:bg-white/[0.08] hover:text-ink-primary disabled:opacity-50"
                 >
                   <Trash2 className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
                   Supprimer la bannière
                 </button>
               ) : null}
             </div>
-            <p className="text-[10px] text-ink-muted">
+            <p className="text-[0.625rem] text-ink-muted">
               Sans bannière, un dégradé dérivé de ta couleur d’accent est utilisé.
             </p>
           </div>
@@ -1088,7 +1088,7 @@ function ProfileEditor({ me }: { me: OwnProfile }) {
                 placeholder="Nom visible sur ton profil"
                 aria-label="Pseudo d’affichage"
               />
-              <span className="mt-1 block text-[10px] text-ink-muted">
+              <span className="mt-1 block text-[0.625rem] text-ink-muted">
                 1 à {DISPLAY_NAME_MAX} caractères, libre et modifiable à tout moment. {displayName.trim().length}/{DISPLAY_NAME_MAX}
               </span>
             </label>
@@ -1106,7 +1106,7 @@ function ProfileEditor({ me }: { me: OwnProfile }) {
                   aria-describedby="username-help"
                 />
               </div>
-              <span id="username-help" className="mt-1 block text-[10px] leading-relaxed text-ink-muted">
+              <span id="username-help" className="mt-1 block text-[0.625rem] leading-relaxed text-ink-muted">
                 2 à 24 caractères : lettres minuscules, chiffres, point, tiret ou underscore. Unique
                 et utilisé pour la recherche et les demandes d’amis. Le changer ne supprime ni tes
                 amis, ni tes badges, ni ta bibliothèque.
@@ -1123,7 +1123,7 @@ function ProfileEditor({ me }: { me: OwnProfile }) {
                 placeholder="Parle de tes jeux préférés, de ton style de jeu…"
                 aria-label="Description personnelle"
               />
-              <span className="mt-1 block text-right text-[10px] text-ink-muted">
+              <span className="mt-1 block text-right text-[0.625rem] text-ink-muted">
                 {bio.length}/{BIO_MAX}
               </span>
             </label>
@@ -1210,7 +1210,7 @@ function ProfileEditor({ me }: { me: OwnProfile }) {
                   { id: `lien-${Date.now()}-${items.length}`, label: '', url: '' },
                 ])
               }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-ink-primary hover:bg-white/[0.08] disabled:opacity-40"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[0.6875rem] font-medium text-ink-primary hover:bg-white/[0.08] disabled:opacity-40"
             >
               <Plus className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
               Ajouter un lien
@@ -1231,7 +1231,7 @@ function ProfileEditor({ me }: { me: OwnProfile }) {
               >
                 <span className="min-w-0">
                   <span className="block text-xs font-medium text-ink-primary">{field.label}</span>
-                  <span className="mt-0.5 block text-[10px] leading-relaxed text-ink-muted">
+                  <span className="mt-0.5 block text-[0.625rem] leading-relaxed text-ink-muted">
                     {field.hint}
                   </span>
                 </span>
@@ -1244,7 +1244,7 @@ function ProfileEditor({ me }: { me: OwnProfile }) {
                     }))
                   }
                   aria-label={`Visibilité : ${field.label}`}
-                  className="w-full shrink-0 rounded-lg border border-white/14 bg-black/30 px-2.5 py-1.5 text-[11px] text-ink-primary outline-none focus:border-accent/60 sm:w-40"
+                  className="w-full shrink-0 rounded-lg border border-white/14 bg-black/30 px-2.5 py-1.5 text-[0.6875rem] text-ink-primary outline-none focus:border-accent/60 sm:w-40"
                 >
                   {(Object.keys(PRIVACY_LABELS) as Visibility[]).map((visibility) => (
                     <option key={visibility} value={visibility}>
@@ -1257,7 +1257,7 @@ function ProfileEditor({ me }: { me: OwnProfile }) {
             <div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/15 p-3 md:col-span-2">
               <div className="min-w-0">
                 <p className="text-xs font-medium text-ink-primary">Masquer mon statut en ligne</p>
-                <p className="mt-0.5 text-[10px] leading-relaxed text-ink-muted">
+                <p className="mt-0.5 text-[0.625rem] leading-relaxed text-ink-muted">
                   Lorsque cette option est active, les autres voient « Statut masqué » au lieu de
                   En ligne ou Hors ligne.
                 </p>
@@ -1481,7 +1481,7 @@ export function PublicProfilePage() {
                 <p className="text-xs text-ink-muted">@{profile.username}</p>
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
                   <OnlineLabel online={profile.online} />
-                  <span className="text-[11px] text-ink-muted">
+                  <span className="text-[0.6875rem] text-ink-muted">
                     Membre depuis {formatMemberSince(profile.createdAt)}
                   </span>
                 </div>
@@ -1615,7 +1615,7 @@ export function PublicProfilePage() {
                   <button
                     type="button"
                     onClick={() => setTab('common')}
-                    className="text-[11px] font-medium text-accent hover:underline"
+                    className="text-[0.6875rem] font-medium text-accent hover:underline"
                   >
                     Voir les {commonIds.length} jeux en commun
                   </button>
@@ -1640,7 +1640,7 @@ export function PublicProfilePage() {
                   <button
                     type="button"
                     onClick={() => setTab('bibliotheque')}
-                    className="text-[11px] font-medium text-accent hover:underline"
+                    className="text-[0.6875rem] font-medium text-accent hover:underline"
                   >
                     Toute la bibliothèque
                   </button>
@@ -1673,14 +1673,14 @@ export function PublicProfilePage() {
                 <button
                   type="button"
                   onClick={() => setTab('activite')}
-                  className="mt-2 text-[11px] font-medium text-accent hover:underline"
+                  className="mt-2 text-[0.6875rem] font-medium text-accent hover:underline"
                 >
                   Toute l’activité
                 </button>
               ) : null}
             </SectionCard>
             <SectionCard title="Confidentialité du profil">
-              <ul className="space-y-1.5 text-[11px] text-ink-secondary">
+              <ul className="space-y-1.5 text-[0.6875rem] text-ink-secondary">
                 <li className="flex items-center justify-between gap-2">
                   <span>Bibliothèque</span>
                   <span className="text-ink-muted">{PRIVACY_LABELS[profile.privacy.library]}</span>
@@ -1730,7 +1730,7 @@ export function PublicProfilePage() {
               <button
                 type="button"
                 onClick={() => setTab('common')}
-                className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-ink-primary hover:bg-white/[0.08]"
+                className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[0.6875rem] font-medium text-ink-primary hover:bg-white/[0.08]"
               >
                 Comparer avec ma bibliothèque
               </button>
@@ -1857,7 +1857,7 @@ function CommonGamesPanel({
         />
         <div className="rounded-xl border border-accent/30 bg-accent/[0.08] p-3">
           <div className="flex items-center justify-between gap-2 text-accent">
-            <span className="text-[10px] font-semibold uppercase tracking-widest">Jeux en commun</span>
+            <span className="text-[0.625rem] font-semibold uppercase tracking-widest">Jeux en commun</span>
             <Gamepad2 className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
           </div>
           <p className="mt-1.5 text-lg font-semibold tracking-tight text-ink-primary">
@@ -1873,7 +1873,7 @@ function CommonGamesPanel({
           <button
             type="button"
             onClick={onOpenLibrary}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-ink-primary hover:bg-white/[0.08]"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[0.6875rem] font-medium text-ink-primary hover:bg-white/[0.08]"
           >
             Ma bibliothèque
             <ArrowRight className="h-3 w-3" strokeWidth={1.8} aria-hidden="true" />
@@ -1891,14 +1891,14 @@ function CommonGamesPanel({
                 setFilter(item.id);
                 setPage(0);
               }}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[0.6875rem] font-medium transition-colors ${
                 filter === item.id
                   ? 'border-accent/60 bg-accent/15 text-ink-primary'
                   : 'border-white/12 bg-white/[0.04] text-ink-secondary hover:bg-white/[0.08] hover:text-ink-primary'
               }`}
             >
               {item.label}
-              <span className="rounded-full border border-white/10 bg-black/20 px-1.5 py-0.5 text-[10px] text-ink-muted">
+              <span className="rounded-full border border-white/10 bg-black/20 px-1.5 py-0.5 text-[0.625rem] text-ink-muted">
                 {item.count}
               </span>
             </button>
@@ -1915,7 +1915,7 @@ function CommonGamesPanel({
             label="Rechercher dans la comparaison"
             className="w-full sm:max-w-xs"
           />
-          <span className="text-[11px] text-ink-muted">{entries.length} jeu(x)</span>
+          <span className="text-[0.6875rem] text-ink-muted">{entries.length} jeu(x)</span>
         </div>
         {visible.length === 0 ? (
           <p className="mt-3 rounded-xl border border-dashed border-white/12 px-3 py-8 text-center text-xs text-ink-muted">
@@ -1982,7 +1982,7 @@ function PublicLibraryList({
             label="Rechercher dans la bibliothèque du profil"
             className="w-full sm:max-w-xs"
           />
-          <span className="text-[11px] text-ink-muted">{entries.length} jeu(x)</span>
+          <span className="text-[0.6875rem] text-ink-muted">{entries.length} jeu(x)</span>
         </div>
         {visible.length === 0 ? (
           <p className="mt-3 rounded-xl border border-dashed border-white/12 px-3 py-8 text-center text-xs text-ink-muted">

@@ -155,7 +155,7 @@ export function clamp(value: number, min: number, max: number): number {
 type AvatarSize = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
 
 const AVATAR_SIZES: Record<AvatarSize, string> = {
-  xs: 'h-6 w-6 text-[10px]',
+  xs: 'h-6 w-6 text-[0.625rem]',
   sm: 'h-8 w-8 text-xs',
   md: 'h-10 w-10 text-sm',
   lg: 'h-14 w-14 text-lg',
@@ -247,14 +247,14 @@ export function ProfileBanner({
 export function OnlineLabel({ online }: { online: boolean | null }) {
   if (online === null) {
     return (
-      <span className="inline-flex items-center gap-1 text-[11px] text-ink-muted">
+      <span className="inline-flex items-center gap-1 text-[0.6875rem] text-ink-muted">
         <EyeOff className="h-3 w-3" strokeWidth={1.8} aria-hidden="true" />
         Statut masqué
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 text-[11px] text-ink-secondary">
+    <span className="inline-flex items-center gap-1.5 text-[0.6875rem] text-ink-secondary">
       <span
         className={`h-2 w-2 rounded-full ${online ? 'bg-emerald-400' : 'bg-slate-400'}`}
         aria-hidden="true"
@@ -267,7 +267,7 @@ export function OnlineLabel({ online }: { online: boolean | null }) {
 export function RoleChip({ role }: { role: string }) {
   if (role !== 'super-admin') return null;
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/30 bg-amber-300/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-100">
+    <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/30 bg-amber-300/10 px-2 py-0.5 text-[0.625rem] font-semibold uppercase tracking-wide text-amber-100">
       <ShieldCheck className="h-3 w-3" strokeWidth={1.9} aria-hidden="true" />
       Super administrateur
     </span>
@@ -352,7 +352,7 @@ export function BadgeChip({
   return (
     <span
       title={`${definition.name} · ${RARITY_LABELS[definition.rarity]} — ${definition.description}`}
-      className={`inline-flex max-w-full items-center gap-1 rounded-md border px-1.5 py-0.5 text-[10px] font-medium ${style.chip} ${className}`}
+      className={`inline-flex max-w-full items-center gap-1 rounded-md border px-1.5 py-0.5 text-[0.625rem] font-medium ${style.chip} ${className}`}
     >
       <BadgeIcon name={definition.icon} className="h-3 w-3 shrink-0" />
       <span className="truncate">{definition.name}</span>
@@ -402,31 +402,31 @@ export function BadgeCard({
               {definition.name}
             </h3>
             <span
-              className={`rounded border border-white/12 bg-black/20 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide ${style.text}`}
+              className={`rounded border border-white/12 bg-black/20 px-1.5 py-0.5 text-[0.5625rem] font-semibold uppercase tracking-wide ${style.text}`}
             >
               {RARITY_LABELS[definition.rarity]}
             </span>
             {definition.manual ? (
-              <span className="rounded border border-white/12 bg-black/20 px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-ink-muted">
+              <span className="rounded border border-white/12 bg-black/20 px-1.5 py-0.5 text-[0.5625rem] uppercase tracking-wide text-ink-muted">
                 Manuel
               </span>
             ) : null}
             {hidden ? (
-              <span className="inline-flex items-center gap-1 rounded border border-white/12 bg-black/20 px-1.5 py-0.5 text-[9px] uppercase tracking-wide text-ink-muted">
+              <span className="inline-flex items-center gap-1 rounded border border-white/12 bg-black/20 px-1.5 py-0.5 text-[0.5625rem] uppercase tracking-wide text-ink-muted">
                 <EyeOff className="h-2.5 w-2.5" aria-hidden="true" />
                 Masqué
               </span>
             ) : null}
           </div>
-          <p className="mt-0.5 text-[10px] uppercase tracking-wide text-ink-muted">
+          <p className="mt-0.5 text-[0.625rem] uppercase tracking-wide text-ink-muted">
             {definition.category}
           </p>
         </div>
       </div>
-      <p className="text-[11px] leading-relaxed text-ink-secondary">{definition.description}</p>
-      <p className="text-[10px] leading-relaxed text-ink-muted">Condition : {definition.condition}</p>
+      <p className="text-[0.6875rem] leading-relaxed text-ink-secondary">{definition.description}</p>
+      <p className="text-[0.625rem] leading-relaxed text-ink-muted">Condition : {definition.condition}</p>
       {award ? (
-        <div className="space-y-0.5 text-[10px] text-ink-muted">
+        <div className="space-y-0.5 text-[0.625rem] text-ink-muted">
           <p>Obtenu le {formatBadgeDate(award.awardedAt)}</p>
           {award.awardedBy ? <p>Attribué par @{award.awardedBy}</p> : null}
           {award.note ? <p className="italic text-ink-secondary">« {award.note} »</p> : null}
@@ -439,7 +439,7 @@ export function BadgeCard({
               style={{ width: `${Math.min(100, Math.round((progress.current / Math.max(1, progress.target)) * 100))}%` }}
             />
           </div>
-          <p className="mt-1 text-[10px] text-ink-muted">{progress.label}</p>
+          <p className="mt-1 text-[0.625rem] text-ink-muted">{progress.label}</p>
         </div>
       ) : null}
       {actions ? <div className="mt-auto flex flex-wrap gap-1.5 pt-1">{actions}</div> : null}
@@ -476,7 +476,7 @@ export function SectionCard({
           <div className="min-w-0">
             {title ? <h2 className="text-sm font-semibold tracking-tight text-ink-primary">{title}</h2> : null}
             {description ? (
-              <p className="mt-0.5 text-[11px] leading-relaxed text-ink-muted">{description}</p>
+              <p className="mt-0.5 text-[0.6875rem] leading-relaxed text-ink-muted">{description}</p>
             ) : null}
           </div>
           {actions ? <div className="flex shrink-0 flex-wrap items-center gap-1.5">{actions}</div> : null}
@@ -527,7 +527,7 @@ export function Tabs<T extends string>({
           >
             {tab.label}
             {typeof tab.count === 'number' ? (
-              <span className="rounded-full border border-white/10 bg-white/[0.05] px-1.5 py-0.5 text-[10px] text-ink-muted">
+              <span className="rounded-full border border-white/10 bg-white/[0.05] px-1.5 py-0.5 text-[0.625rem] text-ink-muted">
                 {tab.count}
               </span>
             ) : null}
@@ -551,7 +551,7 @@ export function Pagination({
   const safePage = clamp(page, 0, pageCount - 1);
   return (
     <nav className="mt-4 flex flex-wrap items-center justify-between gap-2" aria-label="Pagination">
-      <p className="text-[11px] text-ink-muted">
+      <p className="text-[0.6875rem] text-ink-muted">
         Page {safePage + 1} sur {pageCount}
       </p>
       <div className="flex gap-1.5">
@@ -559,7 +559,7 @@ export function Pagination({
           type="button"
           disabled={safePage === 0}
           onClick={() => onChange(safePage - 1)}
-          className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary disabled:opacity-40"
+          className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[0.6875rem] font-medium text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary disabled:opacity-40"
         >
           Précédent
         </button>
@@ -567,7 +567,7 @@ export function Pagination({
           type="button"
           disabled={safePage >= pageCount - 1}
           onClick={() => onChange(safePage + 1)}
-          className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary disabled:opacity-40"
+          className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[0.6875rem] font-medium text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary disabled:opacity-40"
         >
           Suivant
         </button>
@@ -640,7 +640,7 @@ export function PrivacyNote({
       <p className="text-sm font-medium text-ink-primary">
         {isFriendsOnly ? `Cette ${labels[resource]} est réservée aux amis` : `Cette ${labels[resource]} est privée`}
       </p>
-      <p className="max-w-md text-[11px] leading-relaxed text-ink-muted">
+      <p className="max-w-md text-[0.6875rem] leading-relaxed text-ink-muted">
         {isFriendsOnly
           ? friendship === 'incoming'
             ? 'Cette personne t’a envoyé une demande d’ami : accepte-la pour voir cette section.'
@@ -648,7 +648,7 @@ export function PrivacyNote({
           : 'Son propriétaire a choisi de ne pas la partager. Aucun jeu ni badge n’est révélé.'}
       </p>
       {isFriendsOnly && friendship === 'none' ? (
-        <span className="mt-1 rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[10px] text-ink-secondary">
+        <span className="mt-1 rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[0.625rem] text-ink-secondary">
           {friendsLabel}
         </span>
       ) : null}
@@ -900,7 +900,7 @@ export function ImageCropper({
           <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-white/15 bg-white/[0.02] px-4 py-10 text-center transition-colors hover:bg-white/[0.05]">
             <ImagePlus className="h-6 w-6 text-ink-secondary" strokeWidth={1.7} aria-hidden="true" />
             <span className="text-sm font-medium text-ink-primary">Choisir une image</span>
-            <span className="text-[11px] text-ink-muted">PNG, JPEG ou WebP · 6 Mo maximum</span>
+            <span className="text-[0.6875rem] text-ink-muted">PNG, JPEG ou WebP · 6 Mo maximum</span>
             <input
               type="file"
               accept="image/png,image/jpeg,image/webp"
@@ -930,7 +930,7 @@ export function ImageCropper({
               />
             </div>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <label className="flex flex-1 items-center gap-2 text-[11px] text-ink-secondary">
+              <label className="flex flex-1 items-center gap-2 text-[0.6875rem] text-ink-secondary">
                 <ZoomIn className="h-3.5 w-3.5 shrink-0" strokeWidth={1.8} aria-hidden="true" />
                 <span className="sr-only">Zoom</span>
                 <input
@@ -948,7 +948,7 @@ export function ImageCropper({
                 </span>
               </label>
               <div className="flex gap-1.5">
-                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-ink-secondary hover:bg-white/[0.08] hover:text-ink-primary">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[0.6875rem] font-medium text-ink-secondary hover:bg-white/[0.08] hover:text-ink-primary">
                   Changer d’image
                   <input
                     type="file"
@@ -964,13 +964,13 @@ export function ImageCropper({
                     setZoom(1);
                     setOffset({ x: 0, y: 0 });
                   }}
-                  className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-ink-secondary hover:bg-white/[0.08] hover:text-ink-primary"
+                  className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[0.6875rem] font-medium text-ink-secondary hover:bg-white/[0.08] hover:text-ink-primary"
                 >
                   Recentrer
                 </button>
               </div>
             </div>
-            <p className="text-center text-[10px] text-ink-muted">
+            <p className="text-center text-[0.625rem] text-ink-muted">
               Fais glisser l’image pour la déplacer, utilise le curseur pour zoomer.
             </p>
           </>

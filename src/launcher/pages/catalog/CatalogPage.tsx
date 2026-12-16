@@ -106,7 +106,7 @@ export function CatalogCover({
         {entry.logoInitial}
       </span>
       {showTitle ? (
-        <span className="relative mt-2 line-clamp-2 px-3 text-center text-[11px] font-semibold text-white/90">
+        <span className="relative mt-2 line-clamp-2 px-3 text-center text-[0.6875rem] font-semibold text-white/90">
           {entry.title}
         </span>
       ) : null}
@@ -119,7 +119,7 @@ function SourcePill({ entry, compact = false }: { entry: CatalogEntry; compact?:
   const Icon = studio ? Building2 : HardDrive;
   return (
     <span
-      className={`inline-flex max-w-full items-center gap-1 rounded-full border px-1.5 py-0.5 text-[9px] font-medium ${
+      className={`inline-flex max-w-full items-center gap-1 rounded-full border px-1.5 py-0.5 text-[0.5625rem] font-medium ${
         studio
           ? 'border-sky-300/30 bg-sky-300/10 text-sky-100'
           : 'border-emerald-300/25 bg-emerald-300/10 text-emerald-100'
@@ -168,7 +168,7 @@ function CatalogCard({
             {inProfileLibrary ? (
               <span
                 title="Présent dans la bibliothèque de ton profil"
-                className="inline-flex h-5 items-center gap-1 rounded-full border border-white/20 bg-black/45 px-1.5 text-[9px] font-medium text-white/90 backdrop-blur-sm"
+                className="inline-flex h-5 items-center gap-1 rounded-full border border-white/20 bg-black/45 px-1.5 text-[0.5625rem] font-medium text-white/90 backdrop-blur-sm"
               >
                 <UserRound className="h-2.5 w-2.5" strokeWidth={1.9} aria-hidden="true" />
                 Profil
@@ -179,10 +179,10 @@ function CatalogCard({
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1 p-3">
         <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-ink-primary">{entry.title}</h3>
-        <p className="truncate text-[11px] text-ink-muted" title={catalogSourceLabel(entry)}>
+        <p className="truncate text-[0.6875rem] text-ink-muted" title={catalogSourceLabel(entry)}>
           {catalogSourceLabel(entry)}
         </p>
-        <p className="mt-auto truncate text-[11px] text-ink-secondary">
+        <p className="mt-auto truncate text-[0.6875rem] text-ink-secondary">
           {entry.source === 'local'
             ? `${platformLabel(entry.platform)} · ${formatDuration(entry.playtimeSeconds ?? 0)}`
             : [entry.category, entry.rating !== null ? `★ ${entry.rating.toFixed(1)}` : null]
@@ -341,7 +341,7 @@ export function CatalogPage() {
                     }`}
                   >
                     {filter.label}
-                    <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[10px] text-ink-muted">
+                    <span className="rounded-full bg-white/10 px-1.5 py-0.5 text-[0.625rem] text-ink-muted">
                       {counts[filter.id]}
                     </span>
                   </button>
@@ -368,7 +368,7 @@ export function CatalogPage() {
           </div>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-ink-muted">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[0.6875rem] text-ink-muted">
           <span>
             {filtered.length} jeu{filtered.length > 1 ? 'x' : ''} affiché
             {filtered.length > 1 ? 's' : ''} sur {entries.length}
@@ -451,7 +451,7 @@ export function CatalogPage() {
                 Afficher plus de jeux
                 <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
               </button>
-              <p className="text-[11px] text-ink-muted">
+              <p className="text-[0.6875rem] text-ink-muted">
                 {visible.length} sur {filtered.length} affichés
               </p>
             </div>
@@ -465,7 +465,7 @@ export function CatalogPage() {
 function MetaItem({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl border border-white/10 bg-black/15 px-3 py-2.5">
-      <dt className="text-[10px] font-semibold uppercase tracking-wider text-ink-muted">{label}</dt>
+      <dt className="text-[0.625rem] font-semibold uppercase tracking-wider text-ink-muted">{label}</dt>
       <dd className="mt-0.5 text-xs font-medium text-ink-primary">{value}</dd>
     </div>
   );
@@ -588,13 +588,13 @@ export function GameDetailPage() {
             <div className="flex flex-wrap items-center gap-2">
               <SourcePill entry={entry} />
               {localGame?.favorite ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/35 bg-amber-300/10 px-2 py-0.5 text-[10px] font-medium text-amber-100">
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-300/35 bg-amber-300/10 px-2 py-0.5 text-[0.625rem] font-medium text-amber-100">
                   <Star className="h-3 w-3 fill-current" strokeWidth={1.8} aria-hidden="true" />
                   Favori de l’appareil
                 </span>
               ) : null}
               {inProfileLibrary ? (
-                <span className="inline-flex items-center gap-1 rounded-full border border-white/14 bg-white/[0.06] px-2 py-0.5 text-[10px] font-medium text-ink-secondary">
+                <span className="inline-flex items-center gap-1 rounded-full border border-white/14 bg-white/[0.06] px-2 py-0.5 text-[0.625rem] font-medium text-ink-secondary">
                   <UserRound className="h-3 w-3" strokeWidth={1.8} aria-hidden="true" />
                   Dans ta bibliothèque de profil
                 </span>
@@ -722,7 +722,7 @@ export function GameDetailPage() {
                 </span>
                 <span className="min-w-0">
                   <span className="line-clamp-2 text-xs font-semibold text-ink-primary">{item.title}</span>
-                  <span className="mt-0.5 block truncate text-[10px] text-ink-muted">
+                  <span className="mt-0.5 block truncate text-[0.625rem] text-ink-muted">
                     {catalogSourceLabel(item)}
                   </span>
                 </span>

@@ -131,7 +131,7 @@ export function FriendsPage() {
   const viewProfile = (profile: PublicProfile) => (
     <Link
       to={`/profile/${encodeURIComponent(profile.username)}`}
-      className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-ink-primary transition-colors hover:bg-white/[0.08]"
+      className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[0.6875rem] font-medium text-ink-primary transition-colors hover:bg-white/[0.08]"
     >
       Voir le profil
     </Link>
@@ -160,7 +160,7 @@ export function FriendsPage() {
             <Users className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
           </span>
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-ink-muted">Amis</p>
+            <p className="text-[0.625rem] font-semibold uppercase tracking-widest text-ink-muted">Amis</p>
             <p className="text-lg font-semibold text-ink-primary">{friends.length}</p>
           </div>
         </div>
@@ -169,7 +169,7 @@ export function FriendsPage() {
             <Clock className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
           </span>
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-ink-muted">Demandes reçues</p>
+            <p className="text-[0.625rem] font-semibold uppercase tracking-widest text-ink-muted">Demandes reçues</p>
             <p className="text-lg font-semibold text-ink-primary">{incoming.length}</p>
           </div>
         </div>
@@ -178,7 +178,7 @@ export function FriendsPage() {
             <Search className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
           </span>
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-ink-muted">À découvrir</p>
+            <p className="text-[0.625rem] font-semibold uppercase tracking-widest text-ink-muted">À découvrir</p>
             <p className="text-lg font-semibold text-ink-primary">{discoverable.length}</p>
           </div>
         </div>
@@ -237,7 +237,7 @@ export function FriendsPage() {
                     type="button"
                     disabled={busyId === profile.id}
                     onClick={() => void run(profile.id, () => friendRemove(actor!, profile.id))}
-                    className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary disabled:opacity-50"
+                    className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[0.6875rem] font-medium text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary disabled:opacity-50"
                   >
                     Retirer
                   </button>
@@ -256,7 +256,7 @@ export function FriendsPage() {
                     type="button"
                     disabled={busyId === profile.id}
                     onClick={() => void run(profile.id, () => friendRespond(actor!, profile.id, true))}
-                    className="inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1.5 text-[11px] font-semibold text-accent-contrast disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1.5 text-[0.6875rem] font-semibold text-accent-contrast disabled:opacity-50"
                   >
                     <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                     Accepter
@@ -265,7 +265,7 @@ export function FriendsPage() {
                     type="button"
                     disabled={busyId === profile.id}
                     onClick={() => void run(profile.id, () => friendRespond(actor!, profile.id, false))}
-                    className="inline-flex items-center gap-1 rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-ink-secondary hover:bg-white/[0.08] hover:text-ink-primary disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[0.6875rem] font-medium text-ink-secondary hover:bg-white/[0.08] hover:text-ink-primary disabled:opacity-50"
                   >
                     <X className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                     Refuser
@@ -286,7 +286,7 @@ export function FriendsPage() {
                     type="button"
                     disabled={busyId === profile.id}
                     onClick={() => void run(profile.id, () => friendCancel(actor!, profile.id))}
-                    className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[11px] font-medium text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary disabled:opacity-50"
+                    className="rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[0.6875rem] font-medium text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary disabled:opacity-50"
                   >
                     Annuler la demande
                   </button>
@@ -338,7 +338,7 @@ export function FriendsPage() {
                           onClick={() =>
                             void run(profile.id, () => friendRespond(actor!, profile.id, true))
                           }
-                          className="inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1.5 text-[11px] font-semibold text-accent-contrast disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1.5 text-[0.6875rem] font-semibold text-accent-contrast disabled:opacity-50"
                         >
                           <Check className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                           Accepter
@@ -352,7 +352,7 @@ export function FriendsPage() {
                           type="button"
                           disabled={busyId === profile.id}
                           onClick={() => void run(profile.id, () => friendRequest(actor!, profile.id))}
-                          className="inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1.5 text-[11px] font-semibold text-accent-contrast disabled:opacity-50"
+                          className="inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1.5 text-[0.6875rem] font-semibold text-accent-contrast disabled:opacity-50"
                         >
                           <UserPlus className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
                           Ajouter
