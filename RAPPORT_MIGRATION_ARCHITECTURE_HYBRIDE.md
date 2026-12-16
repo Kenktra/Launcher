@@ -158,9 +158,9 @@ La légère hausse du CSS principal (+4 Ko) vient des règles ajoutées pour la 
 | `ca06455` | `feat(updater): vérification automatique différée et limitée` |
 | `abd4040` | `perf(ui): routes différées et animations en pause hors écran` |
 | `6a1fe0e` | `perf(assets): images des ateliers en WebP et retrait des ressources inutilisées` |
-| `DOC_COMMIT` | `docs: rapport de migration vers l'architecture hybride` |
+| `1912cdb` | `docs: rapport de migration vers l'architecture hybride` |
 
-- **Push** : `PUSH_STATUS`
+- **Push** : réussi — `0058bbc..1912cdb  HEAD -> main` (fast-forward), puis push du commit de mise à jour de ce rapport.
 - **Documentation ajoutée** : `RAPPORT_MIGRATION_ARCHITECTURE_HYBRIDE.md` et `AUDIT_ARCHITECTURE_PERFORMANCES.md`.
 - **État final du dépôt** : branche `main` locale et distante alignées après le push ; les fichiers non suivis sans rapport avec la mission (`GAME_INSTALLER_AUDIT_REPORT.md`, `branding/`) n'ont pas été commités.
 
