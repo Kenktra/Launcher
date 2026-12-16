@@ -227,7 +227,7 @@ Cinq axes indépendants, chacun à trois niveaux (`public`, `friends`, `private`
 
 ### 9.3 Portée et limites vérifiées
 
-- `cargo test -p launcher-core` compile et exécute la bibliothèque `launcher-core` (y compris le module `community`, la migration v2 et les tests d'intégration) : **32 tests réussis**.
+- `cargo test -p launcher-core` compile et exécute la bibliothèque `launcher-core` (y compris le module `community`, la migration v2 et les tests d'intégration) : **33 tests réussis** (6 unitaires, 14 dans `tests/community.rs`, 13 dans `tests/core.rs`).
 - La compilation de l'application Tauri complète (`cargo check -p gamelauncher-desktop --features host-test`) n'a pas pu être exécutée dans cet environnement : le sysroot de développement (`/tmp/sysroot`, `glib-2.0` via pkg-config) est absent. Les signatures des 12 commandes et leur enregistrement ont été vérifiés par lecture croisée avec `bridge.ts` et par les tests du crate.
 
 ---
@@ -338,5 +338,6 @@ Répartition par commit (chiffres bruts de chaque commit) :
 | `4d666c5` | Correction d'audit : activité filtrée selon la confidentialité de la bibliothèque et des badges (Rust + moteur local + tests) | `fix(community): masquer l'activité liée à une bibliothèque ou des badges non visibles` | Codebuff `<noreply@codebuff.com>` | Poussé — `55a67ef..4d666c5` |
 | `433dc5e` | Correction d'audit : tailles de texte des nouveaux écrans en rem (prise en compte de `textScale`) | `fix(ui): exprimer en rem les tailles de texte des nouveaux écrans` | Codebuff `<noreply@codebuff.com>` | Poussé — `4d666c5..433dc5e` |
 | `f086e91` | Rapport : résultats d'audit, chiffres et commits de correction | `docs: mettre à jour le rapport après l'audit et les corrections` | Codebuff `<noreply@codebuff.com>` | Poussé — `433dc5e..f086e91` |
+| `e24c164` | Rapport : tableau complet des commits (ajout de `55a67ef` et `f086e91`) | `docs: lister tous les commits dans le rapport` | Codebuff `<noreply@codebuff.com>` | Poussé — `f086e91..e24c164` |
 
-- **Push final** : chaque commit a été poussé en avance rapide sur `origin/main` ; les publications ont été confirmées de `92587b1..bbb3f62` jusqu'à `433dc5e..f086e91  HEAD -> main`, en passant par `1e63353..6cba90e`, `6cba90e..55a67ef`, `55a67ef..4d666c5` et `4d666c5..433dc5e`. Un dernier commit de documentation (`docs: lister tous les commits dans le rapport`) ajoute les lignes `55a67ef` et `f086e91` à ce tableau, puis est poussé à son tour ; la branche `main` locale et `origin/main` sont alors alignées.
+- **Push final** : chaque commit a été poussé en avance rapide sur `origin/main` ; les publications ont été confirmées de `92587b1..bbb3f62` jusqu'à `f086e91..e24c164  HEAD -> main`, en passant par `1e63353..6cba90e`, `6cba90e..55a67ef`, `55a67ef..4d666c5`, `4d666c5..433dc5e` et `433dc5e..f086e91`. Le commit de documentation `docs: corriger le décompte des tests et lister le dernier commit` met à jour ce tableau et le décompte des tests Rust, puis est poussé à son tour en avance rapide ; la branche `main` locale et `origin/main` sont alors alignées.
