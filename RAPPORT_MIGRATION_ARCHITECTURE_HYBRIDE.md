@@ -174,4 +174,4 @@ La légère hausse du CSS principal (+4 Ko) vient des règles ajoutées pour la 
 - **Dépendances ajoutées** : 0
 - **Dépendances supprimées** : 0
 - **Ratio approximatif TypeScript / Rust** : 90 % / 10 % (≈ 43 300 lignes TS/TSX contre ≈ 4 900 lignes Rust)
-- **Remarque** : `Cargo.lock` a été complété (+558 lignes, aucune suppression) avec des dépendances manquantes pour la compilation Linux ; aucun `Cargo.toml` ni `package.json` n'a été modifié.
+- **Remarque** : `Cargo.lock` a été complété (542 ajouts, 16 suppressions correspondant à des listes de dépendances de paquets existants) avec des dépendances manquantes pour la compilation Linux ; aucune version de crate n'a été modifiée ou supprimée, et aucun `Cargo.toml` ni `package.json` n'a été modifié.
