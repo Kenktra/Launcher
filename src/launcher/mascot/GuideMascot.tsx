@@ -8,7 +8,7 @@ import {
 } from '@/launcher/accountPreferences';
 import { useLauncherStore } from '@/launcher/store';
 import { useEffectiveReducedMotion } from '@/launcher/useEffectiveReducedMotion';
-import { NesterCharacter } from './Nester';
+import { OnyxMascot } from './OnyxMascot';
 import { useGuideStore } from './guideStore';
 
 const CHAR_W = 120;
@@ -50,10 +50,16 @@ const TOUR_STEPS: TourStep[] = [
     body: 'Choisis un fichier ou un dossier. Le titre, la jaquette et les arguments restent sur ton ordinateur.',
   },
   {
-    route: '/known',
-    target: '[data-guide="known-controls"]',
-    title: 'Scanner l’appareil',
-    body: 'Le scan cherche les jeux déjà installés. Accepte, ignore ou bannis un résultat. Tes choix restent locaux.',
+    route: '/scanner',
+    target: null,
+    title: 'Le scanner intelligent',
+    body: 'Boss, le scanner classe chaque élément (jeux, applications, outils, émulateurs, inconnus) sans jamais rien modifier. Tu confirmes ce qui entre dans ta bibliothèque.',
+  },
+  {
+    route: '/publish',
+    target: null,
+    title: 'Publier un jeu',
+    body: 'L’assistant de publication te guide en cinq étapes, de la fiche au build. Rien n’est publié sans la validation administrative.',
   },
   {
     route: '/progress',
@@ -262,7 +268,7 @@ export function GuideMascot({ hidden = false }: { hidden?: boolean }) {
             ? 'intro'
             : null;
   const bubbleVisible = bubbleMode !== null;
-  // Au repos, Nester reste petit pour ne pas masquer les cartes. Il reprend sa
+  // Au repos, Onyx reste petit pour ne pas masquer les cartes. Il reprend sa
   // taille complète dès qu'un message, la visite ou un départ s'affiche.
   const idleCompact = !bubbleVisible && !tourOpen && !leaving;
   const idleScale = viewport.width < 640 ? 0.34 : 0.5;
@@ -601,12 +607,12 @@ export function GuideMascot({ hidden = false }: { hidden?: boolean }) {
   const isLastStep = stepIndex >= TOUR_STEPS.length - 1;
   const eyebrow =
     bubbleMode === 'tour'
-      ? 'Nester · visite guidée'
+      ? 'Onyx · visite guidée'
       : bubbleMode === 'menu'
-        ? 'Nester · à ton service'
+        ? 'Onyx · à ton service'
         : bubbleMode === 'farewell'
-          ? 'Nester'
-          : 'Nester · ton compagnon';
+          ? 'Onyx'
+          : 'Onyx · ton compagnon';
 
   const facing: 1 | -1 =
     spot && spot.left + spot.width / 2 < stage.charX + CHAR_W / 2 ? -1 : 1;
@@ -655,7 +661,7 @@ export function GuideMascot({ hidden = false }: { hidden?: boolean }) {
             ref={bubbleRef}
             role="dialog"
             aria-modal={tourOpen ? true : undefined}
-            aria-label="Nester, guide de l’application"
+            aria-label="Onyx, guide d’Onyx Boot"
             className="liquid-glass-panel pointer-events-auto absolute z-[79] overflow-y-auto rounded-2xl border border-white/15 bg-surface/95 p-4 text-ink-primary shadow-2xl backdrop-blur-xl transition-[left,top] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{
               left: stage.bubbleX,
@@ -681,7 +687,7 @@ export function GuideMascot({ hidden = false }: { hidden?: boolean }) {
                     <button
                       type="button"
                       onClick={closeBubble}
-                      aria-label="Fermer le message de Nester"
+                      aria-label="Fermer le message d’Onyx"
                       className="inline-flex h-6 w-6 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-white/[0.08] hover:text-ink-primary"
                     >
                       <X className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
@@ -702,11 +708,10 @@ export function GuideMascot({ hidden = false }: { hidden?: boolean }) {
               {bubbleMode === 'intro' ? (
                 <>
                   <p className="mt-3 text-sm font-semibold tracking-tight">
-                    Bonjour, moi c’est Nester.
+                    Salut Boss, moi c’est Onyx.
                   </p>
                   <p className="mt-1.5 text-xs leading-relaxed text-ink-secondary">
-                    Enchanté. Je peux te faire visiter le launcher, une étape à la fois. Tu peux
-                    arrêter quand tu veux.
+                    Je te fais visiter Onyx Boot, une étape à la fois. Tu peux arrêter quand tu veux.
                   </p>
                   <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
                     <button
@@ -833,21 +838,20 @@ export function GuideMascot({ hidden = false }: { hidden?: boolean }) {
             type="button"
             onClick={handleCharacterClick}
             disabled={leaving}
-            aria-label="Nester, ton compagnon de visite"
+            aria-label="Onyx, ton compagnon de visite"
             title={
               tourOpen
-                ? 'Nester — cliquer pour le laisser partir'
-                : 'Nester — cliquer pour ouvrir son menu'
+                ? 'Onyx — cliquer pour le laisser partir'
+                : 'Onyx — cliquer pour ouvrir son menu'
             }
             className="nester-hover pointer-events-auto block cursor-pointer rounded-2xl border-0 bg-transparent p-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-200/70"
           >
-            <NesterCharacter
-              walking={walking}
-              leaving={leaving}
-              talking={talking}
-              pose={tourOpen && spot && !measuring ? 'point' : waving ? 'wave' : 'idle'}
-              facing={facing}
-              pointAngle={pointAngle}
+            <OnyxMascot
+              expression={talking || leaving ? 'happy' : tourOpen ? 'neutral' : 'neutral'}
+              pose={tourOpen && spot && !measuring ? 'point' : waving ? 'wave' : 'float'}
+              size={112}
+              animated={!reducedMotion}
+              className={leaving ? 'opacity-60 transition-opacity' : ''}
             />
           </button>
         </div>
@@ -857,14 +861,14 @@ export function GuideMascot({ hidden = false }: { hidden?: boolean }) {
         open={leaveOpen}
         onClose={() => setLeaveOpen(false)}
         onConfirm={confirmLeave}
-        title="Nester s’en va ?"
+        title="Onyx s’en va ?"
         description="Il quittera l’écran. Aucune donnée n’est supprimée."
         confirmLabel="Oui, au revoir"
         cancelLabel="Rester"
       >
         <p className="text-xs leading-relaxed text-ink-secondary">
           Tu pourras le rappeler dans{' '}
-          <strong className="text-ink-primary">Réglages → Compagnon Nester</strong>.
+          <strong className="text-ink-primary">Réglages → Compagnon Onyx</strong>.
         </p>
       </ConfirmDialog>
     </>

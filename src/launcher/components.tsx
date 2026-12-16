@@ -33,6 +33,7 @@ import { extractPaletteFromImage, paletteFromSource } from './palette';
 import { useThemeStore, LIQUID_GLASS_THEMES, LIQUID_GLASS_THEME_LIST } from '@/stores/themeStore';
 import { useCustomizerStore } from './customizer/store';
 import type { LocalGame, Palette, Platform } from './types';
+import { OnyxMascot } from './mascot/OnyxMascot';
 
 export const PLATFORM_LABELS: Record<Platform, string> = {
   windows: 'Windows',
@@ -852,9 +853,15 @@ export function StatCard({
 
 export function LoadingScreen({ label = 'Chargement de la bibliothèque…' }: { label?: string }) {
   return (
-    <div className="relative z-10 flex min-h-[60vh] flex-col items-center justify-center gap-3 text-ink-secondary">
-      <Loader2 className="h-7 w-7 animate-spin" strokeWidth={1.7} aria-hidden="true" />
-      <p className="text-sm">{label}</p>
+    <div className="relative z-10 flex min-h-[60vh] flex-col items-center justify-center gap-2 text-ink-secondary">
+      <OnyxMascot expression="thinking" pose="float" size={68} glow />
+      <p className="flex items-center gap-2 text-sm">
+        <Loader2 className="h-4 w-4 animate-spin" strokeWidth={1.7} aria-hidden="true" />
+        {label}
+      </p>
+      <p className="text-[0.625rem] font-semibold uppercase tracking-[0.2em] text-ink-muted">
+        Onyx Boot
+      </p>
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { create } from 'zustand';
 
 /**
  * État non persistant de la visite guidée.
- * Le fait que Nester soit actif ou non reste dans les préférences du compte.
+ * Le fait qu'Onyx soit actif ou non reste dans les préférences du compte.
  */
 interface GuideState {
   tourOpen: boolean;

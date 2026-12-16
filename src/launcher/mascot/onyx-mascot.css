@@ -1,0 +1,173 @@
+/* Mascotte Onyx : flottement discret, clignement et poses. */
+
+.onyx-mascot {
+  display: block;
+  overflow: visible;
+  flex-shrink: 0;
+}
+
+.onyx-mascot.is-glowing {
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.4));
+}
+
+.onyx-mascot .onyx-float {
+  transform-box: fill-box;
+  transform-origin: 50% 60%;
+}
+
+.onyx-mascot.is-animated .onyx-float {
+  animation: onyx-float 5.2s ease-in-out infinite;
+}
+
+.onyx-mascot.is-animated .onyx-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: onyx-blink 6.4s ease-in-out infinite;
+}
+
+.onyx-mascot .onyx-arm-right,
+.onyx-mascot .onyx-arm-left,
+.onyx-mascot .onyx-held {
+  transform-box: fill-box;
+  transform-origin: 22% 50%;
+}
+
+.onyx-mascot.is-animated .onyx-arm-left {
+  animation: onyx-arm-idle 5.2s ease-in-out infinite;
+}
+
+.onyx-mascot.is-wave .onyx-arm-right {
+  animation: onyx-wave 1.5s ease-in-out infinite;
+}
+
+.onyx-mascot.is-point .onyx-arm-right {
+  transform: rotate(-4deg);
+  animation: onyx-point 2.2s ease-in-out infinite;
+}
+
+.onyx-mascot.is-hold .onyx-arm-right,
+.onyx-mascot.is-scan .onyx-arm-right {
+  animation: onyx-hold 3.6s ease-in-out infinite;
+}
+
+.onyx-mascot.is-animated .onyx-sparkles {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: onyx-sparkle 2.4s ease-in-out infinite;
+}
+
+.onyx-mascot.is-animated .onyx-dots {
+  animation: onyx-dots 2.8s ease-in-out infinite;
+}
+
+.onyx-mascot.is-animated .onyx-alert-mark {
+  animation: onyx-alert 1.4s ease-in-out infinite;
+}
+
+@keyframes onyx-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes onyx-blink {
+  0%,
+  92%,
+  100% {
+    transform: scaleY(1);
+  }
+  95% {
+    transform: scaleY(0.12);
+  }
+}
+
+@keyframes onyx-arm-idle {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-5deg);
+  }
+}
+
+@keyframes onyx-wave {
+  0%,
+  100% {
+    transform: rotate(-8deg);
+  }
+  50% {
+    transform: rotate(14deg);
+  }
+}
+
+@keyframes onyx-point {
+  0%,
+  100% {
+    transform: rotate(-4deg) translateX(0);
+  }
+  50% {
+    transform: rotate(-2deg) translateX(2px);
+  }
+}
+
+@keyframes onyx-hold {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(-2deg);
+  }
+}
+
+@keyframes onyx-sparkle {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes onyx-dots {
+  0%,
+  100% {
+    opacity: 0.45;
+    transform: translateY(1px);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-1px);
+  }
+}
+
+@keyframes onyx-alert {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+/* Respect des préférences de mouvement réduit. */
+html.reduce-motion .onyx-mascot *,
+html.reduce-motion .onyx-mascot {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onyx-mascot *,
+  .onyx-mascot {
+    animation: none !important;
+  }
+}

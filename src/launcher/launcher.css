@@ -204,7 +204,7 @@ html.ui-editor-active * {
   border-radius: var(--ui-radius) !important;
 }
 
-/* Nester, le compagnon de visite : animations locales et désactivables. */
+/* Visite guidée et bulles de la mascotte Onyx : animations locales et désactivables. */
 .nester-character {
   display: block;
   width: 112px;
