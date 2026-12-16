@@ -6,6 +6,57 @@ const RELEASES_API = 'https://api.github.com/repos/Kenktra/Launcher/releases?per
 const MAX_RELEASE_PAGES = 5;
 export const RELEASES_URL = 'https://github.com/Kenktra/Launcher/releases/latest';
 
+/** Délai après le démarrage avant la recherche automatique. */
+export const AUTO_UPDATE_DELAY_MS = 45_000;
+/** Une seule recherche automatique par période de 24 h. */
+export const AUTO_UPDATE_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const AUTO_UPDATE_STORAGE_KEY = 'gl.launcher.update-auto-check.v1';
+
+type KeyValueStorage = Pick<Storage, 'getItem'> & Partial<Pick<Storage, 'setItem'>>;
+
+function defaultStorage(): KeyValueStorage | null {
+  try {
+    return typeof window !== 'undefined' ? window.localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Décide si une recherche automatique de mise à jour doit partir : jamais
+ * hors ligne, et au plus une fois toutes les 24 heures.
+ */
+export function shouldRunAutoUpdateCheck(
+  now = Date.now(),
+  storage: KeyValueStorage | null = defaultStorage(),
+): boolean {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+  if (!storage) return true;
+  try {
+    const raw = storage.getItem(AUTO_UPDATE_STORAGE_KEY);
+    if (!raw) return true;
+    const parsed = JSON.parse(raw) as { lastAttemptAt?: unknown };
+    if (typeof parsed.lastAttemptAt !== 'number' || !Number.isFinite(parsed.lastAttemptAt)) {
+      return true;
+    }
+    return now - parsed.lastAttemptAt >= AUTO_UPDATE_INTERVAL_MS;
+  } catch {
+    return true;
+  }
+}
+
+/** Enregistre la tentative pour respecter l'intervalle de 24 heures. */
+export function markAutoUpdateAttempt(
+  now = Date.now(),
+  storage: KeyValueStorage | null = defaultStorage(),
+): void {
+  try {
+    storage?.setItem?.(AUTO_UPDATE_STORAGE_KEY, JSON.stringify({ lastAttemptAt: now }));
+  } catch {
+    // Stockage indisponible : la recherche reste limitée à cette session.
+  }
+}
+
 export interface UpdateAsset {
   name: string;
   downloadUrl: string;

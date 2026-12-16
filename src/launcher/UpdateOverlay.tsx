@@ -13,11 +13,14 @@ import { bridge } from './bridge';
 import { usePreferences } from './preferences';
 import { useLauncherStore } from './store';
 import {
+  AUTO_UPDATE_DELAY_MS,
   RELEASES_URL,
   canSelfUpdate,
   checkSelfUpdate,
   installSelfUpdate,
+  markAutoUpdateAttempt,
   selfUpdateErrorMessage,
+  shouldRunAutoUpdateCheck,
   type SelfUpdateCheck,
   type SelfUpdateProgress,
 } from './updater';
@@ -347,13 +350,27 @@ export function AppUpdateCenter() {
     if (checked.current || !preferences.updates.autoCheck) return;
     if (HOST_TEST_BUILD || !canSelfUpdate(platform)) return;
     checked.current = true;
-    void checkSelfUpdate()
-      .then((check) => {
-        if (check) setAvailable(check);
-      })
-      .catch(() => {
-        // Aucun manifeste signé publié : on ne dérange pas l'utilisateur.
-      });
+    if (!shouldRunAutoUpdateCheck()) return;
+    // Recherche différée : l'application reste utilisable immédiatement, la
+    // requête réseau n'a lieu qu'une fois par jour et jamais hors ligne.
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      if (!shouldRunAutoUpdateCheck()) return;
+      markAutoUpdateAttempt();
+      void checkSelfUpdate()
+        .then((check) => {
+          if (check && !cancelled) setAvailable(check);
+        })
+        .catch(() => {
+          // Aucun manifeste signé publié : on ne dérange pas l'utilisateur.
+        });
+    }, AUTO_UPDATE_DELAY_MS);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [platform, preferences.updates.autoCheck]);
 
   const startInstall = async () => {

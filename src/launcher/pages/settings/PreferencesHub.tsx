@@ -1170,7 +1170,7 @@ export function PreferencesHub() {
                   </SettingRow>
                   <SettingRow
                     title="Chercher au démarrage"
-                    description="Vérifie une nouvelle version quand l’application s’ouvre."
+                    description="Après le démarrage (délai de 45 s), vérifie une nouvelle version une fois par jour au maximum, uniquement en ligne."
                     keywords="recherche automatique démarrage"
                     query={query}
                   >

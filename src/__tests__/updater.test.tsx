@@ -1,12 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { APP_VERSION } from '../config/env';
 import {
+  AUTO_UPDATE_INTERVAL_MS,
   canSelfUpdate,
   checkForUpdates,
   cleanNotes,
   compareVersions,
+  markAutoUpdateAttempt,
   pickAsset,
   pickLatestRelease,
+  shouldRunAutoUpdateCheck,
   updatePercent,
 } from '../launcher/updater';
 
@@ -127,5 +130,30 @@ describe('updater', () => {
   it('réserve la mise à jour en place au runtime natif', () => {
     expect(canSelfUpdate('windows')).toBe(false);
     expect(canSelfUpdate('android')).toBe(false);
+  });
+
+  it('limite la recherche automatique à une fois par 24 h et la coupe hors ligne', () => {
+    const values = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: (key: string, value: string) => {
+        values.set(key, value);
+      },
+    };
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    const start = 1_800_000_000_000;
+    expect(shouldRunAutoUpdateCheck(start, storage)).toBe(true);
+
+    markAutoUpdateAttempt(start, storage);
+    expect(shouldRunAutoUpdateCheck(start + 1_000, storage)).toBe(false);
+    expect(shouldRunAutoUpdateCheck(start + AUTO_UPDATE_INTERVAL_MS - 1, storage)).toBe(false);
+    expect(shouldRunAutoUpdateCheck(start + AUTO_UPDATE_INTERVAL_MS, storage)).toBe(true);
+
+    values.set('gl.launcher.update-auto-check.v1', '{corrompu');
+    expect(shouldRunAutoUpdateCheck(start, storage)).toBe(true);
+
+    online.mockReturnValue(false);
+    expect(shouldRunAutoUpdateCheck(start + AUTO_UPDATE_INTERVAL_MS * 2, storage)).toBe(false);
+    online.mockRestore();
   });
 });
