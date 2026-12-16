@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   STEAM_IMAGE_PATHS,
   matchAutoCover,
   parseAppCatalogFile,
   parseGameIndexText,
+  resetCoverCatalogCache,
+  resolveAutoCover,
   steamCoverUrl,
   steamCoverUrls,
 } from '@/launcher/covers/catalog';
@@ -111,5 +113,33 @@ describe('catalogue de jaquettes', () => {
       kind: 'app',
       style: 'color',
     });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.localStorage.clear();
+    resetCoverCatalogCache();
+  });
+
+  it('met en cache les correspondances et évite de relire le catalogue', async () => {
+    const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('steam-index.txt')) {
+        return { ok: true, text: async () => 'portal 2\t620\n' } as Response;
+      }
+      return { ok: true, json: async () => ({ apps: {} }) } as Response;
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const first = await resolveAutoCover('Portal 2');
+    expect(first?.url).toBe(steamCoverUrl(620));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+
+    // Laisse le cache persistant s'écrire, puis simule un redémarrage.
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    resetCoverCatalogCache();
+    const second = await resolveAutoCover('Portal 2');
+    expect(second?.url).toBe(steamCoverUrl(620));
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
