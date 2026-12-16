@@ -12,11 +12,7 @@ export default defineConfig({
       '@shared/types': path.resolve(import.meta.dirname, './shared/types/index.ts'),
     },
   },
-  // Monaco et esbuild-wasm chargent leurs workers et wasm depuis le bundle.
-  // FFmpeg est exclu de l'optimisation pour garder ses workers locaux.
-  optimizeDeps: {
-    exclude: ['@ffmpeg/ffmpeg', '@ffmpeg/core', 'monaco-editor'],
-  },
+  // Le catalogue de jaquettes charge son worker ES depuis le bundle.
   worker: {
     format: 'es',
   },

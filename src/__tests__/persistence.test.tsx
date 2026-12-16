@@ -6,16 +6,12 @@ import {
 import { useCustomizerStore } from '@/launcher/customizer/store';
 import { mergePreferences, usePreferencesStore } from '@/launcher/preferences';
 import { useStudiosStore } from '@/launcher/studios/store';
-import { useRenderQueueStore } from '@/studio/renderQueue';
-import { useStudioStore } from '@/studio/store';
 import { useThemeStore } from '@/stores/themeStore';
 
 const initial = {
   preferences: usePreferencesStore.getState(),
   accountPreferences: useAccountPreferencesStore.getState(),
   customizer: useCustomizerStore.getState(),
-  studio: useStudioStore.getState(),
-  renderQueue: useRenderQueueStore.getState(),
   studios: useStudiosStore.getState(),
   theme: useThemeStore.getState(),
 };
@@ -28,14 +24,12 @@ afterEach(() => {
   usePreferencesStore.setState(initial.preferences, true);
   useAccountPreferencesStore.setState(initial.accountPreferences, true);
   useCustomizerStore.setState(initial.customizer, true);
-  useStudioStore.setState(initial.studio, true);
-  useRenderQueueStore.setState(initial.renderQueue, true);
   useStudiosStore.setState(initial.studios, true);
   useThemeStore.setState(initial.theme, true);
   window.localStorage.clear();
 });
 
-describe('persistance des sept stores', () => {
+describe('persistance des cinq stores', () => {
   it('fusionne les préférences sans perdre les réglages ni les données', () => {
     const merged = mergePreferences({
       updates: { autoCheck: false } as never,
@@ -135,45 +129,6 @@ describe('persistance des sept stores', () => {
     expect(state.jellyEnabled).toBe(true);
     expect(state.jellyIntensity).toBe(60);
     expect(state.dedsecUnlocked).toBe(true);
-  });
-
-  it('conserve les outils installés du Studio', async () => {
-    writePersisted(
-      'gl.launcher.studio.v1',
-      {
-        installed: { model: false, photo: true, video: true, code: false },
-        lastOpened: 'photo',
-      },
-      0,
-    );
-    await useStudioStore.persist.rehydrate();
-    const state = useStudioStore.getState();
-    expect(state.installed).toEqual({ model: false, photo: true, video: true, code: false });
-    expect(state.lastOpened).toBe('photo');
-  });
-
-  it('filtre les travaux de rendu invalides sans perdre les valides', async () => {
-    writePersisted(
-      'gl.studio.render-queue.v1',
-      {
-        jobs: [
-          {
-            id: 'job-1',
-            tool: 'video',
-            label: 'Export 1080p',
-            status: 'done',
-            progress: 100,
-            createdAt: '2026-12-15T10:00:00.000Z',
-          },
-          { id: 'job-invalide', tool: 'inconnu', label: 'x', status: 'queued', progress: 0 },
-        ],
-      },
-      0,
-    );
-    await useRenderQueueStore.persist.rehydrate();
-    const jobs = useRenderQueueStore.getState().jobs;
-    expect(jobs).toHaveLength(1);
-    expect(jobs[0].id).toBe('job-1');
   });
 
   it('préserve les données des studios même si la liste des studios est vide', async () => {

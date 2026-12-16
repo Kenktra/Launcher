@@ -13,7 +13,6 @@ import {
   Rocket,
   RotateCcw,
   Search,
-  Sparkles,
   TrendingUp,
   Upload,
 } from 'lucide-react';
@@ -29,7 +28,6 @@ import {
   type LauncherPreferences,
   type LibraryView,
   type PreferenceSection,
-  type StudioPreset,
   type UpdateChannel,
 } from '@/launcher/preferences';
 
@@ -40,7 +38,6 @@ const SECTIONS: { id: SectionId; label: string; icon: typeof Library }[] = [
   { id: 'scan', label: 'Scan', icon: Radar },
   { id: 'launch', label: 'Lancement', icon: Rocket },
   { id: 'appearance', label: 'Interface', icon: LayoutDashboard },
-  { id: 'studio', label: 'Studio', icon: Sparkles },
   { id: 'progress', label: 'Progression', icon: TrendingUp },
   { id: 'updates', label: 'Mises à jour', icon: RefreshCw },
   { id: 'performance', label: 'Performance', icon: Gauge },
@@ -184,29 +181,6 @@ function SelectField<T extends string>({
         </option>
       ))}
     </select>
-  );
-}
-
-function TextField({
-  label,
-  value,
-  placeholder,
-  onChange,
-}: {
-  label: string;
-  value: string;
-  placeholder?: string;
-  onChange: (value: string) => void;
-}) {
-  return (
-    <input
-      type="text"
-      value={value}
-      placeholder={placeholder}
-      aria-label={label}
-      onChange={(event) => onChange(event.target.value)}
-      className="w-full rounded-lg border border-white/12 bg-black/20 px-3 py-2 text-sm text-ink-primary outline-none placeholder:text-ink-muted focus:border-accent/60 sm:w-64"
-    />
   );
 }
 
@@ -942,107 +916,6 @@ export function PreferencesHub() {
                 </SectionCard>
               );
 
-            case 'studio':
-              return (
-                <SectionCard
-                  key={section.id}
-                  id="studio"
-                  title="Studio"
-                  description="Valeurs par défaut des quatre ateliers : export, rendu et sauvegarde."
-                  onReset={() => resetSection('studio')}
-                >
-                  <SettingRow
-                    title="Préréglage d’export"
-                    description="Qualité appliquée par défaut aux nouveaux exports."
-                    keywords="export qualité web haute archive"
-                    query={query}
-                  >
-                    <SelectField<StudioPreset>
-                      label="Préréglage d’export"
-                      value={preferences.studio.preset}
-                      options={[
-                        { value: 'web', label: 'Web (léger)' },
-                        { value: 'high', label: 'Haute qualité' },
-                        { value: 'archive', label: 'Archive (maximal)' },
-                      ]}
-                      onChange={(value) => update('studio', { preset: value })}
-                    />
-                  </SettingRow>
-                  <SettingRow
-                    title="Dossier d’export"
-                    description="Nom du dossier proposé par défaut. Les exports restent sur cet appareil."
-                    keywords="dossier export destination"
-                    query={query}
-                  >
-                    <TextField
-                      label="Dossier d’export"
-                      value={preferences.studio.exportFolder}
-                      onChange={(value) => update('studio', { exportFolder: value })}
-                    />
-                  </SettingRow>
-                  <SettingRow
-                    title="File de rendus"
-                    description="Met les rendus longs en attente au lieu de bloquer l’atelier."
-                    keywords="rendu file attente"
-                    query={query}
-                  >
-                    <Toggle
-                      label="File de rendus"
-                      checked={preferences.studio.queueRenders}
-                      onChange={(checked) => update('studio', { queueRenders: checked })}
-                    />
-                  </SettingRow>
-                  <SettingRow
-                    title="Aperçu avant / après"
-                    description="Montre le résultat à côté de l’image d’origine dans l’atelier photo."
-                    keywords="aperçu comparaison avant après"
-                    query={query}
-                  >
-                    <Toggle
-                      label="Aperçu avant / après"
-                      checked={preferences.studio.beforeAfter}
-                      onChange={(checked) => update('studio', { beforeAfter: checked })}
-                    />
-                  </SettingRow>
-                  <SettingRow
-                    title="Sauvegarde automatique"
-                    description="Enregistre le projet en cours après chaque modification."
-                    keywords="sauvegarde auto projet"
-                    query={query}
-                  >
-                    <Toggle
-                      label="Sauvegarde automatique"
-                      checked={preferences.studio.autosave}
-                      onChange={(checked) => update('studio', { autosave: checked })}
-                    />
-                  </SettingRow>
-                  <SettingRow
-                    title="Bibliothèque d’assets partagée"
-                    description="Les images, polices et modèles importés sont proposés aux quatre ateliers."
-                    keywords="assets ressources partage"
-                    query={query}
-                  >
-                    <Toggle
-                      label="Bibliothèque d’assets partagée"
-                      checked={preferences.studio.sharedAssets}
-                      onChange={(checked) => update('studio', { sharedAssets: checked })}
-                    />
-                  </SettingRow>
-                  <SettingRow
-                    title="Garder les originaux"
-                    description="Conserve les fichiers importés après un export."
-                    keywords="originaux fichiers garder"
-                    query={query}
-                  >
-                    <Toggle
-                      label="Garder les originaux"
-                      checked={preferences.studio.keepOriginals}
-                      onChange={(checked) => update('studio', { keepOriginals: checked })}
-                    />
-                  </SettingRow>
-                </SectionCard>
-              );
-
             case 'progress':
               return (
                 <SectionCard
@@ -1374,7 +1247,7 @@ export function PreferencesHub() {
                   key={section.id}
                   id="data"
                   title="Données des réglages"
-                  description="Sauvegarde ou remise à zéro. Les jeux, les comptes et les projets Studio ne sont pas touchés."
+                  description="Sauvegarde ou remise à zéro. Les jeux, les comptes et les studios de jeux ne sont pas touchés."
                   onReset={resetAll}
                 >
                   <div className="grid gap-2 text-xs text-ink-secondary sm:grid-cols-2">

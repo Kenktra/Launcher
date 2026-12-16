@@ -11,7 +11,6 @@ import { persist } from 'zustand/middleware';
 
 export type LibraryView = 'grid' | 'list';
 export type Density = 'compact' | 'comfortable' | 'spacious';
-export type StudioPreset = 'web' | 'high' | 'archive';
 export type UpdateChannel = 'stable' | 'beta';
 
 export interface LibraryCollection {
@@ -80,15 +79,6 @@ export interface LauncherPreferences {
     focusRing: boolean;
     roundedCorners: boolean;
     hoverMask: boolean;
-  };
-  studio: {
-    preset: StudioPreset;
-    exportFolder: string;
-    queueRenders: boolean;
-    beforeAfter: boolean;
-    autosave: boolean;
-    sharedAssets: boolean;
-    keepOriginals: boolean;
   };
   progress: {
     weeklyGoalMinutes: number;
@@ -167,15 +157,6 @@ const DEFAULT_PREFERENCES_VALUE: LauncherPreferences = {
     focusRing: true,
     roundedCorners: true,
     hoverMask: false,
-  },
-  studio: {
-    preset: 'web',
-    exportFolder: 'Téléchargements',
-    queueRenders: true,
-    beforeAfter: true,
-    autosave: true,
-    sharedAssets: true,
-    keepOriginals: true,
   },
   progress: {
     weeklyGoalMinutes: 300,
