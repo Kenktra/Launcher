@@ -144,7 +144,7 @@ Autres changements transverses : `App.tsx` (routes et import différé de `HomeP
 - **7 badges manuels** attribuables uniquement par un **super-administrateur** : Fondateur (Légendaire), Développeur (Épique), Créateur de studio (Rare), Bêta-testeur (Rare), Participant événement (Rare, Événements), Récompense spéciale (Légendaire), Distinction de l'administration (Épique, Distinctions).
 - Chaque badge possède un nom, une description, une icône, une catégorie, une rareté, une condition, et pour chaque obtention une **date**, une **origine** (automatique ou pseudo de l'administrateur), une **note facultative** (200 caractères) et un **statut masqué/visible**.
 - Les badges automatiques ne peuvent pas être retirés manuellement ; leur attribution est datée et conservée. Les badges manuels peuvent être attribués et révoqués ; l'action est refusée si l'appelant n'est pas super-administrateur (vérification Rust via le compte local actif, et équivalent dans le moteur local).
-- Le joueur choisit jusqu'à **6 badges mis en avant** (affichés en priorité sur son profil et sa carte) et peut **masquer** un badge ; un badge masqué disparaît des vues publiques et de l'activité visible.
+- Le joueur choisit jusqu'à **6 badges mis en avant** (affichés en priorité sur son profil et sa carte) et peut **masquer** un badge ; un badge masqué disparaît des vues publiques. Les événements « badge obtenu » d'un badge masqué, privé ou révoqué sont retirés du flux d'activité, et la révocation supprime aussi l'événement stocké en base.
 - L'ancien module `profileBadges.tsx` a été supprimé et remplacé par `BadgesSummary.tsx`, qui lit les badges réels du store communautaire et s'affiche dans le profil, la barre latérale, Ma progression, le centre de contrôle et les pages de comptes.
 
 ---
@@ -161,7 +161,7 @@ Autres changements transverses : `App.tsx` (routes et import différé de `HomeP
   - pour chaque jeu : la pochette, le nom, la plateforme ou l'origine, et un lien direct vers la fiche `/catalog/:gameId` ;
   - un lien vers la bibliothèque.
 - Exemple vérifié en test : deux bibliothèques de 8 et 6 identifiants partageant 6 identifiants donnent 6 jeux en commun, 2 uniques au premier, 0 unique au second.
-- **Confidentialité** : si la bibliothèque de l'autre joueur n'est pas visible (privée, ou amis uniquement sans amitié acceptée), le backend ne transmet pas la liste (`libraryGameIds: null`) et la page affiche un message de bibliothèque non partagée ; aucun jeu privé n'est révélé. La comparaison n'est possible que si les deux bibliothèques sont visibles pour le lecteur.
+- **Confidentialité** : si la bibliothèque de l'autre joueur n'est pas visible (privée, ou amis uniquement sans amitié acceptée), le backend ne transmet pas la liste (`libraryGameIds: null`) et la page affiche un message de bibliothèque non partagée ; aucun jeu privé n'est révélé. La comparaison n'est possible que si les deux bibliothèques sont visibles pour le lecteur. De même, les événements d'activité « jeu ajouté » ne sont jamais transmis à un lecteur qui ne peut pas voir la bibliothèque concernée.
 
 ---
 
@@ -179,6 +179,7 @@ Cinq axes indépendants, chacun à trois niveaux (`public`, `friends`, `private`
 
 - **`hideStatus`** : masque la présence en ligne (`online: null`) même pour les amis.
 - **Application côté serveur** : le backend Rust (et le moteur local avec les mêmes règles) calcule la relation d'amitié, puis projette le profil public en remplaçant les données interdites par `null` (statistiques, listes, badges) ; les événements d'activité sont filtrés à la source. L'interface ne reçoit jamais les données masquées.
+- **Activité dérivée** : même quand `activity` est public, un événement « jeu ajouté » n'est projeté que si `library` est visible pour le lecteur ; un événement « badge obtenu » exige `badges` visible et un badge actuellement obtenu et non masqué. La révocation d'un badge manuel supprime l'événement « badge obtenu » correspondant dans la base. Règle identique dans le backend Rust et le moteur local.
 - **Validation** : seules les valeurs `public`, `friends`, `private` sont acceptées par `validatePrivacyPatch` et par le backend ; toute autre valeur est rejetée.
 - Les réglages sont modifiables dans **Mon profil → Personnalisation** et enregistrés avec le profil.
 
@@ -221,6 +222,7 @@ Cinq axes indépendants, chacun à trois niveaux (`public`, `friends`, `private`
 - Enregistrées dans `apps/desktop/src-tauri/src/lib.rs` et implémentées dans `commands.rs` (175 lignes ajoutées).
 - **Frontière de confiance** : le backend identifie l'acteur à partir du compte local actif (réglages `local_accounts` / `local_profile` de la base), ignore tout rôle fourni par l'interface et revérifie l'autorisation `super-admin` pour l'attribution et la révocation manuelles.
 - Validations côté Rust : format et unicité du pseudo, longueurs, URL sociales, données d'image (type MIME, taille décodée, limites), appartenance des favoris à la bibliothèque, nombre maximal de favoris et de badges mis en avant, transitions d'amitié valides, protection contre l'auto-demande et les doublons.
+- Projection de l'activité côté Rust : un événement `game_added` est exclu si la bibliothèque de l'acteur n'est pas visible pour le lecteur ; un événement `badge_earned` est exclu si les badges ne sont pas visibles ou si le badge est masqué ou absent (révoqué). `revoke_badge` supprime l'événement correspondant dans la même transaction.
 - Le pont `src/launcher/bridge.ts` expose les mêmes 12 opérations ; en navigateur (et pour les tests jsdom), il bascule sur `localBackend.ts` (clé `gl.launcher.community.v2`) qui applique les mêmes règles de validation, de confidentialité et de permissions. Sur bureau, les commandes Tauri sont la seule voie d'accès aux données.
 
 ### 9.3 Portée et limites vérifiées
@@ -237,17 +239,17 @@ Cinq axes indépendants, chacun à trois niveaux (`public`, `friends`, `private`
 | Commande | Résultat |
 |---|---|
 | `bun run lint` (`tsc --noEmit`) | Réussi (0 erreur) |
-| `bun run test:ui` (`vitest run`) | **11 fichiers, 106 tests réussis**, 0 échec |
-| `cargo test -p launcher-core` | **32 tests réussis**, 0 échec (6 unitaires, 13 `tests/community.rs`, 13 `tests/core.rs`) |
-| `bun run build` (Vite) | Réussi — 1 780 modules, bundle principal 712,66 Ko (gzip 207,71 Ko) |
+| `bun run test:ui` (`vitest run`) | **11 fichiers, 107 tests réussis**, 0 échec |
+| `cargo test -p launcher-core` | **33 tests réussis**, 0 échec (6 unitaires, 14 `tests/community.rs`, 13 `tests/core.rs`) |
+| `bun run build` (Vite) | Réussi — 1 780 modules, bundle principal 713,21 Ko (gzip 207,85 Ko) |
 | `node scripts/version.mjs check` | OK — 1.5.31 dans les 6 fichiers de version |
 
-**Nouveaux tests UI (`src/__tests__/community.test.tsx`, 28 tests)** couvrant la section 11 :
+**Nouveaux tests UI (`src/__tests__/community.test.tsx`, 29 tests)** couvrant la section 11 :
 
 - création et modification d'un profil (pseudo affiché, pseudo unique, bio, confidentialité, liens) ; unicité du pseudo (y compris casse et normalisation) ; modification du pseudo unique sans perte des relations ni de l'identité interne ;
 - ajout, modification, recadrage simulé et suppression d'avatar ; validation des formats, dimensions et tailles ; ajout et retrait de bannière ; formes d'affichage ;
 - badges automatiques (conditions réelles) et manuels, attribution/révocation réservée au super administrateur, badge masqué, badge mis en avant ;
-- confidentialité : bibliothèque publique / amis / privée, activité, badges, temps de jeu, amis, statut masqué ; absence de fuite de jeux privés dans la comparaison ;
+- confidentialité : bibliothèque publique / amis / privée, activité, badges, temps de jeu, amis, statut masqué ; absence de fuite de jeux privés dans la comparaison et dans le flux d'activité (jeu ajouté masqué avec bibliothèque privée ou amis uniquement, badge masqué, privé ou révoqué) ;
 - recherche d'utilisateurs, demande d'ami, acceptation, refus, annulation, retrait ; présence en ligne ;
 - comparaison des bibliothèques par identifiants : jeux en commun, uniquement chez moi, uniquement chez l'autre, filtres et liens vers les fiches ;
 - suppression des quatre éditeurs : routes absentes, pages et modules supprimés, paquets absents de `package.json`, `BACKGROUND_PAGE_KEYS.has('studio')` faux ;
@@ -261,13 +263,15 @@ Cinq axes indépendants, chacun à trois niveaux (`public`, `friends`, `private`
 - Pages parcourues : accueil (desktop et mobile), profil personnel (Aperçu, Badges, Personnalisation), profil public avec onglet Jeux en commun, Amis (desktop et mobile), Communauté, Catalogue, fiche de jeu, Téléchargements, Ma progression, Administration des badges (accès autorisé et accès refusé).
 - Jeu de données de contrôle : 8 jeux de l'appareil, 2 comptes locaux (`buffy`, `alex`) amis, bibliothèques de 8 et 6 jeux (6 en commun), demande d'amis entrante, badge manuel Fondateur, profils public/privé.
 - Un léger débordement de libellé dans l'accueil (« Toutes les demandes » tronqué en colonne étroite) et des libellés d'Accès rapides trop longs ont été corrigés à la suite de cette vérification.
+- **Corrections issues de l'audit unique** : le filtrage de confidentialité de l'activité (Rust et moteur local, 2 tests ajoutés) et la conversion de 157 tailles de texte en rem pour les nouveaux écrans ont été validés par `bun run lint`, `bun run test:ui` (107 tests), `cargo test -p launcher-core` (33 tests) et `bun run build` ; ils n'ont pas fait l'objet d'une nouvelle capture visuelle.
 - **Limites** : le rendu natif Tauri n'a pas pu être lancé ; le recadrage canvas réel de `ImageCropper` n'est couvert que par les fonctions de calcul et la validation, pas par une capture automatisée. Un avertissement React `act(...)` sans conséquence émis par le compagnon de visite subsiste dans le test de largeur.
+- Le compte `superadmin` local conserve son mot de passe par défaut documenté dans `docs/LOCAL_ADMIN.md` (authentification existante sur l'appareil, hors périmètre de cette mission). Les anciens écrans conservent leurs classes de taille en pixels préexistantes ; les nouveaux écrans (accueil, catalogue, téléchargements, communauté, profils) suivent désormais le réglage `textScale`.
 
 ---
 
 ## 11. Nombre de fichiers ajoutés, modifiés et supprimés
 
-Sur l'ensemble des 7 commits de code (de `92587b1` à `1e63353`, hors fichier de documentation) :
+Sur l'ensemble des commits de code (de `92587b1` à `433dc5e`, hors fichier de documentation) :
 
 | Catégorie | Nombre |
 |---|---|
@@ -280,21 +284,21 @@ Détail des suppressions : 11 fichiers `src/studio/*`, 4 ressources `public/stud
 
 Détail des ajouts : 8 fichiers `src/launcher/community/*`, 9 pages (`home`, `catalog`, `downloads`, `community`), `src/launcher/catalog/lookup.ts`, `src/__tests__/community.test.tsx`, `crates/launcher-core/src/community.rs`, `crates/launcher-core/tests/community.rs`.
 
-S'ajoute le présent rapport (`RAPPORT_REFONTE_UX_PROFILS.md`), soit **59 fichiers** au total avec la documentation. Les fichiers non suivis sans rapport avec la mission (`GAME_INSTALLER_AUDIT_REPORT.md`, `branding/`) n'ont pas été commités.
+Les deux commits de correction d'audit (`4d666c5`, `433dc5e`) ne créent ni ne suppriment aucun fichier : ils modifient des fichiers déjà comptés ci-dessus. S'ajoute le présent rapport (`RAPPORT_REFONTE_UX_PROFILS.md`), soit **59 fichiers** au total avec la documentation. Les fichiers non suivis sans rapport avec la mission (`GAME_INSTALLER_AUDIT_REPORT.md`, `branding/`) n'ont pas été commités.
 
 ---
 
 ## 12. Nombre de lignes ajoutées et supprimées
 
-Sur les 7 commits de code (`92587b1..1e63353`, hors documentation) :
+Sur les commits de code (`92587b1..433dc5e`, hors documentation) :
 
 | Mesure | Nombre |
 |---|---|
-| Lignes **ajoutées** (fichiers texte) | **12 222** |
-| Lignes **supprimées** (fichiers texte) | **4 623** |
+| Lignes **ajoutées** (fichiers texte, diff net) | **12 506** |
+| Lignes **supprimées** (fichiers texte, diff net) | **4 623** |
 | Images binaires supprimées | 4 (WebP, non comptées en lignes) |
 
-Répartition par commit :
+Répartition par commit (chiffres bruts de chaque commit) :
 
 | Commit | Ajouts | Suppressions |
 |---|---|---|
@@ -305,7 +309,12 @@ Répartition par commit :
 | `05d1c1e` | 338 | 836 |
 | `8bcaa63` | 3 | 3 785 |
 | `1e63353` | 935 | 0 |
-| **Total** | **12 222** | **4 623** |
+| `4d666c5` | 287 | 3 |
+| `433dc5e` | 157 | 157 |
+| **Somme brute des commits** | **12 666** | **4 783** |
+| **Diff net `92587b1..433dc5e` (référence)** | **12 506** | **4 623** |
+
+> La somme brute des commits dépasse le diff net de 160 lignes : des lignes ajoutées par les premiers commits ont été réécrites par les commits de correction et sont donc comptées dans les deux. Le diff net est la mesure de référence ; le fichier de rapport n'est pas inclus dans ces chiffres.
 
 ---
 
@@ -325,5 +334,7 @@ Répartition par commit :
 | `8bcaa63` | Suppression complète des quatre éditeurs et de leurs dépendances | `refactor(editors)!: supprimer les éditeurs photo, code, vidéo et 3D` | Codebuff `<noreply@codebuff.com>` | Poussé — `05d1c1e..8bcaa63` |
 | `1e63353` | Tests UI profils, confidentialité, comparaison, éditeurs supprimés | `test(community): couvrir profils, confidentialité, comparaison et suppression des éditeurs` | Codebuff `<noreply@codebuff.com>` | Poussé — `8bcaa63..1e63353` |
 | `6cba90e` | Rapport de refonte UX et profils | `docs: ajouter le rapport de refonte UX et des profils` | Codebuff `<noreply@codebuff.com>` | Poussé — `1e63353..6cba90e` |
+| `4d666c5` | Correction d'audit : activité filtrée selon la confidentialité de la bibliothèque et des badges (Rust + moteur local + tests) | `fix(community): masquer l'activité liée à une bibliothèque ou des badges non visibles` | Codebuff `<noreply@codebuff.com>` | Poussé — `55a67ef..4d666c5` |
+| `433dc5e` | Correction d'audit : tailles de texte des nouveaux écrans en rem (prise en compte de `textScale`) | `fix(ui): exprimer en rem les tailles de texte des nouveaux écrans` | Codebuff `<noreply@codebuff.com>` | Poussé — `4d666c5..433dc5e` |
 
-- **Push final** : chaque commit a été poussé en avance rapide sur `origin/main` ; la publication du commit `6cba90e` a été confirmée (`1e63353..6cba90e  HEAD -> main`). Un dernier commit de documentation (`docs: compléter le rapport avec le commit de documentation et le push`) met à jour ce tableau et ce paragraphe, puis est poussé à son tour ; la branche `main` locale et `origin/main` sont alors alignées.
+- **Push final** : chaque commit a été poussé en avance rapide sur `origin/main` ; les publications ont été confirmées de `92587b1..bbb3f62` jusqu'à `4d666c5..433dc5e  HEAD -> main`, en passant par `1e63353..6cba90e`, `6cba90e..55a67ef` et `55a67ef..4d666c5`. Un dernier commit de documentation (`docs: mettre à jour le rapport après l'audit et les corrections`) ajoute les corrections d'audit, les nouveaux chiffres et ces deux commits, puis est poussé à son tour ; la branche `main` locale et `origin/main` sont alors alignées.
