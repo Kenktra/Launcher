@@ -324,6 +324,6 @@ Répartition par commit :
 | `05d1c1e` | Nouvelle navigation par sections, routes, palette, fonds, centre de contrôle | `refactor(ui): réorganiser la navigation par sections et brancher les nouvelles pages` | Codebuff `<noreply@codebuff.com>` | Poussé — `8452ed1..05d1c1e` |
 | `8bcaa63` | Suppression complète des quatre éditeurs et de leurs dépendances | `refactor(editors)!: supprimer les éditeurs photo, code, vidéo et 3D` | Codebuff `<noreply@codebuff.com>` | Poussé — `05d1c1e..8bcaa63` |
 | `1e63353` | Tests UI profils, confidentialité, comparaison, éditeurs supprimés | `test(community): couvrir profils, confidentialité, comparaison et suppression des éditeurs` | Codebuff `<noreply@codebuff.com>` | Poussé — `8bcaa63..1e63353` |
-| _à compléter_ | Rapport de refonte UX et profils | `docs: ajouter le rapport de refonte UX et des profils` | Codebuff `<noreply@codebuff.com>` | _à compléter_ |
+| `6cba90e` | Rapport de refonte UX et profils | `docs: ajouter le rapport de refonte UX et des profils` | Codebuff `<noreply@codebuff.com>` | Poussé — `1e63353..6cba90e` |
 
-> Ce tableau est complété par un second commit de documentation dès que le commit du présent rapport est créé et poussé (hash et plage de push réels).
+- **Push final** : chaque commit a été poussé en avance rapide sur `origin/main` ; la publication du commit `6cba90e` a été confirmée (`1e63353..6cba90e  HEAD -> main`). Un dernier commit de documentation (`docs: compléter le rapport avec le commit de documentation et le push`) met à jour ce tableau et ce paragraphe, puis est poussé à son tour ; la branche `main` locale et `origin/main` sont alors alignées.
