@@ -13,6 +13,7 @@ import type {
   NotificationTone,
   OfferCollaboration,
   RecruitmentOffer,
+  ReleaseChannel,
   SecurityReport,
   Studio,
   StudioActivity,
@@ -24,6 +25,7 @@ import type {
   StudioNotification,
   StudioPermission,
   StudioProject,
+  StudioPublicationMeta,
   StudioRoleId,
   StudioTask,
   Submission,
@@ -86,6 +88,10 @@ export interface CreateGameInput {
   color: string;
   accent: string;
   bannerStyle: BannerStyle;
+  /** Métadonnées de l’assistant de publication (facultatives). */
+  publication?: StudioPublicationMeta;
+  /** Captures d’écran personnalisées (facultatives). */
+  screenshots?: { label: string; url?: string }[];
 }
 
 export interface SubmitGameInput {
@@ -98,6 +104,10 @@ export interface SubmitGameInput {
   fixes: string[];
   technical: string[];
   files: GameFile[];
+  channel?: ReleaseChannel;
+  prerequisites?: string;
+  platforms?: string[];
+  releaseNotes?: string;
 }
 
 interface StudiosData extends StudiosSeed {
@@ -1220,10 +1230,19 @@ export const useStudiosStore = create<StudiosState>()(
           color: input.color,
           accent: input.accent,
           bannerStyle: input.bannerStyle,
-          screenshots: [
-            { id: uid('ss'), label: 'Aperçu 1', from: input.color, to: input.accent },
-            { id: uid('ss'), label: 'Aperçu 2', from: input.accent, to: input.color },
-          ],
+          screenshots:
+            input.screenshots && input.screenshots.length > 0
+              ? input.screenshots.slice(0, 8).map((shot, index) => ({
+                  id: uid('ss'),
+                  label: shot.label.trim() || `Aperçu ${index + 1}`,
+                  from: input.color,
+                  to: input.accent,
+                  ...(shot.url ? { url: shot.url } : {}),
+                }))
+              : [
+                  { id: uid('ss'), label: 'Aperçu 1', from: input.color, to: input.accent },
+                  { id: uid('ss'), label: 'Aperçu 2', from: input.accent, to: input.color },
+                ],
           version: input.version.trim() || '0.1.0',
           minSpec: input.minSpec.trim(),
           recSpec: input.recSpec.trim(),
@@ -1242,6 +1261,7 @@ export const useStudiosStore = create<StudiosState>()(
           versions: [],
           changelogs: [],
           beta: null,
+          ...(input.publication ? { publication: { ...input.publication } } : {}),
         };
         set({
           games: [game, ...state.games],
@@ -1329,6 +1349,10 @@ export const useStudiosStore = create<StudiosState>()(
           features: cleanList(input.features),
           fixes: cleanList(input.fixes),
           technical: cleanList(input.technical),
+          channel: input.channel ?? 'stable',
+          prerequisites: input.prerequisites?.trim() ?? '',
+          platforms: cleanList(input.platforms ?? []),
+          releaseNotes: input.releaseNotes?.trim() ?? '',
           files,
           security: buildSecurityReport(files),
           internalNotes: '',
@@ -1503,11 +1527,14 @@ export const useStudiosStore = create<StudiosState>()(
         );
         const versionEntry = {
           version: submission.version,
-          notes: submission.notes,
+          notes: submission.notes || submission.releaseNotes || '',
           createdAt: andDate,
           submittedBy: submission.submittedBy,
           status: 'published' as const,
           files,
+          channel: submission.channel ?? ('stable' as const),
+          prerequisites: submission.prerequisites ?? '',
+          platforms: submission.platforms ?? [],
         };
         const changelog = changelogFromSubmission(
           submission.version,

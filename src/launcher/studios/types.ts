@@ -105,6 +105,26 @@ export interface GameScreenshot {
   label: string;
   from: string;
   to: string;
+  /** Image réelle fournie par l’assistant de publication (facultative). */
+  url?: string;
+}
+
+/** Type de version choisie lors de la publication. */
+export type ReleaseChannel = 'stable' | 'alpha' | 'beta' | 'early-access';
+
+/** Métadonnées publiques saisies dans l’assistant de publication. */
+export interface StudioPublicationMeta {
+  developer: string;
+  tags: string[];
+  languages: string[];
+  platforms: string[];
+  logoUrl?: string;
+  coverUrl?: string;
+  iconUrl?: string;
+  videoUrl?: string;
+  launchArgs?: string;
+  launchWorkdir?: string;
+  dependencies?: string[];
 }
 
 export interface GameFile {
@@ -121,6 +141,12 @@ export interface GameVersion {
   submittedBy: string;
   status: 'published' | 'superseded';
   files: GameFile[];
+  /** Canal de publication (stable par défaut pour les données existantes). */
+  channel?: ReleaseChannel;
+  /** Prérequis techniques annoncés pour cette version. */
+  prerequisites?: string;
+  /** Plateformes prises en charge par cette version. */
+  platforms?: string[];
 }
 
 export interface Changelog {
@@ -225,6 +251,8 @@ export interface StudioGame {
   versions: GameVersion[];
   changelogs: Changelog[];
   beta: BetaProgram | null;
+  /** Métadonnées publiques de l’assistant de publication (facultatives). */
+  publication?: StudioPublicationMeta;
 }
 
 export type SubmissionKind = 'first-release' | 'update';
@@ -272,6 +300,11 @@ export interface Submission {
   features: string[];
   fixes: string[];
   technical: string[];
+  /** Canal demandé pour la version soumise (stable par défaut). */
+  channel?: ReleaseChannel;
+  prerequisites?: string;
+  platforms?: string[];
+  releaseNotes?: string;
   files: SubmissionFile[];
   security: SecurityReport;
   internalNotes: string;
