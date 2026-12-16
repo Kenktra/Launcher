@@ -3,10 +3,27 @@ use crate::error::{CoreError, CoreResult};
 use crate::models::Palette;
 use sha2::{Digest, Sha256};
 use std::cmp::Reverse;
+use std::fs::File;
+use std::io::Read;
 use std::path::Path;
 
+/// Bornes de décodage : une jaquette de jeu reste une image raisonnable, et
+/// une image piégée ne doit pas pouvoir réserver des centaines de mégaoctets.
+const MAX_IMAGE_DIMENSION: u32 = 16_384;
+const MAX_DECODE_ALLOC: u64 = 256 * 1024 * 1024;
+
+fn decode_bounded(path: &Path) -> CoreResult<image::DynamicImage> {
+    let mut reader = image::ImageReader::open(path)?.with_guessed_format()?;
+    let mut limits = image::Limits::default();
+    limits.max_image_width = Some(MAX_IMAGE_DIMENSION);
+    limits.max_image_height = Some(MAX_IMAGE_DIMENSION);
+    limits.max_alloc = Some(MAX_DECODE_ALLOC);
+    reader.limits(limits);
+    Ok(reader.decode()?)
+}
+
 pub fn extract_palette_from_path(path: impl AsRef<Path>, count: usize) -> CoreResult<Palette> {
-    let image = image::open(path.as_ref())?;
+    let image = decode_bounded(path.as_ref())?;
     let thumbnail = image.thumbnail(128, 128).to_rgb8();
     let pixels: Vec<[u8; 3]> = thumbnail.pixels().map(|pixel| pixel.0).collect();
     extract_palette_from_rgb(&pixels, count)
@@ -15,7 +32,7 @@ pub fn extract_palette_from_path(path: impl AsRef<Path>, count: usize) -> CoreRe
 /// Pixels RGBA d'une vignette recadrée 16:9. Le frontend applique son
 /// clusterer OKLab, pour que le natif et le navigateur suivent les mêmes règles.
 pub fn cover_pixels(path: impl AsRef<Path>, width: u32, height: u32) -> CoreResult<Vec<u8>> {
-    let image = image::open(path.as_ref())?;
+    let image = decode_bounded(path.as_ref())?;
     let resized = image.resize_to_fill(
         width.max(1),
         height.max(1),
@@ -97,8 +114,7 @@ pub fn extract_and_cache_palette(
     path: impl AsRef<Path>,
     count: usize,
 ) -> CoreResult<Palette> {
-    let bytes = std::fs::read(path.as_ref())?;
-    let digest = sha256_bytes(&bytes);
+    let digest = sha256_file(path.as_ref())?;
     let cache_key = format!("{digest}:{}", count.clamp(1, 16));
     if let Some(cached) = db.get_cached_palette(&cache_key)? {
         return Ok(cached);
@@ -114,9 +130,19 @@ pub fn sha256_bytes(bytes: &[u8]) -> String {
     format!("{:x}", hasher.finalize())
 }
 
+/// Hache un fichier en flux : le contenu n'est jamais chargé entier en RAM.
 pub fn sha256_file(path: impl AsRef<Path>) -> CoreResult<String> {
-    let bytes = std::fs::read(path.as_ref())?;
-    Ok(sha256_bytes(&bytes))
+    let mut file = File::open(path.as_ref())?;
+    let mut hasher = Sha256::new();
+    let mut buffer = [0u8; 64 * 1024];
+    loop {
+        let read = file.read(&mut buffer)?;
+        if read == 0 {
+            break;
+        }
+        hasher.update(&buffer[..read]);
+    }
+    Ok(format!("{:x}", hasher.finalize()))
 }
 
 fn channel_ranges(bucket: &[[u8; 3]]) -> [u8; 3] {

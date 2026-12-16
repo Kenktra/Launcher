@@ -134,8 +134,12 @@ impl Database {
     }
 
     fn from_connection(conn: Connection) -> CoreResult<Self> {
+        conn.busy_timeout(std::time::Duration::from_secs(5))?;
         conn.execute_batch("PRAGMA foreign_keys = ON;")?;
         let _ = conn.pragma_update(None, "journal_mode", "WAL");
+        // WAL + NORMAL : les transactions par lot restent durables entre deux
+        // points de contrôle sans payer un fsync complet à chaque écriture.
+        let _ = conn.pragma_update(None, "synchronous", "NORMAL");
         let db = Self { conn };
         db.migrate()?;
         Ok(db)
@@ -404,57 +408,35 @@ impl Database {
     }
 
     pub fn upsert_scan_candidate(&mut self, candidate: &ScanCandidate) -> CoreResult<ScanStatus> {
-        let existing: Option<String> = self
+        upsert_scan_candidate_conn(&self.conn, candidate)
+    }
+
+    /// Écrit un lot de candidats dans une seule transaction : le scan ne
+    /// verrouille la base qu'une fois par lot, pas pendant tout le parcours.
+    pub fn upsert_scan_candidates(&mut self, candidates: &[ScanCandidate]) -> CoreResult<()> {
+        if candidates.is_empty() {
+            return Ok(());
+        }
+        let tx = self.conn.transaction()?;
+        for candidate in candidates {
+            upsert_scan_candidate_conn(&tx, candidate)?;
+        }
+        tx.commit()?;
+        Ok(())
+    }
+
+    pub fn get_scan_result(&self, stable_key: &str) -> CoreResult<Option<ScanResult>> {
+        let result = self
             .conn
             .query_row(
-                "SELECT status FROM scan_results WHERE stable_key = ?1",
-                params![candidate.stable_key],
-                |row| row.get(0),
+                "SELECT stable_key, title, path, platform, source, status, size_bytes,
+                        modified_at, first_seen, last_seen, metadata_json
+                 FROM scan_results WHERE stable_key = ?1",
+                params![stable_key],
+                row_to_scan_result,
             )
             .optional()?;
-
-        let status = if self.is_banned(&candidate.stable_key)? {
-            ScanStatus::Banned
-        } else if self.is_ignored(&candidate.stable_key)? {
-            ScanStatus::Ignored
-        } else if existing.as_deref() == Some("added") {
-            ScanStatus::Added
-        } else if let Some(value) = existing.as_deref() {
-            ScanStatus::from_db(value)
-        } else {
-            ScanStatus::New
-        };
-
-        let timestamp = now();
-        self.conn.execute(
-            "INSERT INTO scan_results (
-                stable_key, title, path, platform, source, status, size_bytes, modified_at,
-                first_seen, last_seen, metadata_json
-             ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9, ?10)
-             ON CONFLICT(stable_key) DO UPDATE SET
-                title = excluded.title,
-                path = excluded.path,
-                platform = excluded.platform,
-                source = excluded.source,
-                status = ?6,
-                size_bytes = excluded.size_bytes,
-                modified_at = excluded.modified_at,
-                last_seen = excluded.last_seen,
-                metadata_json = excluded.metadata_json",
-            params![
-                candidate.stable_key,
-                candidate.title,
-                candidate.path.to_string_lossy(),
-                candidate.platform.as_str(),
-                candidate.source.as_str(),
-                status.as_str(),
-                candidate.size_bytes as i64,
-                candidate.modified_at,
-                timestamp,
-                serde_json::to_string(&candidate.metadata)?,
-            ],
-        )?;
-        Ok(status)
+        Ok(result)
     }
 
     pub fn list_scan_results(&self, status: Option<ScanStatus>) -> CoreResult<Vec<ScanResult>> {
@@ -738,6 +720,78 @@ impl Database {
         )?;
         Ok(())
     }
+}
+
+fn upsert_scan_candidate_conn(
+    conn: &Connection,
+    candidate: &ScanCandidate,
+) -> CoreResult<ScanStatus> {
+    let existing: Option<String> = conn
+        .query_row(
+            "SELECT status FROM scan_results WHERE stable_key = ?1",
+            params![candidate.stable_key],
+            |row| row.get(0),
+        )
+        .optional()?;
+    let banned: bool = conn
+        .query_row(
+            "SELECT 1 FROM bans WHERE stable_key = ?1",
+            params![candidate.stable_key],
+            |row| row.get::<_, i64>(0),
+        )
+        .optional()?
+        .is_some();
+    let ignored: bool = conn
+        .query_row(
+            "SELECT 1 FROM ignored WHERE stable_key = ?1",
+            params![candidate.stable_key],
+            |row| row.get::<_, i64>(0),
+        )
+        .optional()?
+        .is_some();
+
+    let status = if banned {
+        ScanStatus::Banned
+    } else if ignored {
+        ScanStatus::Ignored
+    } else if existing.as_deref() == Some("added") {
+        ScanStatus::Added
+    } else if let Some(value) = existing.as_deref() {
+        ScanStatus::from_db(value)
+    } else {
+        ScanStatus::New
+    };
+
+    let timestamp = now();
+    conn.execute(
+        "INSERT INTO scan_results (
+            stable_key, title, path, platform, source, status, size_bytes, modified_at,
+            first_seen, last_seen, metadata_json
+         ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?9, ?10)
+         ON CONFLICT(stable_key) DO UPDATE SET
+            title = excluded.title,
+            path = excluded.path,
+            platform = excluded.platform,
+            source = excluded.source,
+            status = ?6,
+            size_bytes = excluded.size_bytes,
+            modified_at = excluded.modified_at,
+            last_seen = excluded.last_seen,
+            metadata_json = excluded.metadata_json",
+        params![
+            candidate.stable_key,
+            candidate.title,
+            candidate.path.to_string_lossy(),
+            candidate.platform.as_str(),
+            candidate.source.as_str(),
+            status.as_str(),
+            candidate.size_bytes as i64,
+            candidate.modified_at,
+            timestamp,
+            serde_json::to_string(&candidate.metadata)?,
+        ],
+    )?;
+    Ok(status)
 }
 
 fn row_to_game(row: &Row<'_>) -> rusqlite::Result<Game> {

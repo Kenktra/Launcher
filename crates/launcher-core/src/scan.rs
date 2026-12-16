@@ -1,17 +1,26 @@
 use crate::db::Database;
 use crate::error::CoreResult;
 use crate::heuristics::{classify_dir, classify_file, is_app_bundle, is_excluded};
-use crate::models::{ScanOptions, ScanProgress, ScanSummary};
+use crate::models::{ScanCandidate, ScanOptions, ScanProgress, ScanSummary};
 use std::sync::atomic::Ordering;
 use std::time::Instant;
 use walkdir::WalkDir;
 
-pub fn scan(
-    db: &mut Database,
+/// Parcours les racines demandées sans toucher à la base : les candidats sont
+/// regroupés puis remis à `flush` par lots. L'appelant peut ainsi verrouiller
+/// SQLite le temps d'une transaction par lot au lieu de tout le scan.
+pub fn scan_batched<P, F>(
     options: &ScanOptions,
-    mut progress: impl FnMut(&ScanProgress),
-) -> CoreResult<ScanSummary> {
+    mut progress: P,
+    mut flush: F,
+) -> CoreResult<ScanSummary>
+where
+    P: FnMut(&ScanProgress),
+    F: FnMut(Vec<ScanCandidate>) -> CoreResult<()>,
+{
     let started = Instant::now();
+    let batch_size = options.batch_size.max(1);
+    let mut batch: Vec<ScanCandidate> = Vec::with_capacity(batch_size);
     let mut scanned = 0u64;
     let mut candidates = 0u64;
     let mut errors = 0u64;
@@ -58,9 +67,12 @@ pub fn scan(
             if entry.file_type().is_dir() {
                 if is_app_bundle(path) {
                     if let Some(candidate) = classify_dir(path) {
-                        db.upsert_scan_candidate(&candidate)?;
+                        last_path = Some(candidate.path.to_string_lossy().to_string());
+                        batch.push(candidate);
                         candidates += 1;
-                        last_path = Some(path.to_string_lossy().to_string());
+                        if batch.len() >= batch_size {
+                            flush(std::mem::take(&mut batch))?;
+                        }
                     }
                     iterator.skip_current_dir();
                 }
@@ -84,9 +96,12 @@ pub fn scan(
             }
 
             if let Some(candidate) = classify_file(path, &metadata) {
-                db.upsert_scan_candidate(&candidate)?;
+                last_path = Some(candidate.path.to_string_lossy().to_string());
+                batch.push(candidate);
                 candidates += 1;
-                last_path = Some(path.to_string_lossy().to_string());
+                if batch.len() >= batch_size {
+                    flush(std::mem::take(&mut batch))?;
+                }
             }
 
             if options.progress_every > 0 && scanned % options.progress_every == 0 {
@@ -99,6 +114,10 @@ pub fn scan(
                 });
             }
         }
+    }
+
+    if !batch.is_empty() {
+        flush(std::mem::take(&mut batch))?;
     }
 
     let summary = ScanSummary {
@@ -117,4 +136,14 @@ pub fn scan(
         elapsed_ms: summary.duration_ms,
     });
     Ok(summary)
+}
+
+/// Variante historique : le scan écrit directement dans la base fournie.
+/// Les écritures restent groupées en transactions par lot.
+pub fn scan(
+    db: &mut Database,
+    options: &ScanOptions,
+    progress: impl FnMut(&ScanProgress),
+) -> CoreResult<ScanSummary> {
+    scan_batched(options, progress, |batch| db.upsert_scan_candidates(&batch))
 }

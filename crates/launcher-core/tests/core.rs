@@ -7,7 +7,7 @@ use launcher_core::models::{
     AddGameInput, LaunchKind, Platform, ScanOptions, ScanSource, ScanStatus, SyncGame,
 };
 use launcher_core::palette::{extract_and_cache_palette, extract_palette_from_path, sha256_bytes};
-use launcher_core::scan::scan;
+use launcher_core::scan::{scan, scan_batched};
 use launcher_core::sync::{apply_remote_game, build_sync_payload};
 use serde_json::json;
 use std::fs;
@@ -145,6 +145,51 @@ fn scan_finds_games_and_applies_exclusions() {
     assert!(!results
         .iter()
         .any(|item| item.title.eq_ignore_ascii_case("Skipped Game")));
+}
+
+#[test]
+fn scan_batched_flushes_bounded_batches_and_persists_them() {
+    let dir = tempdir().unwrap();
+    let root = dir.path().join("root");
+    fs::create_dir_all(&root).unwrap();
+    for index in 0..5 {
+        write_desktop(
+            &root.join(format!("Batch{index}.desktop")),
+            &format!("Batch Game {index}"),
+            "/bin/true",
+        );
+    }
+
+    let mut options = ScanOptions::for_roots(vec![root]);
+    options.batch_size = 2;
+    options.progress_every = 1;
+    let mut batches: Vec<Vec<launcher_core::ScanCandidate>> = Vec::new();
+    let summary = scan_batched(&options, |_| {}, |batch| {
+        batches.push(batch);
+        Ok(())
+    })
+    .unwrap();
+
+    assert_eq!(summary.candidates, 5);
+    assert!(batches.len() >= 3, "batches={}", batches.len());
+    assert!(batches.iter().all(|batch| !batch.is_empty() && batch.len() <= 2));
+    assert_eq!(
+        batches.iter().map(Vec::len).sum::<usize>(),
+        summary.candidates as usize
+    );
+
+    let mut db = Database::open_in_memory().unwrap();
+    for batch in &batches {
+        db.upsert_scan_candidates(batch).unwrap();
+    }
+    let stored = db.list_scan_results(None).unwrap();
+    assert_eq!(stored.len(), 5);
+    let key = stored[0].stable_key.clone();
+    db.ignore(&key, "Batch Game 0").unwrap();
+    db.upsert_scan_candidates(&batches.concat()).unwrap();
+    let after = db.get_scan_result(&key).unwrap().unwrap();
+    assert_eq!(after.status, ScanStatus::Ignored);
+    assert!(db.get_scan_result("absent").unwrap().is_none());
 }
 
 #[test]

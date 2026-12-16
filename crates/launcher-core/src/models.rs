@@ -304,6 +304,8 @@ pub struct ScanOptions {
     pub max_size: u64,
     pub cancel: Arc<AtomicBool>,
     pub progress_every: u64,
+    /// Nombre de candidats écrits par transaction SQLite.
+    pub batch_size: usize,
 }
 
 impl Default for ScanOptions {
@@ -324,6 +326,7 @@ impl Default for ScanOptions {
             max_size: 50 * 1024 * 1024 * 1024,
             cancel: Arc::new(AtomicBool::new(false)),
             progress_every: 250,
+            batch_size: 200,
         }
     }
 }
