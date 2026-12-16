@@ -1,10 +1,8 @@
 import { normalizeCoverKey } from './normalize';
 import {
   COVER_DATA_VERSION,
+  loadCoverCatalog,
   matchAutoCover,
-  parseAppCatalogFile,
-  parseGameIndexText,
-  type AppCoverEntry,
   type CoverData,
   type CoverMatch,
 } from './catalogData';
@@ -20,7 +18,7 @@ const PERSIST_DELAY_MS = 400;
 
 interface PersistedMatches {
   version: number;
-  entries: Record<string, CoverMatch | null>;
+  entries: Record<string, CoverMatch>;
 }
 
 type WorkerReply =
@@ -56,7 +54,9 @@ function loadPersistedCache(): void {
     if (parsed.version !== COVER_DATA_VERSION || !parsed.entries) return;
     for (const [key, value] of Object.entries(parsed.entries)) {
       if (coverMatchCache.size >= MAX_COVER_MATCH_CACHE) break;
-      if (value === null || isCoverMatch(value)) coverMatchCache.set(key, value);
+      // Seules les correspondances positives sont persistées : une absence
+      // liée à un catalogue indisponible ne doit pas empoisonner le cache.
+      if (isCoverMatch(value)) coverMatchCache.set(key, value);
     }
   } catch {
     // Stockage indisponible ou corrompu : on repart d'un cache vide.
@@ -66,8 +66,10 @@ function loadPersistedCache(): void {
 function persistCache(): void {
   if (typeof window === 'undefined') return;
   try {
-    const entries: Record<string, CoverMatch | null> = {};
-    for (const [key, value] of coverMatchCache) entries[key] = value;
+    const entries: Record<string, CoverMatch> = {};
+    for (const [key, value] of coverMatchCache) {
+      if (value) entries[key] = value;
+    }
     const payload: PersistedMatches = { version: COVER_DATA_VERSION, entries };
     window.localStorage.setItem(MATCH_STORAGE_KEY, JSON.stringify(payload));
   } catch {
@@ -89,7 +91,7 @@ function rememberMatch(cacheKey: string, match: CoverMatch | null): void {
     const oldest = coverMatchCache.keys().next().value;
     if (oldest) coverMatchCache.delete(oldest);
   }
-  schedulePersist();
+  if (match) schedulePersist();
 }
 
 /* -------------------------------------------------------------------------- */
@@ -218,32 +220,14 @@ function queryWorker(title: string): Promise<WorkerOutcome> {
 
 let coverDataPromise: Promise<CoverData | null> | null = null;
 
-async function fetchCoverData(): Promise<CoverData | null> {
-  if (typeof fetch !== 'function') return null;
-  const base = import.meta.env.BASE_URL || '/';
-
-  try {
-    const [gamesResponse, appsResponse] = await Promise.all([
-      fetch(`${base}covers/steam-index.txt?v=${COVER_DATA_VERSION}`),
-      fetch(`${base}covers/apps.json?v=${COVER_DATA_VERSION}`),
-    ]);
-    const games = gamesResponse.ok ? parseGameIndexText(await gamesResponse.text()) : new Map();
-    let apps = new Map<string, AppCoverEntry>();
-    if (appsResponse.ok) {
-      try {
-        apps = parseAppCatalogFile(await appsResponse.json());
-      } catch {
-        apps = new Map();
-      }
-    }
-    return games.size > 0 || apps.size > 0 ? { games, apps } : null;
-  } catch {
-    return null;
-  }
-}
-
 function loadCoverData(): Promise<CoverData | null> {
-  if (!coverDataPromise) coverDataPromise = fetchCoverData();
+  if (!coverDataPromise) {
+    coverDataPromise = loadCoverCatalog(import.meta.env.BASE_URL || '/').then((data) => {
+      // Un échec n'est pas mis en cache : une requête ultérieure pourra réessayer.
+      if (!data) coverDataPromise = null;
+      return data;
+    });
+  }
   return coverDataPromise;
 }
 
@@ -279,13 +263,13 @@ export async function resolveAutoCover(rawTitle: string): Promise<CoverMatch | n
   if (coverMatchCache.has(cacheKey)) return coverMatchCache.get(cacheKey) ?? null;
 
   const fromWorker = await queryWorker(rawTitle);
-  let match: CoverMatch | null;
   if (fromWorker.ok) {
-    match = fromWorker.match;
-  } else {
-    const data = await loadCoverData();
-    match = data ? matchAutoCover(data, rawTitle) : null;
+    rememberMatch(cacheKey, fromWorker.match);
+    return fromWorker.match;
   }
+  const data = await loadCoverData();
+  if (!data) return null;
+  const match = matchAutoCover(data, rawTitle);
   rememberMatch(cacheKey, match);
   return match;
 }

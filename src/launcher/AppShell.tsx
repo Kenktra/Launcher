@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity,
@@ -539,7 +539,9 @@ export function LauncherShell() {
           data-screen={screenKey}
           className="mx-auto w-full max-w-7xl px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-28 lg:pt-8"
         >
-          <Outlet />
+          <Suspense fallback={<LoadingScreen label="Chargement de la page…" />}>
+            <Outlet />
+          </Suspense>
         </div>
       </main>
 

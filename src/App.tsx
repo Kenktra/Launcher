@@ -134,8 +134,7 @@ function StudioToolRoute({ appId, children }: { appId: StudioAppId; children: Re
 export default function App() {
   return (
     <HashRouter>
-      <Suspense fallback={<LoadingScreen label="Chargement de la page…" />}>
-        <Routes>
+      <Routes>
           <Route path="/welcome" element={<WelcomePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route element={<LauncherShell />}>
@@ -205,8 +204,7 @@ export default function App() {
             </Route>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Suspense>
+      </Routes>
       <VisualEditor />
     </HashRouter>
   );

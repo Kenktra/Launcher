@@ -407,10 +407,6 @@ impl Database {
         Ok(found.is_some())
     }
 
-    pub fn upsert_scan_candidate(&mut self, candidate: &ScanCandidate) -> CoreResult<ScanStatus> {
-        upsert_scan_candidate_conn(&self.conn, candidate)
-    }
-
     /// Écrit un lot de candidats dans une seule transaction : le scan ne
     /// verrouille la base qu'une fois par lot, pas pendant tout le parcours.
     pub fn upsert_scan_candidates(&mut self, candidates: &[ScanCandidate]) -> CoreResult<()> {

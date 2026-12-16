@@ -33,15 +33,16 @@ pub struct HostStatus {
 }
 
 #[cfg(feature = "host-test")]
+#[derive(Clone)]
 pub struct HostState {
-    inner: Mutex<HostInner>,
+    inner: Arc<Mutex<HostInner>>,
 }
 
 #[cfg(feature = "host-test")]
 impl Default for HostState {
     fn default() -> Self {
         Self {
-            inner: Mutex::new(HostInner::default()),
+            inner: Arc::new(Mutex::new(HostInner::default())),
         }
     }
 }
@@ -465,63 +466,74 @@ fn page_not_found() -> String {
 
 #[cfg(feature = "host-test")]
 #[tauri::command]
-pub fn host_start(state: State<'_, HostState>) -> Result<HostStatus, String> {
-    state.start()
+pub async fn host_start(state: State<'_, HostState>) -> Result<HostStatus, String> {
+    let state = state.inner().clone();
+    tokio::task::spawn_blocking(move || state.start())
+        .await
+        .map_err(|error| error.to_string())?
 }
 
 #[cfg(feature = "host-test")]
 #[tauri::command]
-pub fn host_stop(state: State<'_, HostState>) -> Result<HostStatus, String> {
-    state.stop()
+pub async fn host_stop(state: State<'_, HostState>) -> Result<HostStatus, String> {
+    let state = state.inner().clone();
+    tokio::task::spawn_blocking(move || state.stop())
+        .await
+        .map_err(|error| error.to_string())?
 }
 
 #[cfg(feature = "host-test")]
 #[tauri::command]
-pub fn host_status(state: State<'_, HostState>) -> Result<HostStatus, String> {
+pub async fn host_status(state: State<'_, HostState>) -> Result<HostStatus, String> {
     Ok(state.status())
 }
 
 #[cfg(all(feature = "host-test", target_os = "windows"))]
 #[tauri::command]
-pub fn host_open(state: State<'_, HostState>) -> Result<(), String> {
-    let status = state.status();
-    let url = status
-        .url
-        .ok_or_else(|| "Le host n'est pas démarré.".to_string())?;
-    std::process::Command::new("cmd")
-        .args(["/C", "start", "", url.as_str()])
-        .spawn()
-        .map_err(|error| error.to_string())?;
-    Ok(())
+pub async fn host_open(state: State<'_, HostState>) -> Result<(), String> {
+    let state = state.inner().clone();
+    tokio::task::spawn_blocking(move || {
+        let status = state.status();
+        let url = status
+            .url
+            .ok_or_else(|| "Le host n'est pas démarré.".to_string())?;
+        std::process::Command::new("explorer.exe")
+            .arg(&url)
+            .spawn()
+            .map_err(|error| error.to_string())?;
+        Ok(())
+    })
+    .await
+    .map_err(|error| error.to_string())?
 }
 
 #[cfg(all(feature = "host-test", not(target_os = "windows")))]
 #[tauri::command]
-pub fn host_open(_state: State<'_, HostState>) -> Result<(), String> {
+pub async fn host_open(_state: State<'_, HostState>) -> Result<(), String> {
     Err("L'ouverture du host test est disponible seulement sous Windows.".to_string())
 }
 
 #[cfg(not(feature = "host-test"))]
 #[tauri::command]
-pub fn host_start() -> Result<HostStatus, String> {
+pub async fn host_start() -> Result<HostStatus, String> {
     Err(HOST_DISABLED.to_string())
 }
 
 #[cfg(not(feature = "host-test"))]
 #[tauri::command]
-pub fn host_stop() -> Result<HostStatus, String> {
+pub async fn host_stop() -> Result<HostStatus, String> {
     Err(HOST_DISABLED.to_string())
 }
 
 #[cfg(not(feature = "host-test"))]
 #[tauri::command]
-pub fn host_status() -> Result<HostStatus, String> {
+pub async fn host_status() -> Result<HostStatus, String> {
     Err(HOST_DISABLED.to_string())
 }
 
 #[cfg(not(feature = "host-test"))]
 #[tauri::command]
-pub fn host_open() -> Result<(), String> {
+pub async fn host_open() -> Result<(), String> {
     Err(HOST_DISABLED.to_string())
 }
 

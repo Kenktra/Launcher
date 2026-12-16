@@ -227,6 +227,32 @@ export function parseGameIndexText(text: string): Map<string, number> {
   return games;
 }
 
+/**
+ * Charge et parse les deux fichiers du catalogue. Renvoie `null` si le
+ * catalogue est indisponible (réseau, fichier manquant ou vide) : les
+ * appelants ne doivent pas confondre ce cas avec une absence de correspondance.
+ */
+export async function loadCoverCatalog(base = '/'): Promise<CoverData | null> {
+  if (typeof fetch !== 'function') return null;
+  try {
+    const [gamesResponse, appsResponse] = await Promise.all([
+      fetch(`${base}covers/steam-index.txt?v=${COVER_DATA_VERSION}`),
+      fetch(`${base}covers/apps.json?v=${COVER_DATA_VERSION}`),
+    ]);
+    if (!gamesResponse.ok || !appsResponse.ok) return null;
+    const games = parseGameIndexText(await gamesResponse.text());
+    let apps = new Map<string, AppCoverEntry>();
+    try {
+      apps = parseAppCatalogFile(await appsResponse.json());
+    } catch {
+      apps = new Map();
+    }
+    return games.size > 0 || apps.size > 0 ? { games, apps } : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Lit le fichier JSON des applications : clé -> [url, style, couleur?]. */
 export function parseAppCatalogFile(value: unknown): Map<string, AppCoverEntry> {
   const apps = new Map<string, AppCoverEntry>();

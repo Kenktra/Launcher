@@ -71,7 +71,7 @@ where
                         batch.push(candidate);
                         candidates += 1;
                         if batch.len() >= batch_size {
-                            flush(std::mem::take(&mut batch))?;
+                            flush(std::mem::replace(&mut batch, Vec::with_capacity(batch_size)))?;
                         }
                     }
                     iterator.skip_current_dir();
@@ -100,7 +100,7 @@ where
                 batch.push(candidate);
                 candidates += 1;
                 if batch.len() >= batch_size {
-                    flush(std::mem::take(&mut batch))?;
+                    flush(std::mem::replace(&mut batch, Vec::with_capacity(batch_size)))?;
                 }
             }
 
@@ -117,7 +117,7 @@ where
     }
 
     if !batch.is_empty() {
-        flush(std::mem::take(&mut batch))?;
+        flush(std::mem::replace(&mut batch, Vec::with_capacity(batch_size)))?;
     }
 
     let summary = ScanSummary {

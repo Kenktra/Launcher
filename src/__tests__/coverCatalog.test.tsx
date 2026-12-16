@@ -142,4 +142,22 @@ describe('catalogue de jaquettes', () => {
     expect(second?.url).toBe(steamCoverUrl(620));
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it('ne mémorise pas un échec réseau comme une absence de jaquette', async () => {
+    const failing = vi.fn(async () => ({ ok: false, status: 503 }) as Response);
+    vi.stubGlobal('fetch', failing);
+    expect(await resolveAutoCover('Portal 2')).toBeNull();
+
+    const success = vi.fn(async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes('steam-index.txt')) {
+        return { ok: true, text: async () => 'portal 2\t620\n' } as Response;
+      }
+      return { ok: true, json: async () => ({ apps: {} }) } as Response;
+    });
+    vi.stubGlobal('fetch', success);
+    const match = await resolveAutoCover('Portal 2');
+    expect(match?.url).toBe(steamCoverUrl(620));
+    expect(success).toHaveBeenCalledTimes(2);
+  });
 });

@@ -4,7 +4,7 @@ import { memo } from 'react';
  * Arrière-plan immersif Liquid Glass :
  * - Vagues fluides multi-couches s'adaptant dynamiquement aux 8 thèmes premium
  * - Halos de lumière diffuse et reflets caustiques
- * - Filtre SVG optique de réfraction / spécularité pour le verre
+ * - Reflets spéculaires et halos pour le verre
  * - Respect de prefers-reduced-motion et du mode basse consommation
  */
 export const LiquidGlassBackground = memo(function LiquidGlassBackground({
@@ -56,7 +56,7 @@ export const LiquidGlassBackground = memo(function LiquidGlassBackground({
         }}
       />
 
-      {/* Grandes vagues fluides vectorielles superposées + filtre optique Liquid Glass */}
+      {/* Grandes vagues fluides vectorielles superposées */}
       <svg
         className="absolute inset-0 h-full w-full object-cover"
         viewBox="0 0 1600 1000"

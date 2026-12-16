@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   Check,
@@ -344,32 +344,45 @@ export function AppUpdateCenter() {
   const [phase, setPhase] = useState<UpdateOverlayPhase | null>(null);
   const [progress, setProgress] = useState<SelfUpdateProgress | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const checked = useRef(false);
 
   useEffect(() => {
-    if (checked.current || !preferences.updates.autoCheck) return;
+    if (!preferences.updates.autoCheck) return;
     if (HOST_TEST_BUILD || !canSelfUpdate(platform)) return;
-    checked.current = true;
     if (!shouldRunAutoUpdateCheck()) return;
     // Recherche différée : l'application reste utilisable immédiatement, la
     // requête réseau n'a lieu qu'une fois par jour et jamais hors ligne.
     let cancelled = false;
-    const timer = window.setTimeout(() => {
-      if (cancelled) return;
-      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+    let timer: number | null = null;
+    const schedule = () => {
+      if (cancelled || timer !== null) return;
       if (!shouldRunAutoUpdateCheck()) return;
-      markAutoUpdateAttempt();
-      void checkSelfUpdate()
-        .then((check) => {
-          if (check && !cancelled) setAvailable(check);
-        })
-        .catch(() => {
-          // Aucun manifeste signé publié : on ne dérange pas l'utilisateur.
-        });
-    }, AUTO_UPDATE_DELAY_MS);
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      timer = window.setTimeout(() => {
+        timer = null;
+        if (cancelled) return;
+        if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+        if (!shouldRunAutoUpdateCheck()) return;
+        void checkSelfUpdate()
+          .then((check) => {
+            // Seul un contrôle réussi consomme l'intervalle de 24 heures.
+            markAutoUpdateAttempt();
+            if (check && !cancelled) setAvailable(check);
+          })
+          .catch(() => {
+            // Échec réseau : la tentative n'est pas mémorisée, une nouvelle
+            // vérification reste possible.
+          });
+      }, AUTO_UPDATE_DELAY_MS);
+    };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') schedule();
+    };
+    schedule();
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       cancelled = true;
-      window.clearTimeout(timer);
+      if (timer !== null) window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [platform, preferences.updates.autoCheck]);
 
