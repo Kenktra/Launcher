@@ -1,7 +1,7 @@
 # Rapport — Refonte UX/UI du launcher et système de profils communautaires
 
 **Dépôt :** `Kenktra/Launcher` — branche `main` — commit de départ `92587b1` (v1.5.31)
-**Version livrée :** 1.5.31 (inchangée, tous les fichiers de version sont alignés)
+**Version publiée :** 1.6.0 — release GitHub `v1.6.0` créée et publiée le 16 décembre 2026 : https://github.com/Kenktra/Launcher/releases/tag/v1.6.0 (les six fichiers de version sont alignés)
 **Date :** 16 décembre 2026
 
 ---
@@ -242,7 +242,7 @@ Cinq axes indépendants, chacun à trois niveaux (`public`, `friends`, `private`
 | `bun run test:ui` (`vitest run`) | **11 fichiers, 107 tests réussis**, 0 échec |
 | `cargo test -p launcher-core` | **33 tests réussis**, 0 échec (6 unitaires, 14 `tests/community.rs`, 13 `tests/core.rs`) |
 | `bun run build` (Vite) | Réussi — 1 780 modules, bundle principal 713,21 Ko (gzip 207,85 Ko) |
-| `node scripts/version.mjs check` | OK — 1.5.31 dans les 6 fichiers de version |
+| `node scripts/version.mjs check` | OK — 1.6.0 dans les 6 fichiers de version |
 
 **Nouveaux tests UI (`src/__tests__/community.test.tsx`, 29 tests)** couvrant la section 11 :
 
@@ -338,6 +338,10 @@ Répartition par commit (chiffres bruts de chaque commit) :
 | `4d666c5` | Correction d'audit : activité filtrée selon la confidentialité de la bibliothèque et des badges (Rust + moteur local + tests) | `fix(community): masquer l'activité liée à une bibliothèque ou des badges non visibles` | Codebuff `<noreply@codebuff.com>` | Poussé — `55a67ef..4d666c5` |
 | `433dc5e` | Correction d'audit : tailles de texte des nouveaux écrans en rem (prise en compte de `textScale`) | `fix(ui): exprimer en rem les tailles de texte des nouveaux écrans` | Codebuff `<noreply@codebuff.com>` | Poussé — `4d666c5..433dc5e` |
 | `f086e91` | Rapport : résultats d'audit, chiffres et commits de correction | `docs: mettre à jour le rapport après l'audit et les corrections` | Codebuff `<noreply@codebuff.com>` | Poussé — `433dc5e..f086e91` |
-| `e24c164` | Rapport : tableau complet des commits (ajout de `55a67ef` et `f086e91`) | `docs: lister tous les commits dans le rapport` | Codebuff `<noreply@codebuff.com>` | Poussé — `f086e91..e24c164` |
+| `e092582` | Rapport : décompte des tests Rust (33) et hash de `e24c164` | `docs: corriger le décompte des tests et lister le dernier commit` | Codebuff `<noreply@codebuff.com>` | Poussé — `e24c164..e092582` |
+| `974b937` | Montée de version 1.6.0 (6 fichiers) et déclenchement de la publication | `chore(release): publish 1.6.0 from main` | Codebuff `<noreply@codebuff.com>` | Poussé — `e092582..974b937` |
 
-- **Push final** : chaque commit a été poussé en avance rapide sur `origin/main` ; les publications ont été confirmées de `92587b1..bbb3f62` jusqu'à `f086e91..e24c164  HEAD -> main`, en passant par `1e63353..6cba90e`, `6cba90e..55a67ef`, `55a67ef..4d666c5`, `4d666c5..433dc5e` et `433dc5e..f086e91`. Le commit de documentation `docs: corriger le décompte des tests et lister le dernier commit` met à jour ce tableau et le décompte des tests Rust, puis est poussé à son tour en avance rapide ; la branche `main` locale et `origin/main` sont alors alignées.
+- **Push final** : chaque commit a été poussé en avance rapide sur `origin/main` ; les publications ont été confirmées de `92587b1..bbb3f62` jusqu'à `e092582..974b937  HEAD -> main`, en passant par `1e63353..6cba90e`, `6cba90e..55a67ef`, `55a67ef..4d666c5`, `4d666c5..433dc5e`, `433dc5e..f086e91`, `f086e91..e24c164` et `e24c164..e092582`. Le commit de documentation final (`docs: mentionner la release 1.6.0 et son commit`) met à jour ce rapport avec la release publiée, puis est poussé à son tour ; la branche `main` locale et `origin/main` sont alors alignées.
+- **Release GitHub `v1.6.0`** : publiée le 16 décembre 2026 (horodatage `latest.json` : `2026-12-16T18:48:59Z`) par le workflow « Release installers » (run `49873270166`) déclenché par le push de `974b937` ; tous les jobs du workflow (préparation, desktop Linux/Windows/macOS, APK Android, projet iOS et GitHub Release) ont réussi. Le tag `v1.6.0` pointe sur `974b937`. `https://github.com/Kenktra/Launcher/releases/latest` redirige vers `v1.6.0`.
+  - **Assets publiés** : `GameLauncher-1.6.0-windows-x64-setup.exe` (+ `.sig`), `GameLauncher-1.6.0-windows-x64.msi`, `GameLauncher-1.6.0-windows-x64-portable.zip`, `GameLauncher-1.6.0-linux-x86_64.AppImage` (+ `.sig`), `GameLauncher-1.6.0-linux-amd64.deb`, `GameLauncher-1.6.0-linux-x86_64.rpm`, `GameLauncher-1.6.0-macos.dmg`, `GameLauncher-1.6.0-macos.app.tar.gz` (+ `.sig`), `GameLauncher-1.6.0-android.apk`, `latest.json`, `SHA256SUMS.txt`, ainsi que les copies stables sans numéro de version (`GameLauncher-windows-x64-setup.exe`, etc.).
+  - **Mises à jour** : `latest.json` publié avec la version `1.6.0` et les signatures Tauri pour `windows-x86_64`, `linux-x86_64`, `darwin-aarch64` et `darwin-x86_64`.
