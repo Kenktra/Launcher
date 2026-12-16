@@ -14,10 +14,10 @@ if (!/^\d+\.\d+\.\d+$/.test(version)) {
 
 const baseUrl = `https://github.com/Kenktra/Launcher/releases/download/v${version}/`;
 const assets = [
-  ['windows-x86_64', `GameLauncher-${version}-windows-x64-setup.exe`],
-  ['linux-x86_64', `GameLauncher-${version}-linux-x86_64.AppImage`],
-  ['darwin-aarch64', `GameLauncher-${version}-macos.app.tar.gz`],
-  ['darwin-x86_64', `GameLauncher-${version}-macos.app.tar.gz`],
+  ['windows-x86_64', `OnyxBoot-${version}-windows-x64-setup.exe`],
+  ['linux-x86_64', `OnyxBoot-${version}-linux-x86_64.AppImage`],
+  ['darwin-aarch64', `OnyxBoot-${version}-macos.app.tar.gz`],
+  ['darwin-x86_64', `OnyxBoot-${version}-macos.app.tar.gz`],
 ];
 
 const platforms = {};
@@ -43,7 +43,7 @@ if (Object.keys(platforms).length === 0) {
 
 const manifest = {
   version,
-  notes: process.env.RELEASE_NOTES?.trim() || 'Nouveautés et corrections de Game Launcher.',
+  notes: process.env.RELEASE_NOTES?.trim() || 'Nouveautés et corrections d’Onyx Boot.',
   pub_date: new Date().toISOString(),
   platforms,
 };

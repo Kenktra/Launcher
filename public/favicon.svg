@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="Onyx Boot">
+<defs>
+<linearGradient id="f0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f7f8fa"/><stop offset="1" stop-color="#c6ccd4"/></linearGradient>
+<linearGradient id="f1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#b3bac4"/></linearGradient>
+<linearGradient id="f2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dfe4ea"/><stop offset="1" stop-color="#929aa6"/></linearGradient>
+<linearGradient id="f3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5f7f9"/><stop offset="1" stop-color="#b9c1cb"/></linearGradient>
+<linearGradient id="f4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cbd1d9"/><stop offset="1" stop-color="#7e8793"/></linearGradient>
+<linearGradient id="f5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#aeb6c0"/><stop offset="1" stop-color="#6a727e"/></linearGradient>
+<linearGradient id="f6" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a2a9b4"/><stop offset="1" stop-color="#565d68"/></linearGradient>
+<linearGradient id="f7" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cdd3db"/><stop offset="1" stop-color="#737b87"/></linearGradient>
+<linearGradient id="f8" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#99a1ac"/><stop offset="1" stop-color="#4c535e"/></linearGradient>
+<linearGradient id="f9" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6bdc7"/><stop offset="1" stop-color="#68707c"/></linearGradient>
+<linearGradient id="f10" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bcc3cd"/><stop offset="1" stop-color="#6a727e"/></linearGradient>
+<linearGradient id="f11" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1f3f6"/><stop offset="1" stop-color="#9ba3ae"/></linearGradient>
+<linearGradient id="innerBase" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2e35"/><stop offset="1" stop-color="#191c20"/></linearGradient>
+<linearGradient id="i0" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b737f"/><stop offset="1" stop-color="#3e444d"/></linearGradient>
+<linearGradient id="i1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d2d8e0"/><stop offset="1" stop-color="#8e96a2"/></linearGradient>
+<linearGradient id="i2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a4049"/><stop offset="1" stop-color="#24282e"/></linearGradient>
+<linearGradient id="i3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#57606b"/><stop offset="1" stop-color="#30363e"/></linearGradient>
+<linearGradient id="hole" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16181c"/><stop offset="1" stop-color="#101216"/></linearGradient>
+</defs>
+<rect width="1024" height="1024" rx="224" fill="#15171b"/>
+<g transform="translate(512 500) scale(0.82) translate(-512 -470)">
+<polygon points="124,285 512,60 230,342" fill="url(#f0)"/>
+<polygon points="512,60 512,182 230,342" fill="url(#f1)"/>
+<polygon points="512,60 900,285 512,182" fill="url(#f2)"/>
+<polygon points="900,285 794,342 512,182" fill="url(#f3)"/>
+<polygon points="900,285 900,655 794,342" fill="url(#f4)"/>
+<polygon points="900,655 794,598 794,342" fill="url(#f5)"/>
+<polygon points="900,655 512,880 794,598" fill="url(#f6)"/>
+<polygon points="512,880 512,758 794,598" fill="url(#f7)"/>
+<polygon points="512,880 124,655 512,758" fill="url(#f8)"/>
+<polygon points="124,655 230,598 512,758" fill="url(#f9)"/>
+<polygon points="124,655 124,285 230,598" fill="url(#f10)"/>
+<polygon points="124,285 230,342 230,598" fill="url(#f11)"/>
+<polygon points="512,182 794,342 794,598 512,758 230,598 230,342" fill="url(#innerBase)"/>
+<polygon points="230,342 512,182 794,342 722,480 372,342" fill="url(#i0)"/>
+<polygon points="794,342 794,598 722,480" fill="url(#i1)"/>
+<polygon points="794,598 512,758 230,598 372,618 722,480" fill="url(#i2)"/>
+<polygon points="230,342 230,598 372,618 372,342" fill="url(#i3)"/>
+<polygon points="372,342 372,618 722,480" fill="url(#hole)"/>
+<path d="M372 342 L722 480 L372 618" fill="none" stroke="#ffffff" stroke-opacity="0.42" stroke-width="3"/>
+<path d="M512 60 L512 182 M900 285 L794 342 M900 655 L794 598 M512 880 L512 758 M124 655 L230 598 M124 285 L230 342" fill="none" stroke="#ffffff" stroke-opacity="0.5" stroke-width="4.5" stroke-linecap="round"/>
+<polygon points="512,182 794,342 794,598 512,758 230,598 230,342" fill="none" stroke="#0c0e11" stroke-opacity="0.4" stroke-width="3"/>
+<polygon points="512,60 900,285 900,655 512,880 124,655 124,285" fill="none" stroke="#ffffff" stroke-opacity="0.2" stroke-width="4"/>
+<polygon points="124,285 512,60 230,342" fill="#ffffff" opacity="0.16"/>
+</g>
+</svg>

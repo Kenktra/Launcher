@@ -348,7 +348,7 @@ export function ControlCenterAccountsPage() {
                     style={{ backgroundColor: baseTheme.base, borderColor: themeBorder }}
                   >
                     <span className="h-2 w-2 rounded-full" style={{ backgroundColor: themeAccent }} />
-                    <span className="text-[11px] font-semibold">Game Launcher</span>
+                    <span className="text-[11px] font-semibold">Onyx Boot</span>
                     <span
                       className="ml-auto rounded-full px-2 py-0.5 text-[9px] font-medium"
                       style={{ backgroundColor: baseTheme.accentSoft, color: themeAccent }}

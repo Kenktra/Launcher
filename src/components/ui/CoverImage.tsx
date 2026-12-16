@@ -19,7 +19,7 @@ export function CoverImage({
   className = '',
   loading = 'lazy',
 }: CoverImageProps) {
-  const titleForSvg = fallbackTitle || alt || 'GameLauncher';
+  const titleForSvg = fallbackTitle || alt || 'Onyx Boot';
   const [autoCover, setAutoCover] = useState<CoverMatch | null>(null);
   const [candidateIndex, setCandidateIndex] = useState(0);
   const [failedSource, setFailedSource] = useState<string | null>(null);

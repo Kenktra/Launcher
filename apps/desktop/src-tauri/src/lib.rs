@@ -65,5 +65,5 @@ pub fn run() {
             host_test::host_open,
         ])
         .run(tauri::generate_context!())
-        .expect("Erreur critique au lancement de Game Launcher");
+        .expect("Erreur critique au lancement d’Onyx Boot");
 }

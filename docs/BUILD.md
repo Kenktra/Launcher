@@ -1,4 +1,4 @@
-# Build et distribution — GameLauncher
+# Build et distribution — Onyx Boot
 
 Ce document décrit les builds locaux et la CI. Les workflows ont été ajoutés
 mais **n'ont pas été exécutés sur cette VM** : aucun build Windows, macOS ou
@@ -162,9 +162,9 @@ gratuit : <https://signpath.org/>.
 La CI publie `latest.json` avec la release. Il référence :
 
 ```text
-GameLauncher-<version>-windows-x64-setup.exe   (NSIS)
-GameLauncher-<version>-linux-x86_64.AppImage
-GameLauncher-<version>-macos.app.tar.gz
+OnyxBoot-<version>-windows-x64-setup.exe   (NSIS)
+OnyxBoot-<version>-linux-x86_64.AppImage
+OnyxBoot-<version>-macos.app.tar.gz
 ```
 
 Chaque paquet est accompagné de sa signature `.sig`. L'endpoint de
@@ -245,14 +245,14 @@ normalise les noms et publie les formats disponibles ; un format manquant
 produit un avertissement, sans bloquer les autres :
 
 ```text
-GameLauncher-<version>-windows-x64-setup.exe
-GameLauncher-<version>-windows-x64.msi
-GameLauncher-<version>-windows-x64-portable.zip
-GameLauncher-<version>-linux-x86_64.AppImage
-GameLauncher-<version>-linux-amd64.deb
-GameLauncher-<version>-linux-x86_64.rpm
-GameLauncher-<version>-macos.dmg
-GameLauncher-<version>-android.apk
+OnyxBoot-<version>-windows-x64-setup.exe
+OnyxBoot-<version>-windows-x64.msi
+OnyxBoot-<version>-windows-x64-portable.zip
+OnyxBoot-<version>-linux-x86_64.AppImage
+OnyxBoot-<version>-linux-amd64.deb
+OnyxBoot-<version>-linux-x86_64.rpm
+OnyxBoot-<version>-macos.dmg
+OnyxBoot-<version>-android.apk
 ```
 
 Le fichier `SHA256SUMS.txt` accompagne la release. Aucun secret n'est écrit
@@ -302,7 +302,7 @@ Sur push (`main`, `freebuff/**`) et pull request :
 Ces jobs ne remplacent pas un test d'installation sur Windows/macOS/iOS.
 
 Le job `release` publie aussi des copies sans numéro de version
-(`GameLauncher-windows-x64-setup.exe`, `GameLauncher-android.apk`, etc.) pour
+(`OnyxBoot-windows-x64-setup.exe`, `OnyxBoot-android.apk`, etc.) pour
 les liens stables du `README.md`. Ces liens ne fonctionnent qu'après la
 publication de la release.
 
@@ -310,14 +310,14 @@ publication de la release.
 
 - **NSIS** : installation par utilisateur (`currentUser`), langues
   français/anglais avec sélecteur au lancement, icône de l'application,
-  raccourcis groupés dans le dossier « GameLauncher » du menu Démarrer.
+  raccourcis groupés dans le dossier « Onyx Boot » du menu Démarrer.
   Le bootstrapper WebView2 est embarqué (`embedBootstrapper`) : le runtime est
   téléchargé seulement s'il manque sur l'appareil. Compression `bzip2`.
 - **MSI** : localisé en français (`bundle.windows.wix.language = "fr-FR"`).
   Un seul MSI est publié ; le job `release` normalise tous les `*.msi` vers
-  `GameLauncher-<version>-windows-x64.msi`.
+  `OnyxBoot-<version>-windows-x64.msi`.
 - **ZIP portable** : l'exécutable release est aussi publié dans
-  `GameLauncher-<version>-windows-x64-portable.zip`, sans installation.
+  `OnyxBoot-<version>-windows-x64-portable.zip`, sans installation.
 - Sans `WINDOWS_CERTIFICATE`, les deux installateurs ne sont pas signés :
   SmartScreen et Defender peuvent afficher un avertissement (voir ci-dessous).
 

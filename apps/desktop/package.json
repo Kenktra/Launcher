@@ -2,7 +2,7 @@
   "name": "@gamelauncher/desktop",
   "private": true,
   "version": "1.6.0",
-  "description": "Client Desktop natif multiplateforme Tauri 2 + moteur système Rust sécurisé pour GameLauncher",
+  "description": "Onyx Boot : client desktop natif Tauri 2 + moteur système Rust pour Onyx",
   "type": "module",
   "scripts": {
     "dev": "tauri dev",

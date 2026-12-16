@@ -116,7 +116,7 @@ export function UpdateOverlay({
           </span>
           <div className="min-w-0">
             <h2 id="update-overlay-title" className="text-sm font-semibold text-ink-primary">
-              {version ? `Mise à jour vers la version ${version}` : 'Mise à jour de Game Launcher'}
+              {version ? `Mise à jour vers la version ${version}` : 'Mise à jour d’Onyx Boot'}
             </h2>
             <p id="update-overlay-description" className="mt-1 text-xs text-ink-secondary">
               L’application se met à jour sans réinstallation. Ta bibliothèque, tes comptes et tes

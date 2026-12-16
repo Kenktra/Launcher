@@ -236,12 +236,12 @@ jobs:
             Sort-Object Length -Descending |
             Select-Object -First 1
           if (-not $main) { throw "Aucun exécutable release trouvé dans $release." }
-          $portable = Join-Path $env:RUNNER_TEMP "portable/GameLauncher"
+          $portable = Join-Path $env:RUNNER_TEMP "portable/OnyxBoot"
           New-Item -ItemType Directory -Force -Path $portable | Out-Null
-          Copy-Item $main.FullName (Join-Path $portable "Game Launcher.exe")
+          Copy-Item $main.FullName (Join-Path $portable "Onyx Boot.exe")
           Get-ChildItem -Path $release -Filter *.dll -File |
             ForEach-Object { Copy-Item $_.FullName $portable }
-          $zip = "artifacts/desktop/GameLauncher-${{ needs.prepare.outputs.version }}-windows-x64-portable.zip"
+          $zip = "artifacts/desktop/OnyxBoot-${{ needs.prepare.outputs.version }}-windows-x64-portable.zip"
           Compress-Archive -Path (Join-Path $portable '*') -DestinationPath $zip -Force
           Write-Host "ZIP portable : $zip"
 
@@ -470,28 +470,28 @@ jobs:
               *.exe.sig)
                 case "$file" in
                   *updater*) continue ;;
-                  *) out="GameLauncher-${VERSION}-windows-x64-setup.exe.sig" ;;
+                  *) out="OnyxBoot-${VERSION}-windows-x64-setup.exe.sig" ;;
                 esac ;;
               *.msi.sig) continue ;;
-              *.AppImage.sig) out="GameLauncher-${VERSION}-linux-x86_64.AppImage.sig" ;;
-              *.app.tar.gz.sig) out="GameLauncher-${VERSION}-macos.app.tar.gz.sig" ;;
-              *.app.tar.gz) out="GameLauncher-${VERSION}-macos.app.tar.gz" ;;
+              *.AppImage.sig) out="OnyxBoot-${VERSION}-linux-x86_64.AppImage.sig" ;;
+              *.app.tar.gz.sig) out="OnyxBoot-${VERSION}-macos.app.tar.gz.sig" ;;
+              *.app.tar.gz) out="OnyxBoot-${VERSION}-macos.app.tar.gz" ;;
               *.exe)
                 case "$file" in
                   *updater*) continue ;;
-                  *) out="GameLauncher-${VERSION}-windows-x64-setup.exe" ;;
+                  *) out="OnyxBoot-${VERSION}-windows-x64-setup.exe" ;;
                 esac ;;
               *.msi)
                 case "$file" in
                   *updater*) continue ;;
-                  *) out="GameLauncher-${VERSION}-windows-x64.msi" ;;
+                  *) out="OnyxBoot-${VERSION}-windows-x64.msi" ;;
                 esac ;;
-              *-portable.zip) out="GameLauncher-${VERSION}-windows-x64-portable.zip" ;;
-              *.AppImage) out="GameLauncher-${VERSION}-linux-x86_64.AppImage" ;;
-              *.deb) out="GameLauncher-${VERSION}-linux-amd64.deb" ;;
-              *.rpm) out="GameLauncher-${VERSION}-linux-x86_64.rpm" ;;
-              *.dmg) out="GameLauncher-${VERSION}-macos.dmg" ;;
-              *.apk) out="GameLauncher-${VERSION}-android.apk" ;;
+              *-portable.zip) out="OnyxBoot-${VERSION}-windows-x64-portable.zip" ;;
+              *.AppImage) out="OnyxBoot-${VERSION}-linux-x86_64.AppImage" ;;
+              *.deb) out="OnyxBoot-${VERSION}-linux-amd64.deb" ;;
+              *.rpm) out="OnyxBoot-${VERSION}-linux-x86_64.rpm" ;;
+              *.dmg) out="OnyxBoot-${VERSION}-macos.dmg" ;;
+              *.apk) out="OnyxBoot-${VERSION}-android.apk" ;;
               *) continue ;;
             esac
             cp "$file" "release-assets/$out"
@@ -499,8 +499,8 @@ jobs:
 
           test "$(find release-assets -type f | wc -l)" -gt 0
           for required in \
-            "GameLauncher-${VERSION}-windows-x64-setup.exe" \
-            "GameLauncher-${VERSION}-windows-x64-portable.zip"; do
+            "OnyxBoot-${VERSION}-windows-x64-setup.exe" \
+            "OnyxBoot-${VERSION}-windows-x64-portable.zip"; do
             if [ ! -f "release-assets/$required" ]; then
               echo "::error title=Artefact Windows manquant::$required est requis pour cette release."
               exit 1
@@ -519,11 +519,11 @@ jobs:
           # Copies sans numéro de version pour les liens stables du README.
           while IFS= read -r -d '' file; do
             base="$(basename "$file")"
-            stable="${base/GameLauncher-${VERSION}-/GameLauncher-}"
+            stable="${base/OnyxBoot-${VERSION}-/OnyxBoot-}"
             if [ "$stable" != "$base" ]; then
               cp "$file" "release-assets/$stable"
             fi
-          done < <(find release-assets -maxdepth 1 -type f -name "GameLauncher-${VERSION}-*" -print0)
+          done < <(find release-assets -maxdepth 1 -type f -name "OnyxBoot-${VERSION}-*" -print0)
 
           ls -lh release-assets
 
@@ -544,18 +544,20 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ steps.version.outputs.tag }}
-          name: GameLauncher ${{ steps.version.outputs.tag }}
+          name: Onyx Boot ${{ steps.version.outputs.tag }}
           draft: false
           prerelease: false
           make_latest: true
           generate_release_notes: true
           files: release-assets/*
           body: |
-            ## GameLauncher
+            ## Onyx Boot
+
+            Nouvelle version d’**Onyx Boot** par **Onyx** : launcher communautaire de jeux.
 
             Installeurs générés par la CI pour la version courante.
 
-            - Windows : NSIS bilingue (raccourcis groupés dans « GameLauncher »,
+            - Windows : NSIS bilingue (raccourcis groupés dans « Onyx Boot »,
               WebView2 embarqué, compression `bzip2`) et MSI français.
               Signature Authenticode seulement si `WINDOWS_CERTIFICATE` est configuré.
               Sans certificat, Windows Defender peut signaler un faux positif.

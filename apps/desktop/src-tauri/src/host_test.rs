@@ -18,7 +18,7 @@ use tauri::State;
 #[cfg(feature = "host-test")]
 const HOST_PORT: u16 = 47_800;
 #[cfg(not(feature = "host-test"))]
-const HOST_DISABLED: &str = "Le host test n'est pas actif dans cette version de Game Launcher.";
+const HOST_DISABLED: &str = "Le host test n'est pas actif dans cette version d’Onyx Boot.";
 #[cfg(feature = "host-test")]
 const LOCK_ERROR: &str = "L'état du host est indisponible.";
 
@@ -369,7 +369,7 @@ fn page_login(error: Option<&str>) -> String {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Game Launcher — Host test</title>
+<title>Onyx Boot — Host test</title>
 <style>
 :root { color-scheme: dark; }
 * { box-sizing: border-box; }
@@ -391,7 +391,7 @@ button:hover { background: #9bbcff; }
 <main>
 <p class="tag">Version test · Windows 11</p>
 <h1>Host test</h1>
-<p class="lead">Entre le code affiché dans <strong>Game Launcher Host Test</strong>.</p>
+<p class="lead">Entre le code affiché dans <strong>Onyx Boot Host Test</strong>.</p>
 __ERROR__
 <form method="post" action="/unlock">
 <label for="code">Code à usage unique</label>
@@ -412,7 +412,7 @@ fn page_running(port: u16) -> String {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Game Launcher — Host actif</title>
+<title>Onyx Boot — Host actif</title>
 <style>
 :root { color-scheme: dark; }
 * { box-sizing: border-box; }
@@ -433,7 +433,7 @@ code { color: #e8ecf3; font-family: ui-monospace, "Cascadia Code", monospace; fo
 <h1>Le host test fonctionne.</h1>
 <p class="lead">Ce PC est le host. Cette page est servie uniquement sur cet ordinateur. Aucun autre PC ne peut se connecter.</p>
 <div class="box"><span>Adresse locale</span><code>127.0.0.1:__PORT__</code></div>
-<p class="note">Le code a déjà été utilisé pour cette session. Utilise le bouton Arrêter dans Game Launcher Host Test pour couper le host et générer un nouveau code.</p>
+<p class="note">Le code a déjà été utilisé pour cette session. Utilise le bouton Arrêter dans Onyx Boot Host Test pour couper le host et générer un nouveau code.</p>
 </main>
 </body>
 </html>"#
@@ -551,7 +551,7 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let menu = Menu::with_items(app, &[&show, &stop, &quit])?;
 
     let mut tray = TrayIconBuilder::with_id("host-test-tray")
-        .tooltip("Game Launcher Host Test")
+        .tooltip("Onyx Boot Host Test")
         .menu(&menu)
         .on_menu_event(|app, event| match event.id().as_ref() {
             "host-test-show" => {

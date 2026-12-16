@@ -1,13 +1,13 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Game Launcher Host Test",
+  "productName": "Onyx Boot Host Test",
   "version": "1.2.0",
   "identifier": "com.gamelauncher.hosttest",
   "app": {
     "windows": [
       {
         "label": "main",
-        "title": "Game Launcher Host Test",
+        "title": "Onyx Boot Host Test",
         "width": 1280,
         "height": 820,
         "minWidth": 360,
@@ -24,10 +24,10 @@
     "createUpdaterArtifacts": false,
     "windows": {
       "nsis": {
-        "startMenuFolder": "GameLauncher Host Test"
+        "startMenuFolder": "Onyx Boot Host Test"
       }
     },
-    "shortDescription": "Version test Windows 11 du host local Game Launcher.",
-    "longDescription": "Version test de Game Launcher pour Windows 11. Le host local reste sur ce PC et se contrôle depuis l'application."
+    "shortDescription": "Version test Windows 11 du host local Onyx Boot.",
+    "longDescription": "Version test d’Onyx Boot pour Windows 11. Le host local reste sur ce PC et se contrôle depuis l'application."
   }
 }

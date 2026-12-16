@@ -361,7 +361,7 @@ export function ProgressPage() {
 
   const share = async () => {
     const text = [
-      'Game Launcher — ma progression',
+      'Onyx Boot — ma progression',
       `Niveau ${progress.level} (${progress.levelTitle}) · ${progress.xp} XP`,
       `Série : ${streak} jour(s) de suite`,
       `Jeux : ${progress.games} · Temps cumulé : ${formatDuration(progress.totalPlaytimeSeconds)}`,

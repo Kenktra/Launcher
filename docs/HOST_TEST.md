@@ -1,4 +1,4 @@
-# Game Launcher Host Test — Windows 11
+# Onyx Boot Host Test — Windows 11
 
 Cette version est un **test séparé**. Elle ne remplace pas le launcher normal.
 
@@ -7,8 +7,8 @@ Cette version est un **test séparé**. Elle ne remplace pas le launcher normal.
 Le workflow **Host test installer** publie une prerelease `host-test-v...`
 dans l’onglet Actions ou dans la liste des releases GitHub. Les assets :
 
-- `GameLauncher-HostTest-windows-x64-setup.exe`
-- `GameLauncher-HostTest-windows-x64.msi`
+- `OnyxBoot-HostTest-windows-x64-setup.exe`
+- `OnyxBoot-HostTest-windows-x64.msi`
 - `SHA256SUMS-host-test.txt`
 
 Le fichier stable pointe vers le dernier build test. L’installateur est non
@@ -17,7 +17,7 @@ signé : SmartScreen peut afficher un avertissement.
 ## Ce que fait cette version
 
 - Elle s’installe à côté du launcher normal : produit
-  `Game Launcher Host Test`, identifiant `com.gamelauncher.hosttest`, données
+  `Onyx Boot Host Test`, identifiant `com.gamelauncher.hosttest`, données
   séparées.
 - Elle ajoute une page **Host test** dans la barre latérale.
 - Le bouton **Démarrer le host** lance un petit service local.

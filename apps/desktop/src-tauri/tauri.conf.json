@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Game Launcher",
+  "productName": "Onyx Boot",
   "version": "1.6.0",
   "identifier": "com.gamelauncher.app",
   "build": {
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Game Launcher",
+        "title": "Onyx Boot",
         "width": 1280,
         "height": 820,
         "minWidth": 360,
@@ -36,11 +36,11 @@
     "active": true,
     "targets": "all",
     "createUpdaterArtifacts": true,
-    "publisher": "GameLauncher",
-    "copyright": "© 2026 GameLauncher",
+    "publisher": "Onyx",
+    "copyright": "© 2026 Onyx",
     "category": "Game",
-    "shortDescription": "Launcher personnel natif et hors ligne.",
-    "longDescription": "GameLauncher — launcher personnel natif : bibliothèque locale, lancement natif des jeux, mises à jour en place, sans compte ni serveur.",
+    "shortDescription": "Onyx Boot : le launcher communautaire de jeux par Onyx.",
+    "longDescription": "Onyx Boot — launcher communautaire par Onyx : bibliothèque locale horizontale, scanner intelligent, publication de jeux, statistiques publiques, DLC et lancement natif des jeux.",
     "homepage": "https://github.com/Kenktra/Launcher",
     "icon": [
       "icons/32x32.png",
@@ -63,7 +63,7 @@
         ],
         "displayLanguageSelector": true,
         "installerIcon": "icons/icon.ico",
-        "startMenuFolder": "GameLauncher"
+        "startMenuFolder": "Onyx Boot"
       },
       "wix": {
         "language": "fr-FR"

@@ -57,7 +57,7 @@ jobs:
           fs.writeFileSync(target, JSON.stringify(config, null, 2));
           NODE
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Building Game Launcher Host Test $VERSION"
+          echo "Building Onyx Boot Host Test $VERSION"
 
       - name: Build Windows bundles
         working-directory: apps/desktop
@@ -81,8 +81,8 @@ jobs:
         run: |
           set -euo pipefail
           VERSION="${{ steps.version.outputs.version }}"
-          SETUP="GameLauncher-HostTest-${VERSION}-windows-x64-setup.exe"
-          MSI="GameLauncher-HostTest-${VERSION}-windows-x64.msi"
+          SETUP="OnyxBoot-HostTest-${VERSION}-windows-x64-setup.exe"
+          MSI="OnyxBoot-HostTest-${VERSION}-windows-x64.msi"
           mkdir -p bundle-output normalized
 
           while IFS= read -r -d '' dir; do
@@ -94,8 +94,8 @@ jobs:
           test -f "normalized/$SETUP"
           test -f "normalized/$MSI"
 
-          cp "normalized/$SETUP" normalized/GameLauncher-HostTest-windows-x64-setup.exe
-          cp "normalized/$MSI" normalized/GameLauncher-HostTest-windows-x64.msi
+          cp "normalized/$SETUP" normalized/OnyxBoot-HostTest-windows-x64-setup.exe
+          cp "normalized/$MSI" normalized/OnyxBoot-HostTest-windows-x64.msi
           (cd normalized && sha256sum * > ../SHA256SUMS-host-test.txt)
           ls -lh normalized
 
@@ -103,7 +103,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: host-test-v${{ steps.version.outputs.version }}
-          name: Game Launcher Host Test v${{ steps.version.outputs.version }}
+          name: Onyx Boot Host Test v${{ steps.version.outputs.version }}
           draft: false
           prerelease: true
           generate_release_notes: false
@@ -111,7 +111,7 @@ jobs:
             normalized/*
             SHA256SUMS-host-test.txt
           body: |
-            ## Game Launcher Host Test
+            ## Onyx Boot Host Test
 
             Version test Windows 11 x64 : `${{ steps.version.outputs.version }}`
 

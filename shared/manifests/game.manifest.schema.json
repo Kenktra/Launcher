@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://gamelauncher.local/schemas/game.manifest.schema.json",
-  "title": "GameLauncher Universal Game Manifest",
+  "title": "Onyx Boot Universal Game Manifest",
   "type": "object",
   "required": ["manifestVersion", "gameId", "name", "version", "developer", "targets"],
   "additionalProperties": false,

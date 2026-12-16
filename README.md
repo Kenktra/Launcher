@@ -1,8 +1,18 @@
-# Game Launcher — launcher personnel natif, hors ligne
+# Onyx Boot — le launcher communautaire de jeux par Onyx
 
-Application **native** (Tauri 2 + React/TypeScript) avec un cœur local **Rust/SQLite**.
-Elle fonctionne sans réseau et sans serveur. Un compte local protège l’accès.
-La bibliothèque, les scans, les lancements et les données de jeu restent sur l’appareil.
+**Onyx Boot** est le launcher de jeux d’**Onyx** : application **native** (Tauri 2 + React/TypeScript)
+avec un cœur local **Rust/SQLite**. Le joueur découvre, installe, organise et lance ses jeux ; le
+développeur publie facilement ses créations (Alpha, Bêta, Accès anticipé, version stable), gère
+leurs DLC et consulte leurs statistiques publiques. La mascotte **Onyx** accompagne l’utilisateur,
+qu’il appelle **« Boss »**.
+
+Tout fonctionne sans réseau et sans serveur obligatoire. Un compte local protège l’accès. La
+bibliothèque, les scans, les lancements et les données de jeu restent sur l’appareil.
+
+> **Compatibilité des installations existantes** : les identifiants techniques (`com.gamelauncher.app`,
+> dossier de données, base `launcher.db`, clés locales `gl.launcher.*`) et le dépôt GitHub sont
+> conservés. Une installation de l’ancienne version est mise à jour sur place et retrouve sa
+> bibliothèque, ses comptes, ses réglages et ses profils communautaires.
 
 ## Télécharger les installeurs
 
@@ -10,14 +20,14 @@ Dernière version publiée : **[github.com/Kenktra/Launcher/releases/latest](htt
 
 | Plateforme | Fichier | Lien direct |
 |---|---|---|
-| Windows | Installateur NSIS | [GameLauncher-windows-x64-setup.exe](https://github.com/Kenktra/Launcher/releases/latest/download/GameLauncher-windows-x64-setup.exe) |
-| Windows | Paquet MSI | [GameLauncher-windows-x64.msi](https://github.com/Kenktra/Launcher/releases/latest/download/GameLauncher-windows-x64.msi) |
-| Windows | ZIP portable (sans installation) | [GameLauncher-windows-x64-portable.zip](https://github.com/Kenktra/Launcher/releases/latest/download/GameLauncher-windows-x64-portable.zip) |
-| Linux | AppImage | [GameLauncher-linux-x86_64.AppImage](https://github.com/Kenktra/Launcher/releases/latest/download/GameLauncher-linux-x86_64.AppImage) |
-| Linux | Debian/Ubuntu | [GameLauncher-linux-amd64.deb](https://github.com/Kenktra/Launcher/releases/latest/download/GameLauncher-linux-amd64.deb) |
-| Linux | Fedora/RHEL | [GameLauncher-linux-x86_64.rpm](https://github.com/Kenktra/Launcher/releases/latest/download/GameLauncher-linux-x86_64.rpm) |
-| macOS | Image disque | [GameLauncher-macos.dmg](https://github.com/Kenktra/Launcher/releases/latest/download/GameLauncher-macos.dmg) |
-| Android | APK (sideload) | [GameLauncher-android.apk](https://github.com/Kenktra/Launcher/releases/latest/download/GameLauncher-android.apk) |
+| Windows | Installateur NSIS | [OnyxBoot-windows-x64-setup.exe](https://github.com/Kenktra/Launcher/releases/latest/download/OnyxBoot-windows-x64-setup.exe) |
+| Windows | Paquet MSI | [OnyxBoot-windows-x64.msi](https://github.com/Kenktra/Launcher/releases/latest/download/OnyxBoot-windows-x64.msi) |
+| Windows | ZIP portable (sans installation) | [OnyxBoot-windows-x64-portable.zip](https://github.com/Kenktra/Launcher/releases/latest/download/OnyxBoot-windows-x64-portable.zip) |
+| Linux | AppImage | [OnyxBoot-linux-x86_64.AppImage](https://github.com/Kenktra/Launcher/releases/latest/download/OnyxBoot-linux-x86_64.AppImage) |
+| Linux | Debian/Ubuntu | [OnyxBoot-linux-amd64.deb](https://github.com/Kenktra/Launcher/releases/latest/download/OnyxBoot-linux-amd64.deb) |
+| Linux | Fedora/RHEL | [OnyxBoot-linux-x86_64.rpm](https://github.com/Kenktra/Launcher/releases/latest/download/OnyxBoot-linux-x86_64.rpm) |
+| macOS | Image disque | [OnyxBoot-macos.dmg](https://github.com/Kenktra/Launcher/releases/latest/download/OnyxBoot-macos.dmg) |
+| Android | APK (sideload) | [OnyxBoot-android.apk](https://github.com/Kenktra/Launcher/releases/latest/download/OnyxBoot-android.apk) |
 | iOS | Pas d’IPA signé | Voir [docs/BUILD.md](docs/BUILD.md) (AltStore/SideStore, Apple ID gratuit) |
 
 Les fichiers `SHA256SUMS.txt` sont joints à chaque release.
@@ -44,34 +54,48 @@ le nouvel installateur manuellement.
 
 ## Fonctionnalités
 
+- **Identité Onyx Boot** : logo officiel (hexagone d’onyx facetté et découpe play),
+  icônes de l’application et de l’installateur, écran de démarrage, connexion, barre
+  latérale, notifications, métadonnées et documentation.
+- **Mascotte Onyx** : cristal d’onyx facetté qui appelle l’utilisateur « Boss », avec
+  plusieurs expressions et messages contextuels (accueil, connexion, chargement,
+  scanner, téléchargements, publication, erreurs, succès) sans répétition immédiate.
+- **Accueil allégé** : point de départ avec reprise de session, jeux récents, favoris,
+  activité communautaire concise et accès rapides. Le reste vit sur les pages dédiées.
+- **Bibliothèque horizontale** : cartes de jeux horizontales (pochette 16:9, titre,
+  plateforme, temps de jeu, actions), rangées défilantes sur l’accueil, grille adaptative
+  dans la bibliothèque et le catalogue.
+- **Scanner intelligent** : classification multi-indices (jeux, applications, logiciels,
+  outils de développement, launchers, émulateurs, système, éléments potentiellement
+  inutiles, inconnus « À identifier ») avec niveau de confiance, reconnaissance de
+  logiciels connus, détection des doublons, actions de correction, exclusions de
+  dossiers et base locale d’apprentissage. Le scanner ne modifie, ne supprime et
+  n’exécute jamais les fichiers analysés ; rien n’est ajouté sans accord.
+- **Publication accessible** : assistant en 5 étapes (informations, présentation,
+  version stable/alpha/bêta/accès anticipé, fichiers et lancement, vérification),
+  validation d’intégrité SHA-256, récapitulatif public et envoi à la validation
+  administrative existante (Super Admin).
+- **Statistiques publiques** : téléchargements, téléchargements réussis, installations,
+  lancements, joueurs en ligne (sessions actives avec expiration), évolution sur 30 jours
+  et historique des versions. Chaque événement est dédupliqué et aucune donnée
+  personnelle n’est exposée.
+- **DLC et contenus additionnels** : création par le développeur (personnages, extensions,
+  packs, autres ou type personnalisé), versions indépendantes, compatibilité avec le jeu
+  parent, dépendances et incompatibilités vérifiées avant installation, validation et
+  modération administrative, installation/mise à jour/désinstallation.
+- **Profils communautaires** : identité stable, pseudo unique, avatars et bannières,
+  badges réels, confidentialité, amis, activité, comparaison par identifiants.
 - **Bibliothèque locale** : ajout par fichier ou dossier, titres, arguments, dossier de
   travail et jaquette personnalisée.
 - **Lancement natif** : Windows `.exe` et `.lnk`, macOS `.app`, Linux AppImage,
   `.desktop` et scripts avec confirmation explicite.
-- **Scan de jeux installés** : dossiers Steam, applications, bundles macOS, entrées
-  `.desktop`, avec progression, annulation et timeout.
-- **Connus** : accepte, ignore ou bannis un résultat. Ces décisions restent sur
-  l’appareil. Les installateurs, mises à jour, raccourcis, outils de
-  développement et composants techniques sont masqués par défaut ; le bouton
-  **Afficher** les fait réapparaître et permet de les ajouter.
-- **Série de jours** : une flamme à sept paliers montre la régularité sur
-  l’accueil, la page Progression et le profil.
-- **Survol discret** : le masque de couleur au survol est désactivé par défaut.
-  Active-le dans **Réglages → Survol des jeux**.
-- **Temps de jeu** : mesuré à la fin du processus quand le lanceur peut l’attendre.
+- **Série de jours, progression, thèmes Liquid Glass, mises à jour en place** : conservés.
 - **Compte local** : pseudo et mot de passe vérifiés sur l’ordinateur. Aucun e-mail,
-aucun serveur, aucun appel réseau.
-- **Super administrateur local** : compte provisoire `superadmin` / `superadmin`,
-  créé sur l’appareil. Voir [`docs/LOCAL_ADMIN.md`](docs/LOCAL_ADMIN.md).
+  aucun serveur, aucun appel réseau. Super administrateur local provisoire
+  `superadmin` / `superadmin` (voir [`docs/LOCAL_ADMIN.md`](docs/LOCAL_ADMIN.md)).
 - **Studios de jeux** : équipes, recrutement, projets, messagerie, versions, bêta,
-  bugs, statistiques, badges et validation par le Super Admin. Aperçu local documenté
-  dans [`docs/STUDIOS.md`](docs/STUDIOS.md).
-- **Neuf thèmes** Liquid Glass / neutres, favoris, recherche, tri, couvertures de secours.
-- **Mise à jour en place** : installation signée par-dessus la version existante,
-  avec une barre de progression puis redémarrage automatique. Aucune
-  réinstallation complète, aucune donnée locale supprimée.
-- **Hors ligne par défaut** : la bibliothèque, les comptes et les réglages restent sur
-  l’appareil. Seule la recherche de mise à jour contacte GitHub, quand tu la lances.
+  bugs, statistiques, badges et validation par le Super Admin. Voir
+  [`docs/STUDIOS.md`](docs/STUDIOS.md).
 
 ## Stack
 
@@ -80,7 +104,7 @@ aucun serveur, aucun appel réseau.
 | Interface | React 19, TypeScript, Vite, Tailwind CSS 4 |
 | Hôte natif | Tauri 2 (desktop, Android, iOS) |
 | Cœur local | Rust, SQLite (`crates/launcher-core`) |
-| CI | GitHub Actions : tests, build desktop, APK Android, projet iOS non signé |
+| CI | GitHub Actions : build desktop, APK Android, projet iOS non signé, release |
 
 ## Démarrage
 
@@ -112,33 +136,34 @@ bunx @tauri-apps/cli build
 ```
 
 Les installateurs desktop et l’APK Android sont produits par
-`.github/workflows/release.yml` (release brouillon). Voir
-[`docs/BUILD.md`](docs/BUILD.md) pour Windows/macOS/Linux/Android/iOS et les
-avertissements de signature.
+`.github/workflows/release.yml`. Voir [`docs/BUILD.md`](docs/BUILD.md) pour
+Windows/macOS/Linux/Android/iOS et les avertissements de signature.
 
 ## Structure
 
 | Chemin | Rôle |
 |---|---|
 | `src/launcher/` | Shell, pages, store, pont Tauri et composants de la bibliothèque |
+| `src/launcher/scanner/` | Moteur de classification, reconnaissance, règles locales du scanner |
+| `src/launcher/platform/` | Publication, statistiques publiques et DLC |
+| `src/launcher/mascot/` | Mascotte Onyx et messages contextuels |
+| `src/launcher/brand/` | Composants de marque Onyx Boot |
+| `public/brand/` | Logo et actifs Onyx Boot (SVG/PNG) |
+| `scripts/onyx-brand/` | Générateur des actifs de marque et des icônes |
 | `crates/launcher-core/` | SQLite, ajout, lancement, scan, palettes |
 | `apps/desktop/src-tauri/` | Commandes Tauri et configuration native |
-| `.github/workflows/` | CI et release brouillon multi-plateformes |
-| `docs/BUILD.md` | Prérequis et builds détaillés |
+| `.github/workflows/` | CI et release multi-plateformes |
+| `RAPPORT_TRANSFORMATION_ONYX_BOOT.md` | Rapport complet de la transformation |
 
 ## Limites connues
 
-- Cette VM de développement n’a pas GTK/WebKit, Xcode, Java ni Android SDK : les
-  builds Tauri desktop, Android et iOS **n’ont pas été exécutés ici**. La CI est le
-  chemin prévu ; un test d’installation réel reste nécessaire. La mise à jour en
-  place n’a pas été testée sur Windows/macOS/Linux dans cette VM.
-- Le scan et le lancement arbitraire d’applications ne sont pas autorisés par iOS.
-  iOS est limité à la bibliothèque locale ; les liens profonds ne sont pas encore
-  branchés. AltStore / SideStore avec un Apple ID gratuit est documenté, sans
-  certificat payant.
-- Android est pris en charge par Tauri, mais l’accès aux fichiers et le lancement
-  dépendent des permissions et des intents du système ; les APK sont debug-signés
-  pour sideload.
+- Les builds Tauri desktop, Android et iOS sont exécutés par la CI ; un test
+  d’installation réel sur Windows reste nécessaire avant de garantir l’installateur.
+- Le scan de disque et le lancement natif nécessitent l’application native ; l’aperçu
+  navigateur classe uniquement les résultats fournis par le store.
+- Les builds des jeux studio ne sont pas hébergés par un serveur central : la fiche
+  publique et les statistiques fonctionnent, le téléchargement distant reste branché
+  sur le futur serveur.
 - Les jaquettes restent locales. Aucune image n’est envoyée sur le réseau.
 - Le mot de passe local n’a pas de récupération par e-mail : sans lui, l’accès à
   l’application est bloqué. Les données restent dans la base SQLite de l’appareil.
