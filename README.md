@@ -74,15 +74,22 @@ le nouvel installateur manuellement.
 - **Publication accessible** : assistant en 5 étapes (informations, présentation,
   version stable/alpha/bêta/accès anticipé, fichiers et lancement, vérification),
   validation d’intégrité SHA-256, récapitulatif public et envoi à la validation
-  administrative existante (Super Admin).
+  administrative existante (Super Admin). **Limite** : les fichiers sont déclarés
+  (nom, taille, contenu/empreinte) ; aucun build binaire n’est téléversé ni servi
+  tant qu’il n’y a pas de serveur central.
 - **Statistiques publiques** : téléchargements, téléchargements réussis, installations,
-  lancements, joueurs en ligne (sessions actives avec expiration), évolution sur 30 jours
-  et historique des versions. Chaque événement est dédupliqué et aucune donnée
-  personnelle n’est exposée.
+  lancements, joueurs en ligne (sessions avec expiration), évolution sur 30 jours
+  et historique des versions. **Limite** : implémentation locale ; les compteurs de
+  démonstration du seed studios sont encore additionnés, les actions réelles
+  (téléchargement/installation/lancement) ne sont pas encore branchées aux API
+  d’événements et la présence en ligne reflète l’ouverture de la fiche, pas une
+  session de jeu réelle.
 - **DLC et contenus additionnels** : création par le développeur (personnages, extensions,
   packs, autres ou type personnalisé), versions indépendantes, compatibilité avec le jeu
   parent, dépendances et incompatibilités vérifiées avant installation, validation et
-  modération administrative, installation/mise à jour/désinstallation.
+  modération administrative, installation/mise à jour/désinstallation. **Limite** :
+  l’installation enregistre localement l’activation après contrôle de compatibilité ;
+  aucun fichier DLC n’est téléchargé ni activé au lancement sans backend.
 - **Profils communautaires** : identité stable, pseudo unique, avatars et bannières,
   badges réels, confidentialité, amis, activité, comparaison par identifiants.
 - **Bibliothèque locale** : ajout par fichier ou dossier, titres, arguments, dossier de
@@ -162,8 +169,16 @@ Windows/macOS/Linux/Android/iOS et les avertissements de signature.
 - Le scan de disque et le lancement natif nécessitent l’application native ; l’aperçu
   navigateur classe uniquement les résultats fournis par le store.
 - Les builds des jeux studio ne sont pas hébergés par un serveur central : la fiche
-  publique et les statistiques fonctionnent, le téléchargement distant reste branché
-  sur le futur serveur.
+  publique et les statistiques fonctionnent, le téléchargement distant et les fichiers
+  de publication/DLC restent à brancher sur le futur serveur. Les statistiques publiques
+  restent locales, additionnent encore les compteurs de démonstration des studios et ne
+  comptent que les lecteurs de fiche comme « en ligne ».
+- Le hub DLC est accessible par la navigation et les fiches jeu ; il n'est pas encore
+  relié depuis la page de gestion d'un studio. Les contextes de mascotte `launch`,
+  `error`, `success`, `update` et `notifications` sont définis mais pas encore affichés.
+- Code résiduel : l'ancienne page `KnownPage` reste définie dans `src/launcher/pages/local.tsx`
+  (route redirigée vers `/scanner`) et des classes CSS `.nester-*` subsistent dans
+  `src/launcher/launcher.css`.
 - Les jaquettes restent locales. Aucune image n’est envoyée sur le réseau.
 - Le mot de passe local n’a pas de récupération par e-mail : sans lui, l’accès à
   l’application est bloqué. Les données restent dans la base SQLite de l’appareil.
