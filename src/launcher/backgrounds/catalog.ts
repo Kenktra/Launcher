@@ -203,10 +203,14 @@ export interface BackgroundPage {
 export const BACKGROUND_PAGES: BackgroundPage[] = [
   { key: 'home', label: 'Accueil' },
   { key: 'library', label: 'Bibliothèque' },
+  { key: 'catalog', label: 'Catalogue' },
+  { key: 'downloads', label: 'Téléchargements' },
+  { key: 'community', label: 'Communauté' },
+  { key: 'friends', label: 'Amis' },
+  { key: 'profile', label: 'Profils' },
   { key: 'add', label: 'Ajouter un jeu' },
   { key: 'known', label: 'Connus' },
   { key: 'progress', label: 'Progression' },
-  { key: 'studio', label: 'Studio' },
   { key: 'control', label: 'Centre de contrôle' },
   { key: 'settings', label: 'Réglages' },
 ];
@@ -218,10 +222,14 @@ export function pageKeyForPath(pathname: string): string {
   const path = pathname.replace(/\/+$/, '') || '/';
   if (path === '/' || path === '/welcome' || path === '/login') return 'home';
   if (path.startsWith('/library')) return 'library';
+  if (path.startsWith('/catalog')) return 'catalog';
+  if (path.startsWith('/downloads')) return 'downloads';
+  if (path.startsWith('/community')) return 'community';
+  if (path.startsWith('/friends')) return 'friends';
+  if (path.startsWith('/profile') || path.startsWith('/admin/badges')) return 'profile';
   if (path.startsWith('/add')) return 'add';
   if (path.startsWith('/known')) return 'known';
-  if (path.startsWith('/progress')) return 'progress';
-  if (path.startsWith('/studio')) return 'studio';
+  if (path.startsWith('/progress') || path.startsWith('/stats')) return 'progress';
   if (path.startsWith('/control-center')) return 'control';
   if (path.startsWith('/settings')) return 'settings';
   return 'home';

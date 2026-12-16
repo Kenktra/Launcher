@@ -180,6 +180,22 @@ describe('Centre de contrôle', () => {
 
   it('affiche un tableau vide et indisponible sur une page de module web', () => {
     render(
+      <MemoryRouter initialEntries={['/control-center/modules/messaging']}>
+        <Routes>
+          <Route path="/control-center/modules/:moduleId" element={<ControlCenterModulePage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Messagerie' })).toBeInTheDocument();
+    expect(screen.getByText('Module actif · serveur')).toBeInTheDocument();
+    expect(screen.getByText('Impossible de récupérer les données')).toBeInTheDocument();
+    expect(screen.getByText('Conversation')).toBeInTheDocument();
+    expect(screen.getByText('Serveur central non connecté')).toBeInTheDocument();
+  });
+
+  it('ouvre les modules Amis et Communauté sur leurs pages locales réelles', () => {
+    render(
       <MemoryRouter initialEntries={['/control-center/modules/friends']}>
         <Routes>
           <Route path="/control-center/modules/:moduleId" element={<ControlCenterModulePage />} />
@@ -188,10 +204,9 @@ describe('Centre de contrôle', () => {
     );
 
     expect(screen.getByRole('heading', { name: 'Amis' })).toBeInTheDocument();
-    expect(screen.getByText('Module actif · serveur')).toBeInTheDocument();
-    expect(screen.getByText('Impossible de récupérer les données')).toBeInTheDocument();
-    expect(screen.getByText('Compte')).toBeInTheDocument();
-    expect(screen.getByText('Serveur central non connecté')).toBeInTheDocument();
+    expect(screen.getByText('Module actif · local')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Ouvrir \/friends/i })).toBeInTheDocument();
+    expect(screen.queryByText('Impossible de récupérer les données')).not.toBeInTheDocument();
   });
 
   it('affiche les vraies statistiques locales sur une page de module', () => {

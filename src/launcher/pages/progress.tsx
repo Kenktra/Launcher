@@ -27,7 +27,7 @@ import {
   type LocalProgress,
 } from '@/launcher/localProgress';
 import { useLauncherStore } from '@/launcher/store';
-import { ProfileBadgeGrid } from '@/launcher/profileBadges';
+import { BadgesSummaryCard } from '@/launcher/community/BadgesSummary';
 import {
   FLAME_LABELS,
   FLAME_THRESHOLDS,
@@ -523,15 +523,14 @@ export function ProgressPage() {
           </h2>
           <div className="mt-2 rounded-xl border border-dashed border-white/12 bg-white/[0.02] p-4">
             <p className="text-xs leading-relaxed text-ink-secondary">
-              L’activité des amis arrive avec le serveur central. Aucun nom d’ami n’est inventé
-              ici : cette section restera vide tant que le serveur et les comptes en ligne ne
-              seront pas disponibles.
+              L’activité des amis est disponible dans la communauté : le flux affiche les
+              événements réels de tes amis, filtrés selon leur confidentialité.
             </p>
             <Link
-              to="/control-center/modules/friends"
+              to="/community"
               className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-medium text-accent underline decoration-accent/40 underline-offset-4"
             >
-              Voir le module Amis
+              Ouvrir la communauté
               <TrendingUp className="h-3 w-3" strokeWidth={1.8} aria-hidden="true" />
             </Link>
           </div>
@@ -539,7 +538,7 @@ export function ProgressPage() {
       ) : null}
 
       <section className="mt-6">
-        <ProfileBadgeGrid games={games} profile={profile} />
+        <BadgesSummaryCard />
       </section>
 
       <section className="mt-6">

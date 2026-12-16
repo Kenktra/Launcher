@@ -10,7 +10,6 @@ import {
   computeLocalProgress,
 } from '@/launcher/localProgress';
 import { AchievementsGrid, ProgressionCard } from '@/launcher/pages/progress';
-import { ProfileBadgeGrid } from '@/launcher/profileBadges';
 import {
   ControlPageHeader,
   InfoLine,
@@ -184,15 +183,6 @@ export function ControlCenterModulePage() {
             >
               <AchievementsGrid achievements={achievements} />
             </Panel>
-          ) : null}
-
-          {module.id === 'profile' ? (
-            <ProfileBadgeGrid
-              games={games}
-              profile={profile}
-              title="Badges du profil"
-              description="Les badges évoluent avec les statistiques réelles enregistrées sur cet appareil."
-            />
           ) : null}
 
           {localTable ? (

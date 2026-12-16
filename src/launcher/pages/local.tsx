@@ -30,11 +30,9 @@ import {
   PlusCircle,
   Radar,
   RefreshCw,
-  Settings,
   ShieldCheck,
   Sparkles,
   Star,
-  Timer,
   Trash2,
   UserPlus,
   WifiOff,
@@ -66,18 +64,12 @@ import {
   LoadingScreen,
   PageHeader,
   PlatformBadge,
-  StatCard,
   ThemeSwitcher,
   formatDuration,
   formatRelativeDate,
 } from '../components';
 import type { AppSettings, LocalGame, Platform, ScanGame, ScanStatus } from '../types';
-import {
-  computeStreak,
-  usePreferences,
-  usePreferencesStore,
-} from '../preferences';
-import { FlameBadge } from '../FlameBadge';
+import { usePreferences, usePreferencesStore } from '../preferences';
 import { SCAN_NOISE_LABELS, scanNoiseFamily, type ScanNoiseFamily } from '../scanNoise';
 import { requestGameLaunch } from '../LaunchCountdown';
 import { DiagnosticsPanel } from './settings/DiagnosticsPanel';
@@ -86,7 +78,6 @@ const PreferencesHub = lazy(() =>
   import('./settings/PreferencesHub').then((module) => ({ default: module.PreferencesHub })),
 );
 import { CoverImage } from '@/components/ui/CoverImage';
-import { StudioLibrarySection } from '@/studio/StudioLibrarySection';
 
 export function WelcomePage() {
   const ready = useLauncherStore((state) => state.ready);
@@ -480,263 +471,9 @@ function isScriptPath(gamePath: unknown): boolean {
   return typeof gamePath === 'string' && /\.(sh|command|bat|cmd)$/i.test(gamePath);
 }
 
-export function HomePage() {
-  const games = useLauncherStore((state) => state.games);
-  const profile = useLauncherStore((state) => state.profile);
-  const launchGame = useLauncherStore((state) => state.launchGame);
-  const toggleFavorite = useLauncherStore((state) => state.toggleFavorite);
-  const setCover = useLauncherStore((state) => state.setCover);
-  const removeGame = useLauncherStore((state) => state.removeGame);
-  const preferences = usePreferences();
-  const streak = computeStreak(preferences.data.activityDays);
-  const clearSession = usePreferencesStore((state) => state.clearSession);
-  const [pendingScript, setPendingScript] = useState<string | null>(null);
-  const [pendingRemove, setPendingRemove] = useState<string | null>(null);
-
-  const lastSession = preferences.data.lastSession;
-  const continueGame = lastSession ? games.find((game) => game.id === lastSession.gameId) : null;
-  const favoriteGames = games.filter((game) => game.favorite).slice(0, 4);
-  const favorites = games.filter((game) => game.favorite).length;
-  const totalPlaytime = games.reduce((sum, game) => sum + game.playtimeSeconds, 0);
-  const recent = useMemo(
-    () =>
-      [...games]
-        .sort((a, b) => {
-          const aDate = new Date(a.lastLaunchedAt || a.addedAt).getTime();
-          const bDate = new Date(b.lastLaunchedAt || b.addedAt).getTime();
-          return bDate - aDate;
-        })
-        .slice(0, 4),
-    [games],
-  );
-
-  const launch = (game: (typeof games)[number]) => {
-    if (isScriptPath(game.metadata.path)) {
-      setPendingScript(game.id);
-    } else {
-      requestGameLaunch({ id: game.id, title: game.title });
-    }
-  };
-
-  const changeCover = async (gameId: string) => {
-    const path = await bridge.pickImageFile();
-    if (path) await setCover(gameId, path);
-  };
-
-  const greeting = profile?.displayName ? `Bonjour ${profile.displayName}` : 'Bonjour';
-
-  return (
-    <div>
-      <PageHeader
-        title={greeting}
-        description="Ta bibliothèque, tes règles. Les données de jeu restent sur cet appareil."
-        actions={
-          <div className="flex flex-wrap items-center gap-2">
-            {preferences.progress.flames && streak > 0 ? (
-              <span className="inline-flex items-center gap-1.5 rounded-lg border border-orange-300/25 bg-orange-400/10 px-2.5 py-2">
-                <FlameBadge streak={streak} size="sm" />
-                <span className="text-[11px] text-ink-secondary">de série</span>
-              </span>
-            ) : null}
-            <Link
-              to="/add"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-contrast transition-opacity hover:opacity-90"
-            >
-              <PlusCircle className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
-              Ajouter un jeu
-            </Link>
-          </div>
-        }
-      />
-
-      <div data-guide="home-stats" className="grid gap-3 sm:grid-cols-3">
-        <StatCard label="Jeux" value={String(games.length)} detail={`${favorites} favori(s)`} icon={<Gamepad2 className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />} />
-        <StatCard label="Temps de jeu" value={formatDuration(totalPlaytime)} detail="Cumulé sur cet appareil" icon={<Timer className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />} />
-        <StatCard
-          label="Mode"
-          value="Hors ligne"
-          detail="Aucun serveur"
-          icon={<WifiOff className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />}
-        />
-      </div>
-
-      {preferences.library.continueCard && lastSession ? (
-        <section className="mt-4 flex flex-col gap-3 rounded-2xl border border-accent/25 bg-accent/[0.06] p-4 sm:flex-row sm:items-center">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-accent/30 bg-accent/15 text-accent">
-            <Play className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-accent">
-              Reprendre où tu t’es arrêté
-            </p>
-            <p className="mt-0.5 truncate text-sm font-semibold text-ink-primary">
-              {continueGame?.title ?? lastSession.title}
-            </p>
-            <p className="mt-0.5 text-[11px] text-ink-muted">
-              Dernière session {formatRelativeDate(lastSession.startedAt).toLowerCase()}
-              {continueGame ? '' : ' · ce jeu n’est plus dans la bibliothèque'}
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-wrap gap-2">
-            {continueGame ? (
-              <button
-                type="button"
-                onClick={() => launch(continueGame)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-accent-contrast transition-opacity hover:opacity-90"
-              >
-                <Play className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
-                Relancer
-              </button>
-            ) : null}
-            <button
-              type="button"
-              onClick={() => clearSession()}
-              className="rounded-lg border border-white/14 bg-white/[0.04] px-3 py-2 text-xs font-medium text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary"
-            >
-              Ignorer
-            </button>
-          </div>
-        </section>
-      ) : null}
-
-      <div className="mt-6 grid gap-4 lg:grid-cols-3">
-        <Link to="/add" className="liquid-glass-panel group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.035] p-4 transition-colors hover:bg-white/[0.06]">
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/12 bg-accent/15 text-accent">
-            <PlusCircle className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold text-ink-primary">Ajouter un jeu</span>
-            <span className="block text-xs text-ink-muted">Fichier local, exécutable, script ou dossier</span>
-          </span>
-          <ArrowRight className="h-4 w-4 text-ink-muted transition-transform group-hover:translate-x-0.5" strokeWidth={1.8} aria-hidden="true" />
-        </Link>
-        <Link to="/known" className="liquid-glass-panel group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.035] p-4 transition-colors hover:bg-white/[0.06]">
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/12 bg-white/[0.06] text-ink-secondary">
-            <Radar className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold text-ink-primary">Scanner l’appareil</span>
-            <span className="block text-xs text-ink-muted">Trouver les jeux déjà installés</span>
-          </span>
-          <ArrowRight className="h-4 w-4 text-ink-muted transition-transform group-hover:translate-x-0.5" strokeWidth={1.8} aria-hidden="true" />
-        </Link>
-        <Link to="/settings" className="liquid-glass-panel group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.035] p-4 transition-colors hover:bg-white/[0.06]">
-          <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/12 bg-white/[0.06] text-ink-secondary">
-            <Settings className="h-5 w-5" strokeWidth={1.7} aria-hidden="true" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-sm font-semibold text-ink-primary">Réglages</span>
-            <span className="block text-xs text-ink-muted">Thème, confort et confidentialité</span>
-          </span>
-          <ArrowRight className="h-4 w-4 text-ink-muted transition-transform group-hover:translate-x-0.5" strokeWidth={1.8} aria-hidden="true" />
-        </Link>
-      </div>
-
-      {favoriteGames.length > 0 ? (
-        <section className="mt-8">
-          <div className="flex items-center justify-between gap-3">
-            <h2 className="flex items-center gap-1.5 text-base font-semibold tracking-tight text-ink-primary">
-              <Star className="h-4 w-4 fill-current text-amber-200" strokeWidth={1.8} aria-hidden="true" />
-              Tes favoris
-            </h2>
-            <Link
-              to="/library"
-              className="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary hover:text-ink-primary"
-            >
-              Voir tout
-              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
-            </Link>
-          </div>
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-            {favoriteGames.map((game) => (
-              <GameCard
-                key={game.id}
-                game={game}
-                onLaunch={() => launch(game)}
-                onToggleFavorite={() => void toggleFavorite(game.id)}
-                onRemove={() => setPendingRemove(game.id)}
-                onSetCover={() => void changeCover(game.id)}
-              />
-            ))}
-          </div>
-        </section>
-      ) : null}
-
-      <div className="mt-8 flex items-center justify-between gap-3">
-        <h2 className="text-base font-semibold tracking-tight text-ink-primary">Reprendre</h2>
-        <Link to="/library" className="inline-flex items-center gap-1 text-xs font-medium text-ink-secondary hover:text-ink-primary">
-          Toute la bibliothèque
-          <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
-        </Link>
-      </div>
-
-      {recent.length === 0 ? (
-        <div className="mt-3">
-          <EmptyState
-            icon={<Sparkles className="h-6 w-6" strokeWidth={1.6} aria-hidden="true" />}
-            title="Ta bibliothèque est vide"
-            description="Ajoute un jeu avec son fichier ou lance un scan pour trouver ce qui est déjà installé."
-            action={
-              <div className="flex flex-wrap justify-center gap-2">
-                <Link to="/add" className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-contrast">Ajouter un jeu</Link>
-                <Link to="/known" className="rounded-lg border border-white/14 bg-white/[0.04] px-3 py-2 text-sm font-medium text-ink-primary">Scanner</Link>
-              </div>
-            }
-          />
-        </div>
-      ) : (
-        <div className="mt-3 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-          {recent.map((game) => (
-            <GameCard
-              key={game.id}
-              game={game}
-              onLaunch={() => launch(game)}
-              onToggleFavorite={() => void toggleFavorite(game.id)}
-              onRemove={() => setPendingRemove(game.id)}
-              onSetCover={() => void changeCover(game.id)}
-            />
-          ))}
-        </div>
-      )}
-
-      <ConfirmDialog
-        open={pendingRemove !== null}
-        onClose={() => setPendingRemove(null)}
-        onConfirm={() => {
-          if (pendingRemove) void removeGame(pendingRemove);
-          setPendingRemove(null);
-        }}
-        title="Retirer ce jeu ?"
-        description="Le jeu sera retiré de la bibliothèque locale. Les fichiers ne sont pas supprimés du disque."
-        confirmLabel="Retirer"
-        destructive
-      />
-
-      <ConfirmDialog
-        open={pendingScript !== null}
-        onClose={() => setPendingScript(null)}
-        onConfirm={() => {
-          if (pendingScript) {
-            const game = games.find((item) => item.id === pendingScript);
-            if (game) {
-              requestGameLaunch({ id: game.id, title: game.title, allowScripts: true });
-            }
-          }
-          setPendingScript(null);
-        }}
-        title="Lancer un script ou un fichier batch ?"
-        description="Ce jeu est un script. Il peut exécuter des commandes sur cet appareil. Ne continue que si tu fais confiance à ce fichier."
-        confirmLabel="Lancer quand même"
-        destructive
-      />
-    </div>
-  );
-}
-
 export function LibraryPage() {
   const games = useLauncherStore((state) => state.games);
   const removeGame = useLauncherStore((state) => state.removeGame);
-  const launchGame = useLauncherStore((state) => state.launchGame);
   const toggleFavorite = useLauncherStore((state) => state.toggleFavorite);
   const setCover = useLauncherStore((state) => state.setCover);
   const preferences = usePreferences();
@@ -858,8 +595,6 @@ export function LibraryPage() {
           </Link>
         }
       />
-
-      <StudioLibrarySection />
 
       <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-amber-300/15 bg-amber-300/[0.05] px-3.5 py-3">
         <Lock className="mt-0.5 h-4 w-4 shrink-0 text-amber-200/80" strokeWidth={1.8} aria-hidden="true" />

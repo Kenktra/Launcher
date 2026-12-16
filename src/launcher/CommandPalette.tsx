@@ -2,15 +2,18 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Compass,
+  Download,
   Gamepad2,
   Gauge,
+  Globe2,
   Home,
   Library,
   PlusCircle,
   Search,
   Settings,
-  Sparkles,
   TrendingUp,
+  UserRound,
+  Users,
 } from 'lucide-react';
 import { useLauncherStore } from './store';
 import { usePreferencesStore } from './preferences';
@@ -22,13 +25,17 @@ interface CommandPaletteProps {
 }
 
 const ROUTES = [
-  { to: '/', label: 'Accueil', hint: 'Reprendre et statistiques', icon: Home },
-  { to: '/library', label: 'Ma bibliothèque', hint: 'Tous les jeux', icon: Library },
+  { to: '/', label: 'Accueil', hint: 'Tableau de bord et reprendre', icon: Home },
+  { to: '/library', label: 'Ma bibliothèque', hint: 'Tous les jeux de l’appareil', icon: Library },
+  { to: '/catalog', label: 'Catalogue', hint: 'Jeux locaux et jeux publiés', icon: Compass },
+  { to: '/downloads', label: 'Téléchargements', hint: 'Jeux installés sur cet appareil', icon: Download },
+  { to: '/community', label: 'Communauté', hint: 'Recherche, profils et activité', icon: Globe2 },
+  { to: '/friends', label: 'Amis', hint: 'Demandes et jeux en commun', icon: Users },
+  { to: '/profile', label: 'Mon profil', hint: 'Identité, badges et confidentialité', icon: UserRound },
   { to: '/add', label: 'Ajouter un jeu', hint: 'Choisir un fichier', icon: PlusCircle },
   { to: '/known', label: 'Connus', hint: 'Résultats du scan', icon: Compass },
   { to: '/progress', label: 'Ma progression', hint: 'XP, succès, série', icon: TrendingUp },
   { to: '/control-center', label: 'Centre de contrôle', hint: 'Modules et réglages', icon: Gauge },
-  { to: '/studio', label: 'Studio', hint: 'Vidéo, photo, 3D, code', icon: Sparkles },
   { to: '/settings', label: 'Réglages', hint: 'Tout personnaliser', icon: Settings },
 ];
 

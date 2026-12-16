@@ -15,7 +15,7 @@ import {
 import { useLauncherStore } from '@/launcher/store';
 import { isLocalSuperAdmin } from '@/launcher/localAdmin';
 import { useAccountPreferences } from '@/launcher/accountPreferences';
-import { ProfileBadgeGrid } from '@/launcher/profileBadges';
+import { BadgesSummaryCard } from '@/launcher/community/BadgesSummary';
 import { useCustomizerStore } from '@/launcher/customizer/store';
 import { resolveEffectiveTheme } from '@/launcher/controlCenter/effectiveTheme';
 import {
@@ -206,12 +206,31 @@ export function ControlCenterAccountsPage() {
                 </dl>
               </Panel>
 
-              <ProfileBadgeGrid
-                games={games}
-                profile={selected}
-                title={`Badges de ${selected.displayName}`}
-                description="Calculés avec les statistiques partagées de cet appareil et les informations propres à ce compte."
-              />
+              {profile && selected.pseudo.toLowerCase() === profile.pseudo.toLowerCase() ? (
+                <BadgesSummaryCard
+                  title={`Badges de ${selected.displayName}`}
+                  description="Badges réels du profil communautaire du compte connecté, attribués selon tes statistiques et tes distinctions."
+                  limit={4}
+                />
+              ) : (
+                <section className="rounded-2xl border border-white/10 bg-black/15 p-4">
+                  <h2 className="text-sm font-semibold text-ink-primary">
+                    Badges de {selected.displayName}
+                  </h2>
+                  <p className="mt-1 text-[11px] leading-relaxed text-ink-muted">
+                    Les badges communautaires de ce compte sont visibles sur son profil public,
+                    selon ses réglages de confidentialité. Cette page d’inspection ne change pas
+                    de compte connecté.
+                  </p>
+                  <Link
+                    to="/community"
+                    className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-medium text-accent underline decoration-accent/40 underline-offset-4"
+                  >
+                    Rechercher ce profil dans la communauté
+                    <ArrowRight className="h-3 w-3" strokeWidth={1.8} aria-hidden="true" />
+                  </Link>
+                </section>
+              )}
 
               <div className="grid gap-4 md:grid-cols-2">
                 <Panel

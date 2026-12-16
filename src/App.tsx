@@ -1,28 +1,22 @@
-import { lazy, Suspense, type ReactNode } from 'react';
+import { lazy } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { HOST_TEST_BUILD } from './config/env';
 import { LauncherShell } from './launcher/AppShell';
-import { LoadingScreen } from './launcher/components';
-import { StudioGuard } from './studio/StudioShell';
-import type { StudioAppId } from './studio/store';
 import { VisualEditor } from './launcher/customizer/VisualEditor';
 import {
   AddGamePage,
-  HomePage,
   KnownPage,
   LibraryPage,
   LoginPage,
   SettingsPage,
   WelcomePage,
 } from './launcher/pages/local';
+import { HomePage } from './launcher/pages/home/HomePage';
 import { SERVER_FEATURE_PAGES } from './launcher/controlCenter/featurePages';
 import './launcher/launcher.css';
 
 // Les pages hors connexion/accueil sont chargées à la demande : le bundle
 // initial ne contient plus le centre de contrôle, les studios ni les réglages.
-const StudioPage = lazy(() =>
-  import('./studio/StudioPage').then((module) => ({ default: module.StudioPage })),
-);
 const HostTestPage = lazy(() =>
   import('./launcher/pages/host').then((module) => ({ default: module.HostTestPage })),
 );
@@ -109,27 +103,46 @@ const StudioAdminPage = lazy(() =>
     default: module.StudioAdminPage,
   })),
 );
-
-const ModelStudioPage = lazy(() =>
-  import('./studio/model/ModelStudioPage').then((module) => ({ default: module.ModelStudioPage })),
+const CatalogPage = lazy(() =>
+  import('./launcher/pages/catalog/CatalogPage').then((module) => ({
+    default: module.CatalogPage,
+  })),
 );
-const PhotoStudioPage = lazy(() =>
-  import('./studio/photo/PhotoStudioPage').then((module) => ({ default: module.PhotoStudioPage })),
+const GameDetailPage = lazy(() =>
+  import('./launcher/pages/catalog/CatalogPage').then((module) => ({
+    default: module.GameDetailPage,
+  })),
 );
-const VideoStudioPage = lazy(() =>
-  import('./studio/video/VideoStudioPage').then((module) => ({ default: module.VideoStudioPage })),
+const DownloadsPage = lazy(() =>
+  import('./launcher/pages/downloads/DownloadsPage').then((module) => ({
+    default: module.DownloadsPage,
+  })),
 );
-const CodeStudioPage = lazy(() =>
-  import('./studio/code/CodeStudioPage').then((module) => ({ default: module.CodeStudioPage })),
+const OwnProfilePage = lazy(() =>
+  import('./launcher/pages/community/ProfilePages').then((module) => ({
+    default: module.OwnProfilePage,
+  })),
 );
-
-function StudioToolRoute({ appId, children }: { appId: StudioAppId; children: ReactNode }) {
-  return (
-    <StudioGuard appId={appId}>
-      <Suspense fallback={<LoadingScreen label="Ouverture de l’outil…" />}>{children}</Suspense>
-    </StudioGuard>
-  );
-}
+const PublicProfilePage = lazy(() =>
+  import('./launcher/pages/community/ProfilePages').then((module) => ({
+    default: module.PublicProfilePage,
+  })),
+);
+const CommunityPage = lazy(() =>
+  import('./launcher/pages/community/CommunityPage').then((module) => ({
+    default: module.CommunityPage,
+  })),
+);
+const FriendsPage = lazy(() =>
+  import('./launcher/pages/community/FriendsPage').then((module) => ({
+    default: module.FriendsPage,
+  })),
+);
+const BadgesAdminPage = lazy(() =>
+  import('./launcher/pages/community/BadgesAdminPage').then((module) => ({
+    default: module.BadgesAdminPage,
+  })),
+);
 
 export default function App() {
   return (
@@ -140,10 +153,18 @@ export default function App() {
           <Route element={<LauncherShell />}>
             <Route index element={<HomePage />} />
             <Route path="library" element={<LibraryPage />} />
+            <Route path="catalog" element={<CatalogPage />} />
+            <Route path="catalog/:gameId" element={<GameDetailPage />} />
+            <Route path="downloads" element={<DownloadsPage />} />
+            <Route path="community" element={<CommunityPage />} />
+            <Route path="friends" element={<FriendsPage />} />
+            <Route path="profile" element={<OwnProfilePage />} />
+            <Route path="profile/:username" element={<PublicProfilePage />} />
+            <Route path="admin/badges" element={<BadgesAdminPage />} />
             <Route path="add" element={<AddGamePage />} />
             <Route path="progress" element={<ProgressPage />} />
+            <Route path="stats" element={<Navigate to="/progress" replace />} />
             <Route path="known" element={<KnownPage />} />
-            <Route path="studio" element={<StudioPage />} />
             <Route path="studios" element={<StudiosLayout />}>
               <Route index element={<StudioDiscoverPage />} />
               <Route path="recruitment" element={<StudioRecruitmentPage />} />
@@ -152,38 +173,6 @@ export default function App() {
               <Route path="admin" element={<StudioAdminPage />} />
               <Route path=":slug" element={<StudioPublicPage />} />
             </Route>
-            <Route
-              path="studio/model"
-              element={
-                <StudioToolRoute appId="model">
-                  <ModelStudioPage />
-                </StudioToolRoute>
-              }
-            />
-            <Route
-              path="studio/photo"
-              element={
-                <StudioToolRoute appId="photo">
-                  <PhotoStudioPage />
-                </StudioToolRoute>
-              }
-            />
-            <Route
-              path="studio/video"
-              element={
-                <StudioToolRoute appId="video">
-                  <VideoStudioPage />
-                </StudioToolRoute>
-              }
-            />
-            <Route
-              path="studio/code"
-              element={
-                <StudioToolRoute appId="code">
-                  <CodeStudioPage />
-                </StudioToolRoute>
-              }
-            />
             {HOST_TEST_BUILD ? <Route path="host-test" element={<HostTestPage />} /> : null}
             <Route path="settings" element={<SettingsPage />} />
             <Route path="control-center" element={<ControlCenterLayout />}>
