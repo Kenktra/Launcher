@@ -7,6 +7,12 @@ import {
   LOCAL_ADMIN_PSEUDO,
 } from './localAdmin';
 import { coverPalette, fallbackPalette, paletteFromRgba } from './palette';
+import { localCommunityBackend } from './community/localBackend';
+import type {
+  CommunityLoadContext,
+  CommunitySnapshot,
+  ProfilePatch,
+} from './community/types';
 import type {
   AddGameInput,
   AppSettings,
@@ -481,5 +487,106 @@ export const bridge = {
   async onScanProgress(handler: (progress: ScanProgress) => void): Promise<UnlistenFn | null> {
     if (!isTauriRuntime()) return null;
     return listen<ScanProgress>('scan-progress', (event) => handler(event.payload));
+  },
+
+  // --- Profils communautaires -------------------------------------------------
+  // En natif, le cœur Rust résout le compte actif et applique les permissions.
+  // En navigateur (aperçu et tests), le même contrat tourne sur localStorage.
+  async communityLoad(context: CommunityLoadContext): Promise<CommunitySnapshot> {
+    if (!isTauriRuntime()) return localCommunityBackend.load(context);
+    return call<CommunitySnapshot>('launcher_community_load');
+  },
+
+  async communityUpdateProfile(actor: string, patch: ProfilePatch): Promise<void> {
+    if (!isTauriRuntime()) {
+      localCommunityBackend.updateProfile(actor, patch);
+      return;
+    }
+    await call<void>('launcher_community_update_profile', { patch });
+  },
+
+  async communitySetLibrary(actor: string, gameIds: string[]): Promise<void> {
+    if (!isTauriRuntime()) {
+      localCommunityBackend.setLibrary(actor, gameIds);
+      return;
+    }
+    await call<void>('launcher_community_set_library', { gameIds });
+  },
+
+  async communitySetFavorites(actor: string, gameIds: string[]): Promise<void> {
+    if (!isTauriRuntime()) {
+      localCommunityBackend.setFavorites(actor, gameIds);
+      return;
+    }
+    await call<void>('launcher_community_set_favorites', { gameIds });
+  },
+
+  async communitySetFeaturedBadges(actor: string, badgeIds: string[]): Promise<void> {
+    if (!isTauriRuntime()) {
+      localCommunityBackend.setFeaturedBadges(actor, badgeIds);
+      return;
+    }
+    await call<void>('launcher_community_set_featured_badges', { badgeIds });
+  },
+
+  async communitySetBadgeHidden(actor: string, badgeId: string, hidden: boolean): Promise<void> {
+    if (!isTauriRuntime()) {
+      localCommunityBackend.setBadgeHidden(actor, badgeId, hidden);
+      return;
+    }
+    await call<void>('launcher_community_set_badge_hidden', { badgeId, hidden });
+  },
+
+  async communityFriendRequest(actor: string, targetId: string): Promise<void> {
+    if (!isTauriRuntime()) {
+      localCommunityBackend.friendRequest(actor, targetId);
+      return;
+    }
+    await call<void>('launcher_community_friend_request', { targetId });
+  },
+
+  async communityFriendRespond(actor: string, profileId: string, accept: boolean): Promise<void> {
+    if (!isTauriRuntime()) {
+      localCommunityBackend.friendRespond(actor, profileId, accept);
+      return;
+    }
+    await call<void>('launcher_community_friend_respond', { profileId, accept });
+  },
+
+  async communityFriendCancel(actor: string, targetId: string): Promise<void> {
+    if (!isTauriRuntime()) {
+      localCommunityBackend.friendCancel(actor, targetId);
+      return;
+    }
+    await call<void>('launcher_community_friend_cancel', { targetId });
+  },
+
+  async communityFriendRemove(actor: string, profileId: string): Promise<void> {
+    if (!isTauriRuntime()) {
+      localCommunityBackend.friendRemove(actor, profileId);
+      return;
+    }
+    await call<void>('launcher_community_friend_remove', { profileId });
+  },
+
+  async communityAwardBadge(
+    actor: string,
+    profileId: string,
+    badgeId: string,
+    note: string,
+  ): Promise<void> {
+    if (!isTauriRuntime()) {
+      localCommunityBackend.awardBadge(actor, profileId, badgeId, note);
+      return;
+    }
+    await call<void>('launcher_community_award_badge', { profileId, badgeId, note });
+  },
+
+  async communityRevokeBadge(actor: string, profileId: string, badgeId: string): Promise<void> {
+    if (!isTauriRuntime()) {
+      localCommunityBackend.revokeBadge(actor, profileId, badgeId);
+      return;
+    }
+    await call<void>('launcher_community_revoke_badge', { profileId, badgeId });
   },
 };
