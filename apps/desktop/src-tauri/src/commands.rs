@@ -6,7 +6,7 @@ use launcher_core::models::{
     AddGameInput, Game, Platform, ScanOptions, ScanProgress, ScanResult, ScanStatus, ScanSummary,
 };
 use launcher_core::palette::{cover_pixels, extract_and_cache_palette};
-use launcher_core::scan::scan;
+use launcher_core::scan::scan_batched;
 use launcher_core::Database;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
@@ -22,6 +22,7 @@ const LOCAL_ADMIN_DISPLAY_NAME: &str = "Super administrateur";
 const LOCAL_ADMIN_PASSWORD: &str = "superadmin";
 const SUPER_ADMIN_ROLE: &str = "super-admin";
 const PLAYER_ROLE: &str = "player";
+const DB_UNAVAILABLE: &str = "La base locale est indisponible.";
 
 fn player_role() -> String {
     PLAYER_ROLE.to_string()
@@ -41,11 +42,20 @@ impl LauncherState {
     }
 }
 
-fn db_lock(state: &LauncherState) -> Result<std::sync::MutexGuard<'_, Database>, String> {
-    state
-        .db
-        .lock()
-        .map_err(|_| "La base locale est indisponible.".to_string())
+/// Exécute une tâche disque, crypto, image ou SQLite hors du thread
+/// asynchrone et hors du thread principal de la fenêtre.
+async fn run_blocking<T, F>(task: F) -> Result<T, String>
+where
+    T: Send + 'static,
+    F: FnOnce() -> Result<T, String> + Send + 'static,
+{
+    tokio::task::spawn_blocking(task)
+        .await
+        .map_err(|error| format!("Tâche interrompue : {error}"))?
+}
+
+fn lock_db(db: &Arc<Mutex<Database>>) -> Result<std::sync::MutexGuard<'_, Database>, String> {
+    db.lock().map_err(|_| DB_UNAVAILABLE.to_string())
 }
 
 fn err(error: impl std::fmt::Display) -> String {
@@ -400,28 +410,32 @@ fn login_with_password(
 }
 
 #[tauri::command]
-pub fn launcher_bootstrap(state: State<'_, LauncherState>) -> Result<BootstrapView, String> {
-    let db = db_lock(&state)?;
-    ensure_local_admin_account(&db)?;
-    let accounts = read_accounts(&db);
-    let profile = read_profile(&db);
-    Ok(BootstrapView {
-        platform: Platform::current().as_str().to_string(),
-        device_id: db.device_id().map_err(err)?,
-        games: db
-            .list_games()
-            .map_err(err)?
-            .into_iter()
-            .map(game_view)
-            .collect(),
-        profile,
-        accounts: accounts.iter().map(AccountView::from).collect(),
-        settings: read_settings(&db),
+pub async fn launcher_bootstrap(state: State<'_, LauncherState>) -> Result<BootstrapView, String> {
+    let db = state.db.clone();
+    run_blocking(move || {
+        let db = lock_db(&db)?;
+        ensure_local_admin_account(&db)?;
+        let accounts = read_accounts(&db);
+        let profile = read_profile(&db);
+        Ok(BootstrapView {
+            platform: Platform::current().as_str().to_string(),
+            device_id: db.device_id().map_err(err)?,
+            games: db
+                .list_games()
+                .map_err(err)?
+                .into_iter()
+                .map(game_view)
+                .collect(),
+            profile,
+            accounts: accounts.iter().map(AccountView::from).collect(),
+            settings: read_settings(&db),
+        })
     })
+    .await
 }
 
 #[tauri::command]
-pub fn launcher_add_game(
+pub async fn launcher_add_game(
     input: AddGameRequest,
     state: State<'_, LauncherState>,
 ) -> Result<GameView, String> {
@@ -429,124 +443,144 @@ pub fn launcher_add_game(
     if path.as_os_str().is_empty() {
         return Err("Choisis un fichier de jeu.".to_string());
     }
-    let mut db = db_lock(&state)?;
-    let mut game = add_game(
-        &mut db,
-        AddGameInput {
-            path,
-            title: if input.title.trim().is_empty() {
-                None
-            } else {
-                Some(input.title.trim().to_string())
+    let db = state.db.clone();
+    run_blocking(move || {
+        let mut db = lock_db(&db)?;
+        let mut game = add_game(
+            &mut db,
+            AddGameInput {
+                path,
+                title: if input.title.trim().is_empty() {
+                    None
+                } else {
+                    Some(input.title.trim().to_string())
+                },
+                platform: None,
+                args: input.args,
+                workdir: if input.workdir.trim().is_empty() {
+                    None
+                } else {
+                    Some(PathBuf::from(input.workdir.trim()))
+                },
+                allow_scripts: input.allow_scripts,
+                allow_duplicate: input.allow_duplicate,
             },
-            platform: None,
-            args: input.args,
-            workdir: if input.workdir.trim().is_empty() {
-                None
-            } else {
-                Some(PathBuf::from(input.workdir.trim()))
-            },
-            allow_scripts: input.allow_scripts,
-            allow_duplicate: input.allow_duplicate,
-        },
-    )
-    .map_err(err)?
-    .game;
-
-    if !input.cover_path.trim().is_empty() {
-        game = db
-            .set_game_cover(&game.id, Some(input.cover_path.trim()))
-            .map_err(err)?;
-    }
-    Ok(game_view(game))
-}
-
-#[tauri::command]
-pub fn launcher_list_games(state: State<'_, LauncherState>) -> Result<Vec<GameView>, String> {
-    let db = db_lock(&state)?;
-    Ok(db
-        .list_games()
+        )
         .map_err(err)?
-        .into_iter()
-        .map(game_view)
-        .collect())
+        .game;
+
+        if !input.cover_path.trim().is_empty() {
+            game = db
+                .set_game_cover(&game.id, Some(input.cover_path.trim()))
+                .map_err(err)?;
+        }
+        Ok(game_view(game))
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn launcher_remove_game(
+pub async fn launcher_list_games(
+    state: State<'_, LauncherState>,
+) -> Result<Vec<GameView>, String> {
+    let db = state.db.clone();
+    run_blocking(move || {
+        let db = lock_db(&db)?;
+        Ok(db
+            .list_games()
+            .map_err(err)?
+            .into_iter()
+            .map(game_view)
+            .collect())
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn launcher_remove_game(
     game_id: String,
     state: State<'_, LauncherState>,
 ) -> Result<bool, String> {
-    let mut db = db_lock(&state)?;
-    db.delete_game(&game_id).map_err(err)?;
-    Ok(true)
+    let db = state.db.clone();
+    run_blocking(move || {
+        let mut db = lock_db(&db)?;
+        db.delete_game(&game_id).map_err(err)?;
+        Ok(true)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn launcher_set_favorite(
+pub async fn launcher_set_favorite(
     game_id: String,
     favorite: bool,
     state: State<'_, LauncherState>,
 ) -> Result<bool, String> {
-    let db = db_lock(&state)?;
-    db.set_favorite(&game_id, favorite).map_err(err)?;
-    Ok(true)
+    let db = state.db.clone();
+    run_blocking(move || {
+        let db = lock_db(&db)?;
+        db.set_favorite(&game_id, favorite).map_err(err)?;
+        Ok(true)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn launcher_set_game_cover(
+pub async fn launcher_set_game_cover(
     game_id: String,
     cover_path: String,
     state: State<'_, LauncherState>,
 ) -> Result<GameView, String> {
-    let mut db = db_lock(&state)?;
-    let game = db
-        .set_game_cover(&game_id, Some(cover_path.trim()))
-        .map_err(err)?;
-    Ok(game_view(game))
+    let db = state.db.clone();
+    run_blocking(move || {
+        let mut db = lock_db(&db)?;
+        let game = db
+            .set_game_cover(&game_id, Some(cover_path.trim()))
+            .map_err(err)?;
+        Ok(game_view(game))
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn launcher_launch_game(
+pub async fn launcher_launch_game(
     game_id: String,
     allow_scripts: bool,
     first_launch_confirmed: bool,
     state: State<'_, LauncherState>,
 ) -> Result<Value, String> {
     let db = state.db.clone();
-
-    #[cfg(windows)]
-    {
-        let guard = db
-            .lock()
-            .map_err(|_| "La base locale est indisponible.".to_string())?;
-        let target = guard.get_launch_target(&game_id).map_err(err)?;
-        if matches!(
-            target.kind,
-            launcher_core::models::LaunchKind::WindowsShortcut
-        ) {
-            let child = std::process::Command::new("cmd")
-                .args(["/C", "start", "", ""])
-                .arg(&target.path)
-                .spawn()
-                .map_err(err)?;
-            let pid = child.id();
-            guard.mark_launched(&game_id).map_err(err)?;
-            drop(guard);
-            spawn_playtime_recorder(db, game_id, child);
-            return Ok(json!({ "pid": pid, "command": target.path }));
+    run_blocking(move || {
+        #[cfg(windows)]
+        {
+            let guard = lock_db(&db)?;
+            let target = guard.get_launch_target(&game_id).map_err(err)?;
+            if matches!(
+                target.kind,
+                launcher_core::models::LaunchKind::WindowsShortcut
+            ) {
+                let child = std::process::Command::new("cmd")
+                    .args(["/C", "start", "", ""])
+                    .arg(&target.path)
+                    .spawn()
+                    .map_err(err)?;
+                let pid = child.id();
+                guard.mark_launched(&game_id).map_err(err)?;
+                drop(guard);
+                spawn_playtime_recorder(db.clone(), game_id, child);
+                return Ok(json!({ "pid": pid, "command": target.path }));
+            }
         }
-    }
 
-    let (result, child) = {
-        let mut guard = db
-            .lock()
-            .map_err(|_| "La base locale est indisponible.".to_string())?;
-        launch_game_with_child(&mut guard, &game_id, first_launch_confirmed, allow_scripts)
-            .map_err(err)?
-    };
-    spawn_playtime_recorder(db, game_id, child);
-    Ok(json!({ "pid": result.pid, "command": result.command }))
+        let (result, child) = {
+            let mut guard = lock_db(&db)?;
+            launch_game_with_child(&mut guard, &game_id, first_launch_confirmed, allow_scripts)
+                .map_err(err)?
+        };
+        spawn_playtime_recorder(db.clone(), game_id, child);
+        Ok(json!({ "pid": result.pid, "command": result.command }))
+    })
+    .await
 }
 
 fn spawn_playtime_recorder(db: Arc<Mutex<Database>>, game_id: String, mut child: Child) {
@@ -563,14 +597,18 @@ fn spawn_playtime_recorder(db: Arc<Mutex<Database>>, game_id: String, mut child:
 }
 
 #[tauri::command]
-pub fn launcher_record_playtime(
+pub async fn launcher_record_playtime(
     game_id: String,
     seconds: i64,
     state: State<'_, LauncherState>,
 ) -> Result<bool, String> {
-    let db = db_lock(&state)?;
-    db.record_playtime(&game_id, seconds).map_err(err)?;
-    Ok(true)
+    let db = state.db.clone();
+    run_blocking(move || {
+        let db = lock_db(&db)?;
+        db.record_playtime(&game_id, seconds).map_err(err)?;
+        Ok(true)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -596,28 +634,35 @@ pub async fn launcher_scan_start(
     let timeout = Duration::from_secs(input.timeout_sec.unwrap_or(120).clamp(10, 600));
     let db = state.db.clone();
     let app = app.clone();
-    let summary = tokio::task::spawn_blocking(move || -> Result<ScanSummary, String> {
-        let mut db = db
-            .lock()
-            .map_err(|_| "La base locale est indisponible.".to_string())?;
+    let summary = run_blocking(move || -> Result<ScanSummary, String> {
         let mut options = ScanOptions::for_roots(roots);
         options.timeout = timeout;
         options.max_depth = Some(18);
         options.cancel = cancel;
         options.progress_every = 250;
-        scan(&mut db, &options, |progress| {
-            let _ = app.emit("scan-progress", ScanProgressView::from(progress));
-        })
+        // Le parcours des dossiers se fait sans verrou. Seule l'écriture de
+        // chaque lot de candidats verrouille la base, le temps d'une transaction.
+        scan_batched(
+            &options,
+            |progress| {
+                let _ = app.emit("scan-progress", ScanProgressView::from(progress));
+            },
+            |batch| {
+                let mut guard = db.lock().map_err(|_| {
+                    launcher_core::CoreError::InvalidInput(DB_UNAVAILABLE.to_string())
+                })?;
+                guard.upsert_scan_candidates(&batch)
+            },
+        )
         .map_err(err)
     })
-    .await
-    .map_err(err)??;
+    .await?;
 
     Ok(ScanSummaryView::from(summary))
 }
 
 #[tauri::command]
-pub fn launcher_scan_cancel(state: State<'_, LauncherState>) -> Result<bool, String> {
+pub async fn launcher_scan_cancel(state: State<'_, LauncherState>) -> Result<bool, String> {
     let slot = state
         .scan_cancel
         .lock()
@@ -627,7 +672,7 @@ pub fn launcher_scan_cancel(state: State<'_, LauncherState>) -> Result<bool, Str
 }
 
 #[tauri::command]
-pub fn launcher_scan_list(
+pub async fn launcher_scan_list(
     status: Option<String>,
     state: State<'_, LauncherState>,
 ) -> Result<Vec<ScanView>, String> {
@@ -639,86 +684,94 @@ pub fn launcher_scan_list(
         "banned" => Some(ScanStatus::Banned),
         _ => None,
     });
-    let db = db_lock(&state)?;
-    Ok(db
-        .list_scan_results(status)
-        .map_err(err)?
-        .into_iter()
-        .map(ScanView::from)
-        .collect())
+    let db = state.db.clone();
+    run_blocking(move || {
+        let db = lock_db(&db)?;
+        Ok(db
+            .list_scan_results(status)
+            .map_err(err)?
+            .into_iter()
+            .map(ScanView::from)
+            .collect())
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn launcher_scan_action(
+pub async fn launcher_scan_action(
     stable_key: String,
     action: String,
     state: State<'_, LauncherState>,
 ) -> Result<bool, String> {
-    let mut db = db_lock(&state)?;
-    let scan = db
-        .list_scan_results(None)
-        .map_err(err)?
-        .into_iter()
-        .find(|entry| entry.stable_key == stable_key);
+    let db = state.db.clone();
+    run_blocking(move || {
+        let mut db = lock_db(&db)?;
+        let scan = db.get_scan_result(&stable_key).map_err(err)?;
 
-    match action.as_str() {
-        "accept" => {
-            let scan = scan.ok_or_else(|| "Résultat de scan introuvable.".to_string())?;
-            add_game(
-                &mut db,
-                AddGameInput {
-                    path: scan.path,
-                    title: Some(scan.title),
-                    platform: Some(scan.platform),
-                    args: Vec::new(),
-                    workdir: None,
-                    allow_scripts: false,
-                    allow_duplicate: false,
-                },
-            )
-            .map_err(err)?;
-            db.mark_scan_added(&stable_key).map_err(err)?;
-            Ok(true)
+        match action.as_str() {
+            "accept" => {
+                let scan = scan.ok_or_else(|| "Résultat de scan introuvable.".to_string())?;
+                add_game(
+                    &mut db,
+                    AddGameInput {
+                        path: scan.path,
+                        title: Some(scan.title),
+                        platform: Some(scan.platform),
+                        args: Vec::new(),
+                        workdir: None,
+                        allow_scripts: false,
+                        allow_duplicate: false,
+                    },
+                )
+                .map_err(err)?;
+                db.mark_scan_added(&stable_key).map_err(err)?;
+                Ok(true)
+            }
+            "ignore" => {
+                let scan = scan.ok_or_else(|| "Résultat de scan introuvable.".to_string())?;
+                db.ignore(&stable_key, &scan.title).map_err(err)?;
+                Ok(true)
+            }
+            "unignore" => {
+                db.unignore(&stable_key).map_err(err)?;
+                Ok(true)
+            }
+            "ban" => {
+                let scan = scan.ok_or_else(|| "Résultat de scan introuvable.".to_string())?;
+                db.ban(&stable_key, &scan.title, None).map_err(err)?;
+                Ok(true)
+            }
+            "unban" => {
+                db.unban(&stable_key).map_err(err)?;
+                Ok(true)
+            }
+            _ => Err("Action inconnue.".to_string()),
         }
-        "ignore" => {
-            let scan = scan.ok_or_else(|| "Résultat de scan introuvable.".to_string())?;
-            db.ignore(&stable_key, &scan.title).map_err(err)?;
-            Ok(true)
-        }
-        "unignore" => {
-            db.unignore(&stable_key).map_err(err)?;
-            Ok(true)
-        }
-        "ban" => {
-            let scan = scan.ok_or_else(|| "Résultat de scan introuvable.".to_string())?;
-            db.ban(&stable_key, &scan.title, None).map_err(err)?;
-            Ok(true)
-        }
-        "unban" => {
-            db.unban(&stable_key).map_err(err)?;
-            Ok(true)
-        }
-        _ => Err("Action inconnue.".to_string()),
-    }
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn launcher_get_cover_pixels(path: String) -> Result<Vec<u8>, String> {
+pub async fn launcher_get_cover_pixels(path: String) -> Result<Vec<u8>, String> {
     // 56 × 32 couvre la carte 16:9 ; le frontend fait le clustering OKLab.
-    cover_pixels(Path::new(&path), 56, 32).map_err(err)
+    run_blocking(move || cover_pixels(Path::new(&path), 56, 32).map_err(err)).await
 }
 
 #[tauri::command]
-pub fn launcher_get_palette(
+pub async fn launcher_get_palette(
     path: String,
     state: State<'_, LauncherState>,
 ) -> Result<launcher_core::Palette, String> {
-    let db = db_lock(&state)?;
-    extract_and_cache_palette(&db, Path::new(&path), 6).map_err(err)
+    let db = state.db.clone();
+    run_blocking(move || {
+        let db = lock_db(&db)?;
+        extract_and_cache_palette(&db, Path::new(&path), 6).map_err(err)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn launcher_set_profile(
+pub async fn launcher_set_profile(
     pseudo: String,
     display_name: String,
     password: String,
@@ -729,137 +782,173 @@ pub fn launcher_set_profile(
         return Err("Le pseudo local doit contenir entre 2 et 32 caractères.".to_string());
     }
     validate_password(&password).map_err(err)?;
-    let db = db_lock(&state)?;
-    let mut accounts = read_accounts(&db);
-    if accounts
-        .iter()
-        .any(|account| account.pseudo.eq_ignore_ascii_case(&pseudo))
-    {
-        return Err("Un compte avec ce pseudo existe déjà.".to_string());
-    }
-    let profile = LocalProfileFile {
-        pseudo,
-        display_name: if display_name.trim().is_empty() {
-            "Joueur".to_string()
-        } else {
-            display_name.trim().to_string()
-        },
-        created_at: now(),
-        role: PLAYER_ROLE.to_string(),
-    };
-    let record = hash_password(&password).map_err(err)?;
-    accounts.push(LocalAccountFile {
-        pseudo: profile.pseudo.clone(),
-        display_name: profile.display_name.clone(),
-        created_at: profile.created_at.clone(),
-        role: profile.role.clone(),
-        password: record,
-    });
-    save_accounts(&db, &accounts)?;
-    set_active_profile(&db, &profile)?;
-    Ok(profile)
+    let db = state.db.clone();
+    run_blocking(move || {
+        let db = lock_db(&db)?;
+        let mut accounts = read_accounts(&db);
+        if accounts
+            .iter()
+            .any(|account| account.pseudo.eq_ignore_ascii_case(&pseudo))
+        {
+            return Err("Un compte avec ce pseudo existe déjà.".to_string());
+        }
+        let profile = LocalProfileFile {
+            pseudo,
+            display_name: if display_name.trim().is_empty() {
+                "Joueur".to_string()
+            } else {
+                display_name.trim().to_string()
+            },
+            created_at: now(),
+            role: PLAYER_ROLE.to_string(),
+        };
+        let record = hash_password(&password).map_err(err)?;
+        accounts.push(LocalAccountFile {
+            pseudo: profile.pseudo.clone(),
+            display_name: profile.display_name.clone(),
+            created_at: profile.created_at.clone(),
+            role: profile.role.clone(),
+            password: record,
+        });
+        save_accounts(&db, &accounts)?;
+        set_active_profile(&db, &profile)?;
+        Ok(profile)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn launcher_list_accounts(
+pub async fn launcher_list_accounts(
     state: State<'_, LauncherState>,
 ) -> Result<Vec<AccountView>, String> {
-    let db = db_lock(&state)?;
-    Ok(read_accounts(&db).iter().map(AccountView::from).collect())
+    let db = state.db.clone();
+    run_blocking(move || {
+        let db = lock_db(&db)?;
+        Ok(read_accounts(&db).iter().map(AccountView::from).collect())
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn launcher_login(
+pub async fn launcher_login(
     password: String,
     state: State<'_, LauncherState>,
 ) -> Result<LocalProfileFile, String> {
-    let db = db_lock(&state)?;
-    let accounts = read_accounts(&db);
-    let pseudo = read_profile(&db)
-        .map(|profile| profile.pseudo)
-        .or_else(|| accounts.first().map(|account| account.pseudo.clone()))
-        .ok_or_else(|| "Aucun compte local sur cet ordinateur.".to_string())?;
-    login_with_password(&db, &pseudo, &password)
+    let db = state.db.clone();
+    run_blocking(move || {
+        let db = lock_db(&db)?;
+        let accounts = read_accounts(&db);
+        let pseudo = read_profile(&db)
+            .map(|profile| profile.pseudo)
+            .or_else(|| accounts.first().map(|account| account.pseudo.clone()))
+            .ok_or_else(|| "Aucun compte local sur cet ordinateur.".to_string())?;
+        login_with_password(&db, &pseudo, &password)
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn launcher_login_account(
+pub async fn launcher_login_account(
     pseudo: String,
     password: String,
     state: State<'_, LauncherState>,
 ) -> Result<LocalProfileFile, String> {
-    let db = db_lock(&state)?;
-    login_with_password(&db, &pseudo, &password)
+    let db = state.db.clone();
+    run_blocking(move || {
+        let db = lock_db(&db)?;
+        login_with_password(&db, &pseudo, &password)
+    })
+    .await
 }
 
 #[cfg(target_os = "windows")]
 #[tauri::command]
-pub fn launcher_open_release(url: String) -> Result<(), String> {
-    let url = url.trim();
-    if !is_release_url(url) {
+pub async fn launcher_open_release(url: String) -> Result<(), String> {
+    let url = url.trim().to_string();
+    if !is_release_url(&url) {
         return Err("Lien non autorisé.".to_string());
     }
-    std::process::Command::new("cmd")
-        .args(["/C", "start", "", url])
-        .spawn()
-        .map_err(err)?;
-    Ok(())
+    run_blocking(move || {
+        // explorer.exe reçoit l'URL comme argument direct, sans passer par cmd.
+        std::process::Command::new("explorer.exe")
+            .arg(&url)
+            .spawn()
+            .map_err(err)?;
+        Ok(())
+    })
+    .await
 }
 
 #[cfg(target_os = "macos")]
 #[tauri::command]
-pub fn launcher_open_release(url: String) -> Result<(), String> {
-    let url = url.trim();
-    if !is_release_url(url) {
+pub async fn launcher_open_release(url: String) -> Result<(), String> {
+    let url = url.trim().to_string();
+    if !is_release_url(&url) {
         return Err("Lien non autorisé.".to_string());
     }
-    std::process::Command::new("open")
-        .arg(url)
-        .spawn()
-        .map_err(err)?;
-    Ok(())
+    run_blocking(move || {
+        std::process::Command::new("open")
+            .arg(&url)
+            .spawn()
+            .map_err(err)?;
+        Ok(())
+    })
+    .await
 }
 
 #[cfg(all(unix, not(any(target_os = "macos", target_os = "android", target_os = "ios"))))]
 #[tauri::command]
-pub fn launcher_open_release(url: String) -> Result<(), String> {
-    let url = url.trim();
-    if !is_release_url(url) {
+pub async fn launcher_open_release(url: String) -> Result<(), String> {
+    let url = url.trim().to_string();
+    if !is_release_url(&url) {
         return Err("Lien non autorisé.".to_string());
     }
-    std::process::Command::new("xdg-open")
-        .arg(url)
-        .spawn()
-        .map_err(err)?;
-    Ok(())
+    run_blocking(move || {
+        std::process::Command::new("xdg-open")
+            .arg(&url)
+            .spawn()
+            .map_err(err)?;
+        Ok(())
+    })
+    .await
 }
 
 #[cfg(any(target_os = "android", target_os = "ios"))]
 #[tauri::command]
-pub fn launcher_open_release(_url: String) -> Result<(), String> {
+pub async fn launcher_open_release(_url: String) -> Result<(), String> {
     Err("L’ouverture de la page GitHub n’est pas disponible sur cet appareil.".to_string())
 }
 
 fn is_release_url(url: &str) -> bool {
     url.starts_with("https://github.com/Kenktra/Launcher/releases")
-        && !url.chars().any(|character| character.is_whitespace() || character.is_control())
+        && !url
+            .chars()
+            .any(|character| character.is_whitespace() || character.is_control())
 }
 
 #[tauri::command]
-pub fn launcher_get_settings(state: State<'_, LauncherState>) -> Result<SettingsFile, String> {
-    let db = db_lock(&state)?;
-    Ok(read_settings(&db))
+pub async fn launcher_get_settings(state: State<'_, LauncherState>) -> Result<SettingsFile, String> {
+    let db = state.db.clone();
+    run_blocking(move || {
+        let db = lock_db(&db)?;
+        Ok(read_settings(&db))
+    })
+    .await
 }
 
 #[tauri::command]
-pub fn launcher_set_settings(
+pub async fn launcher_set_settings(
     settings: SettingsFile,
     state: State<'_, LauncherState>,
 ) -> Result<SettingsFile, String> {
-    let db = db_lock(&state)?;
-    db.set_setting("settings", &serde_json::to_value(&settings).map_err(err)?)
-        .map_err(err)?;
-    Ok(settings)
+    let db = state.db.clone();
+    run_blocking(move || {
+        let db = lock_db(&db)?;
+        db.set_setting("settings", &serde_json::to_value(&settings).map_err(err)?)
+            .map_err(err)?;
+        Ok(settings)
+    })
+    .await
 }
 
 fn default_scan_roots(include_home: bool) -> Vec<PathBuf> {
