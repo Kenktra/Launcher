@@ -14,6 +14,7 @@ import type {
 } from './types';
 import { useToastStore } from '@/stores/toastStore';
 import { usePreferencesStore } from './preferences';
+import { readScannerExclusions } from './scanner/storage';
 
 const DEFAULT_SETTINGS: AppSettings = {
   themeId: 'neutral-gray',
@@ -267,6 +268,9 @@ export const useLauncherStore = create<LauncherState>((set, get) => ({
         includeHome: preferences.scan.includeHome,
         timeoutSec: Math.min(600, Math.max(30, preferences.scan.timeoutSec)),
         roots: preferences.scan.extraFolders.length > 0 ? preferences.scan.extraFolders : undefined,
+        // Dossiers exclus par l'utilisateur dans le scanner intelligent :
+        // transmis au backend qui les ajoute à ses exclusions par défaut.
+        exclusions: readScannerExclusions(),
       });
       usePreferencesStore.getState().addScanLog({
         scanned: summary.scanned,
@@ -280,8 +284,8 @@ export const useLauncherStore = create<LauncherState>((set, get) => ({
         tone: summary.candidates > 0 ? 'success' : 'info',
         title: 'Scan terminé',
         description: summary.candidates > 0
-          ? `${summary.candidates} jeu(x) trouvé(s), ${summary.errors} erreur(s).`
-          : 'Aucun nouveau jeu détecté.',
+          ? `${summary.candidates} élément(s) détecté(s), ${summary.errors} erreur(s). Analyse-les dans le Scanner.`
+          : 'Aucun nouvel élément détecté.',
       });
     } catch (error) {
       set({ scanning: false });

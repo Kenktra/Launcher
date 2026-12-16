@@ -148,6 +148,48 @@ fn scan_finds_games_and_applies_exclusions() {
 }
 
 #[test]
+fn scan_respects_user_exclusions_and_never_modifies_files() {
+    let dir = tempdir().unwrap();
+    let root = dir.path().join("root");
+    let public_games = root.join("Games");
+    let private_dir = root.join("Private");
+    fs::create_dir_all(&public_games).unwrap();
+    fs::create_dir_all(&private_dir).unwrap();
+    let kept = public_games.join("Visible.desktop");
+    let hidden = private_dir.join("Hidden.desktop");
+    write_desktop(&kept, "Visible Game", "/bin/true");
+    write_desktop(&hidden, "Hidden Game", "/bin/true");
+    let kept_before = fs::read(&kept).unwrap();
+    let hidden_before = fs::read(&hidden).unwrap();
+
+    let mut options = ScanOptions::for_roots(vec![root]);
+    options.progress_every = 0;
+    // Les exclusions par défaut restent présentes (node_modules, etc.).
+    assert!(options
+        .exclusions
+        .iter()
+        .any(|item| item.eq_ignore_ascii_case("node_modules")));
+    options
+        .exclusions
+        .push(private_dir.to_string_lossy().to_string());
+
+    let mut db = Database::open_in_memory().unwrap();
+    let summary = scan(&mut db, &options, |_| {}).unwrap();
+    assert_eq!(summary.errors, 0);
+    let results = db.list_scan_results(None).unwrap();
+    assert!(results
+        .iter()
+        .any(|item| item.title.eq_ignore_ascii_case("Visible Game")));
+    assert!(!results
+        .iter()
+        .any(|item| item.title.eq_ignore_ascii_case("Hidden Game")));
+
+    // Le scan est strictement en lecture seule sur les fichiers analysés.
+    assert_eq!(fs::read(&kept).unwrap(), kept_before);
+    assert_eq!(fs::read(&hidden).unwrap(), hidden_before);
+}
+
+#[test]
 fn scan_batched_flushes_bounded_batches_and_persists_them() {
     let dir = tempdir().unwrap();
     let root = dir.path().join("root");

@@ -308,7 +308,7 @@ export const bridge = {
     return call<boolean>('launcher_record_playtime', { gameId, seconds });
   },
 
-  async startScan(input: { roots?: string[]; includeHome?: boolean; timeoutSec?: number } = {}): Promise<ScanSummary> {
+  async startScan(input: { roots?: string[]; includeHome?: boolean; timeoutSec?: number; exclusions?: string[] } = {}): Promise<ScanSummary> {
     if (!isTauriRuntime()) {
       return { scanned: 0, candidates: 0, errors: 0, cancelled: false, timedOut: false, durationMs: 0 };
     }

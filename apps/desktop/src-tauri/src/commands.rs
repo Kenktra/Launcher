@@ -99,6 +99,9 @@ pub struct ScanRequest {
     pub include_home: bool,
     #[serde(default)]
     pub timeout_sec: Option<u64>,
+    /// Dossiers ajoutés aux exclusions par défaut (scanner intelligent).
+    #[serde(default)]
+    pub exclusions: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -642,6 +645,18 @@ pub async fn launcher_scan_start(
     }
 
     let timeout = Duration::from_secs(input.timeout_sec.unwrap_or(120).clamp(10, 600));
+    // Exclusions choisies par l'utilisateur : bornées et ajoutées aux
+    // exclusions par défaut, jamais substituées.
+    let user_exclusions: Vec<String> = input
+        .exclusions
+        .iter()
+        .take(200)
+        .filter_map(|value| {
+            let trimmed = value.trim();
+            (!trimmed.is_empty() && trimmed.len() <= 512 && !trimmed.chars().any(|c| c.is_control()))
+                .then(|| trimmed.to_string())
+        })
+        .collect();
     let db = state.db.clone();
     let app = app.clone();
     let summary = run_blocking(move || -> Result<ScanSummary, String> {
@@ -650,6 +665,11 @@ pub async fn launcher_scan_start(
         options.max_depth = Some(18);
         options.cancel = cancel;
         options.progress_every = 250;
+        for exclusion in user_exclusions {
+            if !options.exclusions.iter().any(|item| item == &exclusion) {
+                options.exclusions.push(exclusion);
+            }
+        }
         // Le parcours des dossiers se fait sans verrou. Seule l'écriture de
         // chaque lot de candidats verrouille la base, le temps d'une transaction.
         scan_batched(
