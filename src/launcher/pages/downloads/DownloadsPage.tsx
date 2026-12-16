@@ -22,6 +22,7 @@ import {
 } from '@/launcher/components';
 import { useLauncherStore } from '@/launcher/store';
 import { useCatalogEntries } from '@/launcher/catalog/lookup';
+import { OnyxHint } from '@/launcher/mascot/OnyxMascot';
 import type { LocalGame, Platform } from '@/launcher/types';
 
 const PAGE_SIZE = 10;
@@ -101,6 +102,8 @@ export function DownloadsPage() {
           </Link>
         }
       />
+
+      {games.length > 0 ? <OnyxHint context="downloads" className="mb-4" /> : null}
 
       <section className="liquid-glass-panel rounded-2xl border border-white/10 bg-white/[0.035] p-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">

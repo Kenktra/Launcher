@@ -5,7 +5,6 @@ import { LauncherShell } from './launcher/AppShell';
 import { VisualEditor } from './launcher/customizer/VisualEditor';
 import {
   AddGamePage,
-  KnownPage,
   LibraryPage,
   LoginPage,
   SettingsPage,
@@ -143,6 +142,21 @@ const BadgesAdminPage = lazy(() =>
     default: module.BadgesAdminPage,
   })),
 );
+const ScannerPage = lazy(() =>
+  import('./launcher/pages/scanner/ScannerPage').then((module) => ({
+    default: module.ScannerPage,
+  })),
+);
+const PublishWizardPage = lazy(() =>
+  import('./launcher/pages/platform/PublishWizardPage').then((module) => ({
+    default: module.PublishWizardPage,
+  })),
+);
+const DlcHubPage = lazy(() =>
+  import('./launcher/pages/platform/DlcHubPage').then((module) => ({
+    default: module.DlcHubPage,
+  })),
+);
 
 export default function App() {
   return (
@@ -164,7 +178,10 @@ export default function App() {
             <Route path="add" element={<AddGamePage />} />
             <Route path="progress" element={<ProgressPage />} />
             <Route path="stats" element={<Navigate to="/progress" replace />} />
-            <Route path="known" element={<KnownPage />} />
+            <Route path="scanner" element={<ScannerPage />} />
+            <Route path="known" element={<Navigate to="/scanner" replace />} />
+            <Route path="publish" element={<PublishWizardPage />} />
+            <Route path="dlcs" element={<DlcHubPage />} />
             <Route path="studios" element={<StudiosLayout />}>
               <Route index element={<StudioDiscoverPage />} />
               <Route path="recruitment" element={<StudioRecruitmentPage />} />

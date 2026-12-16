@@ -59,7 +59,6 @@ import {
 import { UpdateOverlay, type UpdateOverlayPhase } from '../UpdateOverlay';
 import {
   EmptyState,
-  GameCard,
   InterfaceCustomizer,
   LoadingScreen,
   PageHeader,
@@ -68,6 +67,9 @@ import {
   formatDuration,
   formatRelativeDate,
 } from '../components';
+import { GameRowCard } from '../components/GameRow';
+import { OnyxMark } from '../brand/OnyxLogo';
+import { OnyxBubble, OnyxMascot } from '../mascot/OnyxMascot';
 import type { AppSettings, LocalGame, Platform, ScanGame, ScanStatus } from '../types';
 import { usePreferences, usePreferencesStore } from '../preferences';
 import { SCAN_NOISE_LABELS, scanNoiseFamily, type ScanNoiseFamily } from '../scanNoise';
@@ -102,7 +104,7 @@ export function WelcomePage() {
     return (
       <div data-screen="welcome" className="relative min-h-dvh bg-canvas text-ink-primary">
         <LiquidGlassBackground />
-        <LoadingScreen label="Préparation de l’espace local…" />
+        <LoadingScreen label="Onyx Boot prépare ton espace local…" />
       </div>
     );
   }
@@ -141,13 +143,13 @@ export function WelcomePage() {
       <div className="relative z-10 mx-auto flex min-h-dvh w-full max-w-6xl flex-col px-4 py-6 sm:px-8">
         <header className="flex items-center justify-between gap-3">
           <span className="flex items-center gap-2.5">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-accent text-accent-contrast">
-              <Gamepad2 className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/12 bg-[#15171b] p-1.5 shadow-lg">
+              <OnyxMark className="h-full w-full" />
             </span>
             <span>
-              <span className="block text-sm font-semibold tracking-tight">Game Launcher</span>
+              <span className="block text-sm font-semibold tracking-tight">Onyx Boot</span>
               <span className="block text-[10px] uppercase tracking-widest text-ink-muted">
-                {HOST_TEST_BUILD ? 'Édition test · host' : 'Édition personnelle'}
+                {HOST_TEST_BUILD ? 'Édition test · par Onyx' : 'Launcher communautaire · par Onyx'}
               </span>
             </span>
           </span>
@@ -158,6 +160,7 @@ export function WelcomePage() {
 
         <main className="grid flex-1 items-center gap-10 py-10 lg:grid-cols-[1.1fr_0.9fr]">
           <section>
+            <OnyxBubble context="welcome" size={78} className="mb-5 max-w-xl" />
             <div className="inline-flex items-center gap-2 rounded-full border border-white/14 bg-white/[0.05] px-3 py-1 text-[11px] font-medium text-ink-secondary">
               <ShieldCheck className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
               Native, locale et sans serveur obligatoire
@@ -174,7 +177,7 @@ export function WelcomePage() {
             <div className="mt-7 grid max-w-xl gap-3 sm:grid-cols-3">
               {[
                 { icon: HardDrive, title: 'Local d’abord', text: 'SQLite sur ton appareil' },
-                { icon: Radar, title: 'Scan intelligent', text: 'Détecte les jeux installés' },
+                { icon: Radar, title: 'Scanner intelligent', text: 'Classe jeux, apps et outils' },
                 { icon: WifiOff, title: 'Sans réseau', text: 'Aucun serveur' },
               ].map((item) => (
                 <div key={item.title} className="liquid-glass-panel rounded-xl border border-white/10 bg-white/[0.03] p-3">
@@ -315,7 +318,7 @@ export function LoginPage() {
     return (
       <div data-screen="login" className="relative min-h-dvh bg-canvas text-ink-primary">
         <LiquidGlassBackground />
-        <LoadingScreen label="Ouverture de ta bibliothèque…" />
+        <LoadingScreen label="Onyx Boot ouvre ta bibliothèque…" />
       </div>
     );
   }
@@ -349,17 +352,22 @@ export function LoginPage() {
       <LiquidGlassBackground />
       <div className="relative z-10 flex min-h-dvh items-center justify-center px-4 py-8">
         <div className="w-full max-w-md">
-          <header className="mb-5 flex items-center justify-center gap-2.5">
-            <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-accent text-accent-contrast">
-              <Gamepad2 className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+          <header className="mb-4 flex items-center justify-center gap-2.5">
+            <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/12 bg-[#15171b] p-1.5 shadow-lg">
+              <OnyxMark className="h-full w-full" />
             </span>
-            <span className="text-sm font-semibold tracking-tight">Game Launcher</span>
+            <span className="text-left">
+              <span className="block text-sm font-semibold tracking-tight">Onyx Boot</span>
+              <span className="block text-[10px] uppercase tracking-widest text-ink-muted">par Onyx</span>
+            </span>
             {HOST_TEST_BUILD ? (
               <span className="rounded-full border border-amber-300/25 bg-amber-300/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-widest text-amber-100">
                 Test
               </span>
             ) : null}
           </header>
+
+          <OnyxBubble context="login" size={58} compact className="mb-3" />
 
           <section className="liquid-glass-panel rounded-2xl border border-white/14 bg-white/[0.055] p-6 shadow-2xl sm:p-7">
             <div className="mb-5 text-center">
@@ -564,12 +572,14 @@ export function LibraryPage() {
     preferences.library.density === 'compact'
       ? 'gap-2'
       : preferences.library.density === 'spacious'
-        ? 'gap-6'
-        : 'gap-4';
+        ? 'gap-4'
+        : 'gap-2.5';
   const gridColumns =
     preferences.library.density === 'compact'
-      ? 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5'
-      : 'grid-cols-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4';
+      ? 'xl:grid-cols-2 2xl:grid-cols-3'
+      : preferences.library.density === 'spacious'
+        ? 'xl:grid-cols-1 2xl:grid-cols-2'
+        : 'xl:grid-cols-2';
   const managesCollection = activeCollection !== null;
 
   const launch = (id: string) => {
@@ -882,28 +892,23 @@ export function LibraryPage() {
           {shown.map((game) => {
             const inCollection = activeCollection?.gameIds.includes(game.id) ?? false;
             return (
-              <div key={game.id} className="relative">
-                <GameCard
-                  game={game}
-                  onLaunch={() => launch(game.id)}
-                  onToggleFavorite={() => void toggleFavorite(game.id)}
-                  onRemove={() => setRemoveId(game.id)}
-                  onSetCover={() => void changeCover(game.id)}
-                />
-                {managesCollection ? (
-                  <button
-                    type="button"
-                    onClick={() => toggleGameInCollection(activeCollection!.id, game.id)}
-                    className={`absolute left-2 top-2 z-10 rounded-md border px-2 py-1 text-[10px] font-semibold backdrop-blur-sm ${
-                      inCollection
-                        ? 'border-accent/50 bg-accent/25 text-accent'
-                        : 'border-white/20 bg-black/45 text-white/85'
-                    }`}
-                  >
-                    {inCollection ? 'Retirer' : 'Ajouter'}
-                  </button>
-                ) : null}
-              </div>
+              <GameRowCard
+                key={game.id}
+                game={game}
+                compact={preferences.library.density === 'compact'}
+                onLaunch={() => launch(game.id)}
+                onToggleFavorite={() => void toggleFavorite(game.id)}
+                onRemove={() => setRemoveId(game.id)}
+                onSetCover={() => void changeCover(game.id)}
+                collection={
+                  managesCollection
+                    ? {
+                        active: inCollection,
+                        onToggle: () => toggleGameInCollection(activeCollection!.id, game.id),
+                      }
+                    : undefined
+                }
+              />
             );
           })}
         </div>
@@ -1563,15 +1568,20 @@ export function SettingsPage() {
       >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
-              <Glasses className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-              Compagnon Nester
-            </h2>
-            <p className="mt-1 max-w-xl text-xs leading-relaxed text-ink-secondary">
-              Nester est un petit guide chic. Il se présente une fois, puis il t’explique
-              l’application à sa façon. Clique sur lui pour le faire partir ; reviens ici pour le
-              rappeler.
-            </p>
+            <div className="flex items-start gap-3">
+              <OnyxMascot expression="happy" pose="wave" size={54} className="-mt-1 shrink-0" />
+              <div className="min-w-0">
+                <h2 className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
+                  <Glasses className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                  Compagnon Onyx
+                </h2>
+                <p className="mt-1 max-w-xl text-xs leading-relaxed text-ink-secondary">
+                  Onyx, la mascotte d’Onyx Boot, t’accompagne : il se présente une fois, te guide
+                  dans la visite et garde tes messages contextuels. Clique sur lui pour ouvrir son
+                  menu ; reviens ici pour le rappeler ou le ranger.
+                </p>
+              </div>
+            </div>
           </div>
           <label className="flex shrink-0 items-center gap-2 rounded-lg border border-white/12 bg-black/15 px-3 py-2 text-xs text-ink-secondary">
             <input
@@ -1586,7 +1596,7 @@ export function SettingsPage() {
               }}
               className="h-4 w-4 accent-[var(--accent-primary)]"
             />
-            Activer Nester
+            Activer Onyx
           </label>
         </div>
         <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -1605,8 +1615,8 @@ export function SettingsPage() {
           </button>
           <span className="text-[11px] text-ink-muted">
             {accountPreferences.guide.enabled
-              ? 'Nester est actif.'
-              : 'Nester est rangé. La visite reste disponible.'}
+              ? 'Onyx est actif.'
+              : 'Onyx est rangé. La visite reste disponible.'}
           </span>
         </div>
       </section>

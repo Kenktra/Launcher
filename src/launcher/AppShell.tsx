@@ -8,13 +8,15 @@ import {
   Compass,
   Download,
   Factory,
-  Gamepad2,
   Gauge,
   Globe2,
   Home,
+  Layers,
   Library,
   Lock,
   Menu,
+  Radar,
+  Rocket,
   Search,
   Server,
   Settings,
@@ -39,6 +41,7 @@ import { FlameBadge } from './FlameBadge';
 import { computeStreak } from './preferences';
 import { useEffectiveReducedMotion } from './useEffectiveReducedMotion';
 import { GuideMascot } from './mascot/GuideMascot';
+import { OnyxLogo, OnyxMark } from './brand/OnyxLogo';
 import { useCommunityStore } from './community/store';
 import { BadgeChip, ProfileAvatar } from './community/ui';
 import { DedSecEasterEgg } from './easterEgg';
@@ -150,7 +153,15 @@ function SidebarContent({
         { to: '/', label: 'Accueil', icon: Home, end: true },
         { to: '/library', label: 'Bibliothèque', icon: Library },
         { to: '/catalog', label: 'Catalogue', icon: Compass },
+        { to: '/scanner', label: 'Scanner intelligent', icon: Radar },
         { to: '/downloads', label: 'Téléchargements', icon: Download },
+      ],
+    },
+    {
+      label: 'Créer & partager',
+      items: [
+        { to: '/publish', label: 'Publier un jeu', icon: Rocket },
+        { to: '/dlcs', label: 'DLC & contenus', icon: Layers },
       ],
     },
     {
@@ -188,22 +199,16 @@ function SidebarContent({
   return (
     <div data-screen="chrome" className="flex h-full flex-col">
       <div className="flex items-center gap-2.5 px-4 pb-4 pt-4">
-        <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-accent text-accent-contrast shadow-lg">
-          <Gamepad2 className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-        </span>
-        <div className="min-w-0">
-          <p className="flex items-center gap-1.5 truncate text-sm font-semibold tracking-tight text-ink-primary">
-            Game Launcher
-            {HOST_TEST_BUILD ? (
-              <span className="rounded border border-amber-300/25 bg-amber-300/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-widest text-amber-100">
-                Test
-              </span>
-            ) : null}
-          </p>
-          <p className="truncate text-[10px] uppercase tracking-widest text-ink-muted">
-            {HOST_TEST_BUILD ? 'Host local' : 'Bibliothèque locale'}
-          </p>
-        </div>
+        <OnyxLogo
+          compact
+          subtitle={HOST_TEST_BUILD ? 'Édition test · host local' : undefined}
+          className="min-w-0 flex-1"
+        />
+        {HOST_TEST_BUILD ? (
+          <span className="shrink-0 rounded border border-amber-300/25 bg-amber-300/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-widest text-amber-100">
+            Test
+          </span>
+        ) : null}
       </div>
 
       <button
@@ -524,7 +529,7 @@ export function LauncherShell() {
     return (
       <div className="relative min-h-dvh bg-canvas text-ink-primary">
         <LiquidGlassBackground />
-        <LoadingScreen label="Ouverture de ta bibliothèque…" />
+        <LoadingScreen label="Onyx Boot prépare ta bibliothèque…" />
       </div>
     );
   }
@@ -571,8 +576,8 @@ export function LauncherShell() {
           <Menu className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
         </button>
         <span className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
-          <Gamepad2 className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-          Game Launcher
+          <OnyxMark className="h-5 w-5" />
+          Onyx Boot
         </span>
         <div className="flex items-center gap-1.5">
           <button

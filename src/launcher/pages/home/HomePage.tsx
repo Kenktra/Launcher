@@ -3,39 +3,33 @@ import { Link } from 'react-router-dom';
 import {
   Activity,
   ArrowRight,
-  Award,
   Check,
   Compass,
-  Gamepad2,
-  Play,
+  Download,
+  Library,
   PlusCircle,
+  Play,
   Radar,
-  Settings,
+  Rocket,
   Sparkles,
-  Star,
-  Timer,
-  TrendingUp,
-  UserPlus,
   Users,
   X,
 } from 'lucide-react';
 import { ConfirmDialog } from '@/components/ui/ModalDialog';
 import {
   EmptyState,
-  GameCard,
-  PageHeader,
-  StatCard,
   formatDuration,
   formatRelativeDate,
 } from '@/launcher/components';
+import { GameRowCard, GameShelf } from '@/launcher/components/GameRow';
 import { bridge } from '@/launcher/bridge';
 import { useLauncherStore } from '@/launcher/store';
 import { computeStreak, usePreferences, usePreferencesStore } from '@/launcher/preferences';
 import { FlameBadge } from '@/launcher/FlameBadge';
 import { requestGameLaunch } from '@/launcher/LaunchCountdown';
 import { useCommunityStore } from '@/launcher/community/store';
-import { BADGE_BY_ID } from '@/launcher/community/badges';
-import type { CommunityProfile, PublicProfile } from '@/launcher/community/types';
+import type { PublicProfile } from '@/launcher/community/types';
+import { OnyxMascot, useOnyxLine } from '@/launcher/mascot/OnyxMascot';
 import type { LocalGame } from '@/launcher/types';
 
 function isScriptPath(gamePath: unknown): boolean {
@@ -43,9 +37,8 @@ function isScriptPath(gamePath: unknown): boolean {
 }
 
 const AVATAR_SIZES = {
-  sm: 'h-8 w-8 text-[0.6875rem]',
-  md: 'h-10 w-10 text-sm',
-  lg: 'h-14 w-14 text-lg',
+  sm: 'h-7 w-7 text-[0.625rem]',
+  md: 'h-9 w-9 text-xs',
 } as const;
 
 function MiniAvatar({
@@ -79,19 +72,6 @@ function MiniAvatar({
   );
 }
 
-function OnlineDot({ online }: { online: boolean | null }) {
-  if (online === null) return null;
-  return (
-    <span
-      className={`inline-block h-2 w-2 shrink-0 rounded-full ${
-        online ? 'bg-emerald-400' : 'bg-white/25'
-      }`}
-      title={online ? 'En ligne' : 'Hors ligne'}
-      aria-label={online ? 'En ligne' : 'Hors ligne'}
-    />
-  );
-}
-
 function SectionHeading({
   title,
   icon,
@@ -104,7 +84,7 @@ function SectionHeading({
   linkLabel?: string;
 }) {
   return (
-    <div className="mb-3 flex items-center justify-between gap-3">
+    <div className="mb-2.5 flex items-center justify-between gap-3">
       <h2 className="flex min-w-0 items-center gap-1.5 text-base font-semibold tracking-tight text-ink-primary">
         {icon}
         <span className="truncate">{title}</span>
@@ -112,7 +92,7 @@ function SectionHeading({
       {linkTo ? (
         <Link
           to={linkTo}
-          className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-ink-secondary hover:text-ink-primary"
+          className="inline-flex shrink-0 items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-ink-secondary transition-colors hover:bg-white/[0.05] hover:text-ink-primary"
         >
           {linkLabel ?? 'Voir tout'}
           <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.8} aria-hidden="true" />
@@ -123,10 +103,12 @@ function SectionHeading({
 }
 
 const QUICK_LINKS = [
+  { to: '/library', label: 'Bibliothèque', hint: 'Tes jeux installés', icon: Library },
   { to: '/catalog', label: 'Catalogue', hint: 'Locaux et publiés', icon: Compass },
-  { to: '/add', label: 'Ajouter un jeu', hint: 'Fichier ou dossier', icon: PlusCircle },
-  { to: '/known', label: 'Scanner l’appareil', hint: 'Jeux installés', icon: Radar },
-  { to: '/settings', label: 'Réglages', hint: 'Thème et confort', icon: Settings },
+  { to: '/downloads', label: 'Téléchargements', hint: 'Installations', icon: Download },
+  { to: '/friends', label: 'Amis', hint: 'Demandes et contacts', icon: Users },
+  { to: '/publish', label: 'Publier un jeu', hint: 'Assistant en 5 étapes', icon: Rocket },
+  { to: '/dlcs', label: 'DLC & contenus', hint: 'Créer, gérer, installer', icon: Sparkles },
 ] as const;
 
 export function HomePage() {
@@ -144,16 +126,12 @@ export function HomePage() {
   const [pendingScript, setPendingScript] = useState<string | null>(null);
   const [pendingRemove, setPendingRemove] = useState<string | null>(null);
 
+  const homeLine = useOnyxLine(games.length === 0 ? 'homeEmpty' : 'home');
   const lastSession = preferences.data.lastSession;
   const continueGame = lastSession ? games.find((game) => game.id === lastSession.gameId) : null;
 
-  const favoriteGames = useMemo(
-    () => games.filter((game) => game.favorite).slice(0, 4),
-    [games],
-  );
   const favorites = games.filter((game) => game.favorite).length;
   const totalPlaytime = games.reduce((sum, game) => sum + game.playtimeSeconds, 0);
-  const launchedCount = games.filter((game) => Boolean(game.lastLaunchedAt)).length;
 
   const recent = useMemo(
     () =>
@@ -163,36 +141,26 @@ export function HomePage() {
           const bDate = new Date(b.lastLaunchedAt || b.addedAt).getTime();
           return bDate - aDate;
         })
-        .slice(0, 4),
+        .slice(0, 8),
+    [games],
+  );
+  const favoriteGames = useMemo(
+    () => games.filter((game) => game.favorite).slice(0, 8),
     [games],
   );
 
-  const now = new Date();
-  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-  const gamesAddedThisMonth = games.filter((game) => {
-    const time = new Date(game.addedAt).getTime();
-    return Number.isFinite(time) && time >= monthStart;
-  }).length;
   const me = snapshot?.me ?? null;
-  const badgesThisMonth =
-    me?.badges.filter((award) => {
-      const time = new Date(award.awardedAt).getTime();
-      return Number.isFinite(time) && time >= monthStart;
-    }).length ?? 0;
-
   const incoming = useMemo(
     () => (snapshot ? snapshot.profiles.filter((item) => item.friendship === 'incoming') : []),
     [snapshot],
   );
-  const friends = useMemo(
-    () => (snapshot ? snapshot.profiles.filter((item) => item.friendship === 'friends') : []),
+  const otherActivity = useMemo(
+    () =>
+      snapshot
+        ? snapshot.activity.filter((event) => event.profileId !== snapshot.me.id).slice(0, 3)
+        : [],
     [snapshot],
   );
-  const friendActivity = useMemo(
-    () => (snapshot ? snapshot.activity.filter((event) => event.profileId !== snapshot.me.id) : []),
-    [snapshot],
-  );
-  const otherActivity = useMemo(() => friendActivity.slice(0, 5), [friendActivity]);
 
   const launch = (game: LocalGame) => {
     if (isScriptPath(game.metadata.path)) {
@@ -214,39 +182,11 @@ export function HomePage() {
     if (actor) void friendRespond(actor, target.id, false);
   };
 
-  const greeting = profile?.displayName ? `Bonjour ${profile.displayName}` : 'Bonjour';
-  const fallbackDisplayName = profile?.displayName ?? 'Profil local';
-  const fallbackAccent = '#6ea8ff';
-  const cardProfile: Pick<
-    CommunityProfile,
-    'displayName' | 'username' | 'avatarUrl' | 'accent' | 'role'
-  > = me
-    ? {
-        displayName: me.displayName,
-        username: me.username,
-        avatarUrl: me.avatarUrl,
-        accent: me.accent,
-        role: me.role,
-      }
-    : {
-        displayName: fallbackDisplayName,
-        username: profile?.pseudo ?? '',
-        avatarUrl: null,
-        accent: fallbackAccent,
-        role: profile?.role ?? 'player',
-      };
-  const featuredBadges = me
-    ? me.badges
-        .filter((award) => award.featured && !award.hidden)
-        .map((award) => ({ id: award.badgeId, name: BADGE_BY_ID[award.badgeId]?.name ?? award.badgeId }))
-    : [];
-  const visibleFeatured = featuredBadges.slice(0, 4);
-  const totalBadges = me?.badges.filter((award) => !award.hidden).length ?? 0;
-
-  const renderGameCard = (game: LocalGame) => (
-    <GameCard
+  const renderRow = (game: LocalGame) => (
+    <GameRowCard
       key={game.id}
       game={game}
+      compact
       onLaunch={() => launch(game)}
       onToggleFavorite={() => void toggleFavorite(game.id)}
       onRemove={() => setPendingRemove(game.id)}
@@ -256,11 +196,30 @@ export function HomePage() {
 
   return (
     <div>
-      <PageHeader
-        title={greeting}
-        description="Ton tableau de bord : reprends une partie, suis ta progression et retrouve tes amis."
-        actions={
-          <>
+      <section
+        data-onyx-context={games.length === 0 ? 'homeEmpty' : 'home'}
+        className="liquid-glass-panel relative mb-5 overflow-hidden rounded-3xl border border-white/10 bg-white/[0.035] p-5 sm:p-6"
+      >
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex min-w-0 items-start gap-3.5">
+            <OnyxMascot
+              expression={homeLine.expression}
+              pose="wave"
+              size={84}
+              glow
+              className="-mt-1 shrink-0"
+            />
+            <div className="min-w-0">
+              <p className="text-[0.625rem] font-semibold uppercase tracking-[0.2em] text-ink-muted">
+                Onyx Boot · {profile?.displayName ?? 'Boss'}
+              </p>
+              <h1 className="mt-1 text-2xl font-semibold tracking-tight text-ink-primary sm:text-3xl">
+                Bienvenue, Boss !
+              </h1>
+              <p className="mt-1 max-w-xl text-sm text-ink-secondary">{homeLine.text}</p>
+            </div>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             {preferences.progress.flames && streak > 0 ? (
               <span className="inline-flex items-center gap-1.5 rounded-lg border border-orange-300/25 bg-orange-400/10 px-2.5 py-2">
                 <FlameBadge streak={streak} size="sm" />
@@ -268,11 +227,11 @@ export function HomePage() {
               </span>
             ) : null}
             <Link
-              to="/community"
+              to="/scanner"
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/14 bg-white/[0.04] px-3 py-2 text-sm font-medium text-ink-primary transition-colors hover:bg-white/[0.08]"
             >
-              <UserPlus className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-              Trouver des amis
+              <Radar className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+              Scanner
             </Link>
             <Link
               to="/add"
@@ -281,25 +240,52 @@ export function HomePage() {
               <PlusCircle className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
               Ajouter un jeu
             </Link>
-          </>
-        }
-      />
+          </div>
+        </div>
+
+        <dl
+          data-guide="home-stats"
+          className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-white/10 pt-3 text-[0.6875rem] text-ink-muted"
+        >
+          <div className="flex items-baseline gap-1.5">
+            <dt>Jeux</dt>
+            <dd className="font-semibold tabular-nums text-ink-primary">{games.length}</dd>
+          </div>
+          <div className="flex items-baseline gap-1.5">
+            <dt>Favoris</dt>
+            <dd className="font-semibold tabular-nums text-ink-primary">{favorites}</dd>
+          </div>
+          <div className="flex items-baseline gap-1.5">
+            <dt>Temps de jeu</dt>
+            <dd className="font-semibold tabular-nums text-ink-primary">
+              {formatDuration(totalPlaytime)}
+            </dd>
+          </div>
+          {me ? (
+            <div className="flex items-baseline gap-1.5">
+              <dt>Niveau</dt>
+              <dd className="font-semibold tabular-nums text-ink-primary">{me.stats.level}</dd>
+              <span className="text-ink-muted">· {me.stats.xp} XP</span>
+            </div>
+          ) : null}
+        </dl>
+      </section>
 
       {preferences.library.continueCard && lastSession ? (
-        <section className="mb-4 flex flex-col gap-3 rounded-2xl border border-accent/25 bg-accent/[0.06] p-4 sm:flex-row sm:items-center">
-          <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-accent/30 bg-accent/15 text-accent">
-            <Play className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
+        <section className="mb-5 flex flex-col gap-2.5 rounded-2xl border border-accent/25 bg-accent/[0.06] px-4 py-3 sm:flex-row sm:items-center">
+          <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-accent/30 bg-accent/15 text-accent">
+            <Play className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-[0.625rem] font-semibold uppercase tracking-widest text-accent">
               Reprendre où tu t’es arrêté
             </p>
-            <p className="mt-0.5 truncate text-sm font-semibold text-ink-primary">
+            <p className="truncate text-sm font-semibold text-ink-primary">
               {continueGame?.title ?? lastSession.title}
-            </p>
-            <p className="mt-0.5 text-[0.6875rem] text-ink-muted">
-              Dernière session {formatRelativeDate(lastSession.startedAt).toLowerCase()}
-              {continueGame ? '' : ' · ce jeu n’est plus dans la bibliothèque'}
+              <span className="ml-2 text-[0.6875rem] font-normal text-ink-muted">
+                Dernière session {formatRelativeDate(lastSession.startedAt).toLowerCase()}
+                {continueGame ? '' : ' · ce jeu n’est plus dans la bibliothèque'}
+              </span>
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
@@ -307,7 +293,7 @@ export function HomePage() {
               <button
                 type="button"
                 onClick={() => launch(continueGame)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-accent-contrast transition-opacity hover:opacity-90"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-xs font-semibold text-accent-contrast transition-opacity hover:opacity-90"
               >
                 <Play className="h-3.5 w-3.5" strokeWidth={2} aria-hidden="true" />
                 Relancer
@@ -316,7 +302,7 @@ export function HomePage() {
             <button
               type="button"
               onClick={() => clearSession()}
-              className="rounded-lg border border-white/14 bg-white/[0.04] px-3 py-2 text-xs font-medium text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary"
+              className="rounded-lg border border-white/14 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-ink-secondary transition-colors hover:bg-white/[0.08] hover:text-ink-primary"
             >
               Ignorer
             </button>
@@ -324,29 +310,8 @@ export function HomePage() {
         </section>
       ) : null}
 
-      <div data-guide="home-stats" className="grid gap-3 sm:grid-cols-3">
-        <StatCard
-          label="Jeux"
-          value={String(games.length)}
-          detail={`${favorites} favori(s)`}
-          icon={<Gamepad2 className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />}
-        />
-        <StatCard
-          label="Temps de jeu"
-          value={formatDuration(totalPlaytime)}
-          detail="Cumulé sur cet appareil"
-          icon={<Timer className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />}
-        />
-        <StatCard
-          label="Niveau"
-          value={me ? `Niveau ${me.stats.level}` : '—'}
-          detail={me ? `${me.stats.xp} XP dans la communauté` : 'Chargement du profil…'}
-          icon={<TrendingUp className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />}
-        />
-      </div>
-
-      <div className="mt-6 grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0">
+      <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
+        <div className="min-w-0 space-y-6">
           <section>
             <SectionHeading
               title="Reprendre"
@@ -358,7 +323,7 @@ export function HomePage() {
               <EmptyState
                 icon={<Sparkles className="h-6 w-6" strokeWidth={1.6} aria-hidden="true" />}
                 title="Ta bibliothèque est vide"
-                description="Ajoute un jeu avec son fichier ou lance un scan pour trouver ce qui est déjà installé."
+                description="Ajoute un jeu avec son fichier ou lance un scan : Onyx classe ce qu’il trouve et ne propose que les jeux."
                 action={
                   <div className="flex flex-wrap justify-center gap-2">
                     <Link
@@ -368,104 +333,55 @@ export function HomePage() {
                       Ajouter un jeu
                     </Link>
                     <Link
-                      to="/known"
+                      to="/scanner"
                       className="rounded-lg border border-white/14 bg-white/[0.04] px-3 py-2 text-sm font-medium text-ink-primary"
                     >
-                      Scanner
+                      Scanner intelligent
                     </Link>
                   </div>
                 }
               />
             ) : (
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-                {recent.map(renderGameCard)}
-              </div>
+              <GameShelf ariaLabel="Jeux récents">
+                {recent.map(renderRow)}
+              </GameShelf>
             )}
           </section>
 
-          <section className="mt-7">
-            <SectionHeading
-              title="Nouveautés ce mois"
-              icon={<Sparkles className="h-4 w-4 text-accent" strokeWidth={1.8} aria-hidden="true" />}
-            />
-            <div className="liquid-glass-panel grid gap-3 rounded-2xl border border-white/10 bg-white/[0.035] p-4 sm:grid-cols-3">
-              <div className="rounded-xl border border-white/10 bg-black/15 p-3.5">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-accent/25 bg-accent/10 text-accent">
-                  <Gamepad2 className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-                </span>
-                <p className="mt-2.5 text-2xl font-semibold tabular-nums tracking-tight text-ink-primary">
-                  +{gamesAddedThisMonth}
-                </p>
-                <p className="text-xs font-medium text-ink-secondary">jeu(x) ajouté(s) ce mois</p>
-                <p className="mt-0.5 text-[0.6875rem] text-ink-muted">{games.length} au total</p>
-              </div>
-              <div className="rounded-xl border border-white/10 bg-black/15 p-3.5">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-amber-300/25 bg-amber-300/10 text-amber-200">
-                  <Award className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-                </span>
-                <p className="mt-2.5 text-2xl font-semibold tabular-nums tracking-tight text-ink-primary">
-                  +{badgesThisMonth}
-                </p>
-                <p className="text-xs font-medium text-ink-secondary">badge(s) obtenu(s) ce mois</p>
-                <p className="mt-0.5 text-[0.6875rem] text-ink-muted">{totalBadges} au total</p>
-              </div>
-              <div className="rounded-xl border border-white/10 bg-black/15 p-3.5">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-300/25 bg-emerald-300/10 text-emerald-200">
-                  <Timer className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-                </span>
-                <p className="mt-2.5 text-2xl font-semibold tabular-nums tracking-tight text-ink-primary">
-                  {formatDuration(totalPlaytime)}
-                </p>
-                <p className="text-xs font-medium text-ink-secondary">de temps de jeu cumulé</p>
-                <p className="mt-0.5 text-[0.6875rem] text-ink-muted">
-                  {launchedCount} jeu(x) lancé(s) au moins une fois
-                </p>
-              </div>
-            </div>
-          </section>
-
           {favoriteGames.length > 0 ? (
-            <section className="mt-7">
+            <section>
               <SectionHeading
                 title="Tes favoris"
-                icon={
-                  <Star
-                    className="h-4 w-4 fill-current text-amber-200"
-                    strokeWidth={1.8}
-                    aria-hidden="true"
-                  />
-                }
+                icon={<Sparkles className="h-4 w-4 text-amber-200" strokeWidth={1.8} aria-hidden="true" />}
                 linkTo="/library"
                 linkLabel="Voir la bibliothèque"
               />
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-                {favoriteGames.map(renderGameCard)}
-              </div>
+              <GameShelf ariaLabel="Jeux favoris">{favoriteGames.map(renderRow)}</GameShelf>
             </section>
           ) : null}
 
-          <section className="mt-7">
+          <section>
             <SectionHeading title="Accès rapides" />
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
               {QUICK_LINKS.map((item) => {
                 const Icon = item.icon;
                 return (
                   <Link
                     key={item.to}
                     to={item.to}
-                    className="liquid-glass-panel group flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.035] p-3.5 transition-colors hover:bg-white/[0.06]"
+                    className="liquid-glass-panel group flex items-center gap-2.5 rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 transition-colors hover:border-white/20 hover:bg-white/[0.06]"
                   >
-                    <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/12 bg-white/[0.06] text-ink-secondary">
+                    <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/12 bg-white/[0.05] text-ink-secondary">
                       <Icon className="h-4 w-4" strokeWidth={1.7} aria-hidden="true" />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-semibold text-ink-primary">
+                      <span className="block truncate text-xs font-semibold text-ink-primary">
                         {item.label}
                       </span>
                       <span className="block truncate text-[0.6875rem] text-ink-muted">{item.hint}</span>
                     </span>
                     <ArrowRight
-                      className="h-4 w-4 shrink-0 text-ink-muted transition-transform group-hover:translate-x-0.5"
+                      className="h-3.5 w-3.5 shrink-0 text-ink-muted transition-transform group-hover:translate-x-0.5"
                       strokeWidth={1.8}
                       aria-hidden="true"
                     />
@@ -477,108 +393,18 @@ export function HomePage() {
         </div>
 
         <aside className="min-w-0 space-y-4">
-          <section className="liquid-glass-panel rounded-2xl border border-white/10 bg-white/[0.035] p-4">
-            <div className="flex items-start gap-3">
-              <MiniAvatar
-                name={cardProfile.displayName}
-                avatarUrl={cardProfile.avatarUrl}
-                accent={cardProfile.accent}
-                size="lg"
-              />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold text-ink-primary">
-                  {cardProfile.displayName}
-                </p>
-                <p className="truncate text-xs text-ink-muted">
-                  {cardProfile.username ? `@${cardProfile.username}` : 'Profil local'}
-                </p>
-                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                  {me ? (
-                    <span className="rounded-md border border-accent/30 bg-accent/10 px-1.5 py-0.5 text-[0.625rem] font-semibold text-accent">
-                      Niveau {me.stats.level}
-                    </span>
-                  ) : null}
-                  {cardProfile.role === 'super-admin' ? (
-                    <span className="rounded-md border border-white/15 bg-white/[0.06] px-1.5 py-0.5 text-[0.625rem] font-medium text-ink-secondary">
-                      Super administrateur
-                    </span>
-                  ) : null}
-                </div>
-              </div>
-            </div>
-
-            {visibleFeatured.length > 0 ? (
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {visibleFeatured.map((badge) => (
-                  <span
-                    key={badge.id}
-                    className="max-w-full truncate rounded-md border border-white/12 bg-white/[0.05] px-2 py-0.5 text-[0.625rem] font-medium text-ink-secondary"
-                  >
-                    {badge.name}
-                  </span>
-                ))}
-                {featuredBadges.length > visibleFeatured.length ? (
-                  <span className="rounded-md border border-white/12 bg-white/[0.05] px-1.5 py-0.5 text-[0.625rem] text-ink-muted">
-                    +{featuredBadges.length - visibleFeatured.length}
-                  </span>
-                ) : null}
-              </div>
-            ) : null}
-
-            {me ? (
-              <dl className="mt-3 grid grid-cols-3 gap-2 text-center">
-                <div className="rounded-lg border border-white/10 bg-black/15 px-2 py-2">
-                  <dt className="text-[0.625rem] uppercase tracking-wide text-ink-muted">Amis</dt>
-                  <dd className="text-sm font-semibold tabular-nums text-ink-primary">
-                    {me.stats.friendsCount}
-                  </dd>
-                </div>
-                <div className="rounded-lg border border-white/10 bg-black/15 px-2 py-2">
-                  <dt className="text-[0.625rem] uppercase tracking-wide text-ink-muted">Jeux</dt>
-                  <dd className="text-sm font-semibold tabular-nums text-ink-primary">
-                    {me.stats.libraryCount}
-                  </dd>
-                </div>
-                <div className="rounded-lg border border-white/10 bg-black/15 px-2 py-2">
-                  <dt className="text-[0.625rem] uppercase tracking-wide text-ink-muted">Favoris</dt>
-                  <dd className="text-sm font-semibold tabular-nums text-ink-primary">
-                    {me.stats.favoriteCount}
-                  </dd>
-                </div>
-              </dl>
-            ) : (
-              <p className="mt-3 text-[0.6875rem] text-ink-muted">Chargement des statistiques de profil…</p>
-            )}
-
-            <Link
-              to="/profile"
-              className="mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-accent-contrast transition-opacity hover:opacity-90"
-            >
-              Voir mon profil
-              <ArrowRight className="h-3.5 w-3.5" strokeWidth={1.9} aria-hidden="true" />
-            </Link>
-          </section>
-
           {incoming.length > 0 ? (
-            <section className="liquid-glass-panel rounded-2xl border border-white/10 bg-white/[0.035] p-4">
+            <section className="liquid-glass-panel rounded-2xl border border-white/10 bg-white/[0.035] p-3.5">
               <SectionHeading
                 title={`Demandes d’amis (${incoming.length})`}
-                icon={<UserPlus className="h-4 w-4 text-accent" strokeWidth={1.8} aria-hidden="true" />}
+                icon={<Users className="h-4 w-4 text-accent" strokeWidth={1.8} aria-hidden="true" />}
                 linkTo="/friends"
                 linkLabel="Tout voir"
               />
               <ul className="space-y-2">
-                {incoming.slice(0, 3).map((item) => (
-                  <li
-                    key={item.id}
-                    className="flex items-center gap-2.5 rounded-xl border border-white/10 bg-black/15 p-2.5"
-                  >
-                    <MiniAvatar
-                      name={item.displayName}
-                      avatarUrl={item.avatarUrl}
-                      accent={item.accent}
-                      size="sm"
-                    />
+                {incoming.slice(0, 2).map((item) => (
+                  <li key={item.id} className="flex items-center gap-2.5">
+                    <MiniAvatar name={item.displayName} avatarUrl={item.avatarUrl} accent={item.accent} size="sm" />
                     <div className="min-w-0 flex-1">
                       <Link
                         to={`/profile/${encodeURIComponent(item.username)}`}
@@ -610,17 +436,17 @@ export function HomePage() {
             </section>
           ) : null}
 
-          <section className="liquid-glass-panel rounded-2xl border border-white/10 bg-white/[0.035] p-4">
+          <section className="liquid-glass-panel rounded-2xl border border-white/10 bg-white/[0.035] p-3.5">
             <SectionHeading
-              title="Activité des amis"
+              title="Activité"
               icon={<Activity className="h-4 w-4 text-accent" strokeWidth={1.8} aria-hidden="true" />}
               linkTo="/community"
               linkLabel="Communauté"
             />
             {otherActivity.length === 0 ? (
-              <p className="text-[0.6875rem] leading-relaxed text-ink-secondary">
-                Aucune activité visible pour le moment. Ajoute des amis ou suis la communauté pour
-                voir ce qu’ils partagent.
+              <p className="text-xs leading-relaxed text-ink-secondary">
+                Rien de neuf pour le moment. Ajoute des amis ou ouvre la communauté pour suivre
+                ce qu’ils partagent.
               </p>
             ) : (
               <ul className="space-y-2.5">
@@ -629,7 +455,7 @@ export function HomePage() {
                     <MiniAvatar
                       name={event.displayName}
                       avatarUrl={event.avatarUrl}
-                      accent={fallbackAccent}
+                      accent="#6ea8ff"
                       size="sm"
                     />
                     <div className="min-w-0 flex-1">
@@ -652,56 +478,33 @@ export function HomePage() {
             )}
           </section>
 
-          <section className="liquid-glass-panel rounded-2xl border border-white/10 bg-white/[0.035] p-4">
+          <section className="liquid-glass-panel rounded-2xl border border-white/10 bg-white/[0.035] p-3.5">
             <SectionHeading
-              title="Amis"
+              title="Ton profil"
               icon={<Users className="h-4 w-4 text-accent" strokeWidth={1.8} aria-hidden="true" />}
-              linkTo="/friends"
-              linkLabel="Gérer mes amis"
             />
-            {friends.length === 0 ? (
-              <p className="text-[0.6875rem] leading-relaxed text-ink-secondary">
-                Pas encore d’amis. Recherche un pseudo unique dans la communauté pour envoyer une
-                demande.
-              </p>
-            ) : (
-              <ul className="space-y-2">
-                {friends.slice(0, 4).map((friend) => (
-                  <li key={friend.id} className="flex items-center gap-2.5">
-                    <MiniAvatar
-                      name={friend.displayName}
-                      avatarUrl={friend.avatarUrl}
-                      accent={friend.accent}
-                      size="sm"
-                    />
-                    <div className="min-w-0 flex-1">
-                      <Link
-                        to={`/profile/${encodeURIComponent(friend.username)}`}
-                        className="block truncate text-xs font-medium text-ink-primary hover:underline"
-                      >
-                        {friend.displayName}
-                      </Link>
-                      <p className="flex items-center gap-1 truncate text-[0.625rem] text-ink-muted">
-                        <OnlineDot online={friend.online} />
-                        <span className="truncate">
-                          {friend.online === null
-                            ? 'Statut masqué'
-                            : friend.online
-                              ? 'En ligne'
-                              : 'Hors ligne'}
-                          {' · '}@{friend.username}
-                        </span>
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {snapshot && snapshot.me.stats.friendsCount > friends.length ? (
-              <p className="mt-2 text-[0.625rem] text-ink-muted">
-                {snapshot.me.stats.friendsCount} ami(s) au total.
-              </p>
-            ) : null}
+            <div className="flex items-center gap-2.5">
+              <MiniAvatar
+                name={me?.displayName ?? profile?.displayName ?? 'Profil'}
+                avatarUrl={me?.avatarUrl ?? null}
+                accent={me?.accent ?? '#6ea8ff'}
+              />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-xs font-semibold text-ink-primary">
+                  {me?.displayName ?? profile?.displayName ?? 'Profil local'}
+                </p>
+                <p className="truncate text-[0.625rem] text-ink-muted">
+                  {me ? `@${me.username}` : profile ? `@${profile.pseudo}` : 'Profil local'}
+                  {me ? ` · ${me.stats.friendsCount} ami(s)` : ''}
+                </p>
+              </div>
+              <Link
+                to="/profile"
+                className="shrink-0 rounded-lg border border-white/12 bg-white/[0.04] px-2.5 py-1.5 text-[0.6875rem] font-medium text-ink-primary transition-colors hover:bg-white/[0.08]"
+              >
+                Ouvrir
+              </Link>
+            </div>
           </section>
         </aside>
       </div>

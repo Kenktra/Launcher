@@ -978,7 +978,7 @@ describe('suppression des éditeurs et conservation des anciennes données', () 
   it('redirige les anciennes routes d’édition sans bouton mort', async () => {
     window.location.hash = '#/studio';
     render(<App />);
-    expect(await screen.findByRole('heading', { name: /Bonjour Buffy/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Bienvenue, Boss/i })).toBeInTheDocument();
     expect(screen.queryByText(/Éditeur de|Studio de création|monaco/i)).not.toBeInTheDocument();
     expect(window.location.hash).toBe('#/');
   });
@@ -1014,7 +1014,7 @@ describe('suppression des éditeurs et conservation des anciennes données', () 
     window.dispatchEvent(new Event('resize'));
     window.location.hash = '#/';
     const { unmount } = render(<App />);
-    expect(await screen.findByRole('heading', { name: /Bonjour Buffy/i })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /Bienvenue, Boss/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Ouvrir le menu' })).toBeInTheDocument();
     expect(document.querySelector('aside')?.className).toMatch(/hidden.*lg:block/);
     unmount();

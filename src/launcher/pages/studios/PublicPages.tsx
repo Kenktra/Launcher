@@ -47,6 +47,8 @@ import type {
   StudioGame,
 } from '@/launcher/studios/types';
 import { useToastStore } from '@/stores/toastStore';
+import { GameStatsPanel } from '@/launcher/platform/GameStatsPanel';
+import { GameDlcSection } from '@/launcher/platform/GameDlcSection';
 import {
   BadgeCollection,
   BadgePill,
@@ -900,7 +902,7 @@ function GameDetailsDialog({
       onClose={onClose}
       title={`${game.name} · v${game.version}`}
       description={`${studio.name} · ${game.category}`}
-      maxWidthClass="max-w-2xl"
+      maxWidthClass="max-w-3xl"
     >
       <div className="space-y-4">
         <GameCover game={game} className="h-36 rounded-xl" />
@@ -948,6 +950,8 @@ function GameDetailsDialog({
             </ul>
           </div>
         ) : null}
+        <GameStatsPanel game={game} compact />
+        <GameDlcSection game={game} compact />
         <div className="rounded-xl border border-amber-300/15 bg-amber-300/[0.04] p-3 text-[10px] leading-relaxed text-ink-secondary">
           Le téléchargement d’un build réel nécessite le serveur central. Cet aperçu local ne distribue aucun
           fichier exécutable.

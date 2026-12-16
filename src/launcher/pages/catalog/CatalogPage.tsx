@@ -33,6 +33,8 @@ import {
 import { useLauncherStore } from '@/launcher/store';
 import { useCommunityStore } from '@/launcher/community/store';
 import { requestGameLaunch } from '@/launcher/LaunchCountdown';
+import { GameStatsPanel } from '@/launcher/platform/GameStatsPanel';
+import { GameDlcSection } from '@/launcher/platform/GameDlcSection';
 import type { Platform } from '@/launcher/types';
 
 type SourceFilter = 'all' | 'local' | 'studio';
@@ -149,47 +151,50 @@ function CatalogCard({
   return (
     <Link
       to={`/catalog/${encodeURIComponent(entry.id)}`}
-      className="liquid-glass-panel group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.035] transition-colors hover:border-white/20 hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
+      className="liquid-glass-panel group flex min-w-0 items-center gap-3 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.035] p-2.5 transition-colors hover:border-white/20 hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/60"
     >
-      <div className="relative aspect-[3/4] overflow-hidden bg-black/25">
+      <div className="relative aspect-[3/4] w-20 shrink-0 overflow-hidden rounded-xl border border-white/10 bg-black/25 sm:w-24">
         <CatalogCover entry={entry} className="h-full w-full" showTitle={false} />
-        <div className="absolute inset-x-2 top-2 flex flex-wrap items-start justify-between gap-1">
-          <SourcePill entry={entry} compact />
-          <span className="flex shrink-0 items-center gap-1">
-            {profileFavorite ? (
-              <span
-                title="Dans les favoris de ton profil"
-                className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-amber-300/40 bg-amber-300/20 text-amber-100 backdrop-blur-sm"
-              >
-                <Star className="h-2.5 w-2.5 fill-current" strokeWidth={1.8} aria-hidden="true" />
-                <span className="sr-only">Favori du profil</span>
-              </span>
-            ) : null}
-            {inProfileLibrary ? (
-              <span
-                title="Présent dans la bibliothèque de ton profil"
-                className="inline-flex h-5 items-center gap-1 rounded-full border border-white/20 bg-black/45 px-1.5 text-[0.5625rem] font-medium text-white/90 backdrop-blur-sm"
-              >
-                <UserRound className="h-2.5 w-2.5" strokeWidth={1.9} aria-hidden="true" />
-                Profil
-              </span>
-            ) : null}
+        {profileFavorite ? (
+          <span
+            title="Dans les favoris de ton profil"
+            className="absolute right-1.5 top-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full border border-amber-300/40 bg-black/50 text-amber-100 backdrop-blur-sm"
+          >
+            <Star className="h-2.5 w-2.5 fill-current" strokeWidth={1.8} aria-hidden="true" />
+            <span className="sr-only">Favori du profil</span>
           </span>
-        </div>
+        ) : null}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1 p-3">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <SourcePill entry={entry} compact />
+          {inProfileLibrary ? (
+            <span
+              title="Présent dans la bibliothèque de ton profil"
+              className="inline-flex h-5 items-center gap-1 rounded-full border border-white/20 bg-white/[0.06] px-1.5 text-[0.5625rem] font-medium text-ink-secondary"
+            >
+              <UserRound className="mr-0.5 h-2.5 w-2.5" strokeWidth={1.9} aria-hidden="true" />
+              Profil
+            </span>
+          ) : null}
+        </div>
         <h3 className="line-clamp-2 text-sm font-semibold leading-snug text-ink-primary">{entry.title}</h3>
-        <p className="truncate text-[0.6875rem] text-ink-muted" title={catalogSourceLabel(entry)}>
-          {catalogSourceLabel(entry)}
-        </p>
-        <p className="mt-auto truncate text-[0.6875rem] text-ink-secondary">
+        <p className="truncate text-[0.6875rem] text-ink-secondary">
           {entry.source === 'local'
             ? `${platformLabel(entry.platform)} · ${formatDuration(entry.playtimeSeconds ?? 0)}`
             : [entry.category, entry.rating !== null ? `★ ${entry.rating.toFixed(1)}` : null]
                 .filter(Boolean)
                 .join(' · ') || 'Jeu publié'}
         </p>
+        <p className="truncate text-[0.625rem] text-ink-muted" title={catalogSourceLabel(entry)}>
+          {catalogSourceLabel(entry)}
+        </p>
       </div>
+      <ArrowRight
+        className="h-4 w-4 shrink-0 text-ink-muted transition-transform group-hover:translate-x-0.5"
+        strokeWidth={1.8}
+        aria-hidden="true"
+      />
     </Link>
   );
 }
@@ -431,7 +436,7 @@ export function CatalogPage() {
         </div>
       ) : (
         <>
-          <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 xl:grid-cols-5">
+          <div className="mt-5 grid grid-cols-1 gap-2.5 md:grid-cols-2 2xl:grid-cols-3">
             {visible.map((entry) => (
               <CatalogCard
                 key={entry.id}
@@ -693,6 +698,13 @@ export function GameDetailPage() {
           </div>
         </div>
       </section>
+
+      {entry.studioGame ? (
+        <>
+          <GameStatsPanel game={entry.studioGame} />
+          <GameDlcSection game={entry.studioGame} />
+        </>
+      ) : null}
 
       <section className="mt-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
