@@ -1932,15 +1932,39 @@ export const useStudiosStore = create<StudiosState>()(
         activeStudioId: state.activeStudioId,
         levels: state.levels,
       }),
+      migrate: (persisted) => persisted as StudiosData,
       merge: (persisted, current) => {
         const raw = persisted as Partial<StudiosData> | undefined;
-        if (!raw || !Array.isArray(raw.studios) || raw.studios.length === 0) return current;
-        return {
-          ...current,
-          ...raw,
-          levels: raw.levels ?? current.levels,
-          activeStudioId: raw.activeStudioId ?? null,
-        };
+        if (!raw || typeof raw !== 'object') return current;
+        const merged: StudiosState = { ...current };
+        const arrayKeys = [
+          'studios',
+          'games',
+          'submissions',
+          'decisions',
+          'offers',
+          'applications',
+          'projects',
+          'tasks',
+          'channels',
+          'messages',
+          'activity',
+          'bugReports',
+          'notifications',
+          'invites',
+          'developerAccounts',
+          'adminPseudos',
+        ] as const;
+        for (const key of arrayKeys) {
+          const value = (raw as Record<string, unknown>)[key];
+          if (Array.isArray(value)) {
+            (merged as unknown as Record<string, unknown>)[key] = value;
+          }
+        }
+        if (raw.levels && typeof raw.levels === 'object') merged.levels = raw.levels;
+        merged.activeStudioId =
+          typeof raw.activeStudioId === 'string' ? raw.activeStudioId : null;
+        return merged;
       },
     },
   ),

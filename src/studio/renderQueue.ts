@@ -55,6 +55,23 @@ export function computeQueueStats(jobs: RenderJob[]): RenderQueueStats {
   return { total: jobs.length, queued, running, done, error, percent };
 }
 
+function isRenderJob(value: unknown): value is RenderJob {
+  if (!value || typeof value !== 'object') return false;
+  const job = value as Partial<RenderJob>;
+  return (
+    typeof job.id === 'string' &&
+    (job.tool === 'model' || job.tool === 'photo' || job.tool === 'video' || job.tool === 'code') &&
+    typeof job.label === 'string' &&
+    (job.status === 'queued' ||
+      job.status === 'running' ||
+      job.status === 'done' ||
+      job.status === 'error') &&
+    typeof job.progress === 'number' &&
+    Number.isFinite(job.progress) &&
+    typeof job.createdAt === 'string'
+  );
+}
+
 export const useRenderQueueStore = create<RenderQueueState>()(
   persist(
     (set, get) => ({
@@ -121,7 +138,14 @@ export const useRenderQueueStore = create<RenderQueueState>()(
     {
       name: 'gl.studio.render-queue.v1',
       version: 1,
+      migrate: (persisted) => persisted as RenderQueueState,
       partialize: (state) => ({ jobs: state.jobs }),
+      merge: (persisted, current) => {
+        const raw = persisted as { jobs?: unknown } | undefined;
+        if (!raw || typeof raw !== 'object') return current;
+        const jobs = Array.isArray(raw.jobs) ? raw.jobs.filter(isRenderJob) : current.jobs;
+        return { ...current, jobs };
+      },
     },
   ),
 );

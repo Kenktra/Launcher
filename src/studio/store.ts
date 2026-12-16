@@ -112,7 +112,22 @@ export const useStudioStore = create<StudioState>()(
     }),
     {
       name: 'gl.launcher.studio.v1',
+      version: 1,
+      migrate: (persisted) => persisted as StudioState,
       partialize: (state) => ({ installed: state.installed, lastOpened: state.lastOpened }),
+      merge: (persisted, current) => {
+        const raw = persisted as Partial<StudioState> | undefined;
+        if (!raw || typeof raw !== 'object') return current;
+        const installed = { ...defaultInstalled };
+        if (raw.installed && typeof raw.installed === 'object') {
+          for (const id of Object.keys(defaultInstalled) as StudioAppId[]) {
+            if (typeof raw.installed[id] === 'boolean') installed[id] = raw.installed[id];
+          }
+        }
+        const lastOpened =
+          raw.lastOpened && raw.lastOpened in defaultInstalled ? raw.lastOpened : null;
+        return { ...current, installed, lastOpened };
+      },
     },
   ),
 );

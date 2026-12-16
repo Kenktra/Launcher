@@ -105,6 +105,46 @@ function isEmptyOverride(style: ElementOverride): boolean {
   return Object.keys(style).length === 0;
 }
 
+function sanitizeAccounts(value: unknown): Record<string, AccountThemeState> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const accounts: Record<string, AccountThemeState> = {};
+  for (const [key, raw] of Object.entries(value as Record<string, unknown>)) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+    const candidate = raw as Partial<AccountThemeState>;
+    const selectedThemeId =
+      typeof candidate.selectedThemeId === 'string' ? candidate.selectedThemeId : 'neutral-gray';
+    const ui = {
+      ...DEFAULT_UI_CUSTOMIZATION,
+      ...(candidate.ui && typeof candidate.ui === 'object' ? candidate.ui : {}),
+    };
+    const customThemes = Array.isArray(candidate.customThemes)
+      ? candidate.customThemes.filter(
+          (theme): theme is CustomTheme =>
+            Boolean(theme) && typeof theme === 'object' && typeof theme.id === 'string',
+        )
+      : [];
+    const baseOverrides =
+      candidate.baseOverrides &&
+      typeof candidate.baseOverrides === 'object' &&
+      !Array.isArray(candidate.baseOverrides)
+        ? candidate.baseOverrides
+        : {};
+    const baseUi =
+      candidate.baseUi && typeof candidate.baseUi === 'object' && !Array.isArray(candidate.baseUi)
+        ? candidate.baseUi
+        : undefined;
+    accounts[key] = {
+      initialized: candidate.initialized !== false,
+      selectedThemeId,
+      ui,
+      ...(baseUi ? { baseUi } : {}),
+      customThemes,
+      baseOverrides,
+    };
+  }
+  return accounts;
+}
+
 function defaultAccount(themeId: string, ui: UiCustomization): AccountThemeState {
   return {
     initialized: true,
@@ -519,6 +559,8 @@ export const useCustomizerStore = create<CustomizerState>()(
     }),
     {
       name: 'gl.launcher.customizer.v1',
+      version: 2,
+      migrate: (persisted) => persisted as CustomizerState,
       partialize: (state) => ({
         accounts: state.accounts,
         jellyEnabled: state.jellyEnabled,
@@ -526,6 +568,28 @@ export const useCustomizerStore = create<CustomizerState>()(
         jellySpeed: state.jellySpeed,
         dedsecUnlocked: state.dedsecUnlocked,
       }),
+      merge: (persisted, current) => {
+        const raw = persisted as Partial<CustomizerState> | undefined;
+        if (!raw || typeof raw !== 'object') return current;
+        return {
+          ...current,
+          accounts: sanitizeAccounts(raw.accounts),
+          jellyEnabled:
+            typeof raw.jellyEnabled === 'boolean' ? raw.jellyEnabled : current.jellyEnabled,
+          jellyIntensity:
+            typeof raw.jellyIntensity === 'number' && Number.isFinite(raw.jellyIntensity)
+              ? raw.jellyIntensity
+              : current.jellyIntensity,
+          jellySpeed:
+            typeof raw.jellySpeed === 'number' && Number.isFinite(raw.jellySpeed)
+              ? raw.jellySpeed
+              : current.jellySpeed,
+          dedsecUnlocked:
+            typeof raw.dedsecUnlocked === 'boolean'
+              ? raw.dedsecUnlocked
+              : current.dedsecUnlocked,
+        };
+      },
     },
   ),
 );

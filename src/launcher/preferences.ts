@@ -285,15 +285,37 @@ export function lastSevenDays(days: string[], now = new Date()): { key: string; 
   return result;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
+/**
+ * Fusionne des préférences enregistrées avec les valeurs par défaut.
+ * Seules les clés connues et de même type sont reprises : une section absente
+ * ou corrompue ne fait pas perdre les autres réglages du compte.
+ */
 export function mergePreferences(
   saved: Partial<LauncherPreferences> | undefined,
 ): LauncherPreferences {
   const result = structuredClone(DEFAULT_PREFERENCES) as LauncherPreferences;
-  if (!saved) return result;
+  if (!isRecord(saved)) return result;
   for (const key of Object.keys(result) as (keyof LauncherPreferences)[]) {
-    const value = saved[key];
-    if (value && typeof value === 'object') {
-      Object.assign(result[key] as object, value);
+    const value = (saved as Record<string, unknown>)[key];
+    if (!isRecord(value)) continue;
+    const target = result[key] as unknown as Record<string, unknown>;
+    for (const field of Object.keys(target)) {
+      if (!(field in value)) continue;
+      const incoming = value[field];
+      const current = target[field];
+      if (Array.isArray(current)) {
+        if (Array.isArray(incoming)) target[field] = incoming;
+      } else if (isRecord(current)) {
+        if (isRecord(incoming)) target[field] = { ...current, ...incoming };
+      } else if (current === null) {
+        if (incoming === null || isRecord(incoming)) target[field] = incoming;
+      } else if (typeof incoming === typeof current) {
+        target[field] = incoming;
+      }
     }
   }
   return result;
@@ -507,7 +529,8 @@ export const usePreferencesStore = create<PreferencesState>()(
     }),
     {
       name: 'gl.launcher.preferences.v1',
-      version: 1,
+      version: 2,
+      migrate: (persisted) => persisted as PreferencesState,
       partialize: (state) => ({ preferences: state.preferences }),
       merge: (persisted, current) => {
         const raw = persisted as { preferences?: Partial<LauncherPreferences> } | undefined;
@@ -519,4 +542,9 @@ export const usePreferencesStore = create<PreferencesState>()(
 
 export function usePreferences(): LauncherPreferences {
   return usePreferencesStore((state) => state.preferences);
+}
+
+/** Sélecteur ciblé : ne re-rend le composant que quand la valeur choisie change. */
+export function usePreferencesSelector<T>(selector: (preferences: LauncherPreferences) => T): T {
+  return usePreferencesStore((state) => selector(state.preferences));
 }

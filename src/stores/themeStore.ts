@@ -1101,6 +1101,50 @@ export const useThemeStore = create<ThemeState>()(
     }),
     {
       name: 'gamelauncher-theme-liquid-glass-v3',
+      version: 1,
+      migrate: (persisted) => persisted as ThemeState,
+      merge: (persisted, current) => {
+        const raw = persisted as Partial<ThemeState> | undefined;
+        if (!raw || typeof raw !== 'object') return current;
+        const themeId =
+          typeof raw.themeId === 'string' && LIQUID_GLASS_THEMES[raw.themeId]
+            ? raw.themeId
+            : current.themeId;
+        const customization = {
+          ...DEFAULT_UI_CUSTOMIZATION,
+          ...(raw.customization && typeof raw.customization === 'object'
+            ? raw.customization
+            : {}),
+        };
+        const glassMaterial = {
+          ...DEFAULT_GLASS_MATERIAL,
+          ...(raw.glassMaterial && typeof raw.glassMaterial === 'object'
+            ? raw.glassMaterial
+            : {}),
+        };
+        return {
+          ...current,
+          themeId,
+          activeTheme: LIQUID_GLASS_THEMES[themeId] ?? current.activeTheme,
+          glassMaterial,
+          accentPreset:
+            typeof raw.accentPreset === 'string' ? raw.accentPreset : current.accentPreset,
+          surfacePreset:
+            typeof raw.surfacePreset === 'string' ? raw.surfacePreset : current.surfacePreset,
+          customAccentHex:
+            typeof raw.customAccentHex === 'string'
+              ? raw.customAccentHex
+              : current.customAccentHex,
+          customization,
+          hasCustomization: hasUiCustomization(customization),
+          sidebarCollapsed:
+            typeof raw.sidebarCollapsed === 'boolean'
+              ? raw.sidebarCollapsed
+              : current.sidebarCollapsed,
+          installRoot:
+            typeof raw.installRoot === 'string' ? raw.installRoot : current.installRoot,
+        };
+      },
       onRehydrateStorage: () => (state) => {
         if (state) {
           applyLiquidGlassThemeToDom(

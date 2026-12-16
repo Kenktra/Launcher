@@ -120,6 +120,8 @@ export const useAccountPreferencesStore = create<AccountPreferencesState>()(
     {
       name: ACCOUNT_PREFERENCES_STORAGE_KEY,
       version: 1,
+      migrate: (persisted) => persisted as AccountPreferencesState,
+      partialize: (state) => ({ byAccount: state.byAccount }),
       merge: (persisted, current) => {
         const raw = persisted as { byAccount?: unknown } | undefined;
         const byAccount: Record<string, AccountPreferences> = {};
