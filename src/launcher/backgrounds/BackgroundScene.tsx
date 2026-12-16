@@ -9,6 +9,7 @@ import {
 import type { CanvasBackgroundId } from './CanvasScene';
 import { CanvasScene } from './CanvasScene';
 import { useEffectiveReducedMotion } from '../useEffectiveReducedMotion';
+import { usePreferencesSelector } from '../preferences';
 import './backgrounds.css';
 
 interface BackgroundSceneProps {
@@ -29,12 +30,13 @@ export function BackgroundScene({ id, preview = false, paused = false }: Backgro
   const safeId = isBackgroundId(id) ? id : DEFAULT_BACKGROUND_ID;
   const sceneRef = useRef<HTMLDivElement | null>(null);
   const reducedMotion = useEffectiveReducedMotion();
+  const ecoMode = usePreferencesSelector((preferences) => preferences.performance.ecoMode);
   const canvas = CANVAS_BACKGROUND_IDS.has(safeId);
   const reactive = REACTIVE_BACKGROUND_IDS.has(safeId) && !canvas;
 
   useEffect(() => {
     const scene = sceneRef.current;
-    if (!scene || !reactive || reducedMotion) return;
+    if (!scene || !reactive || reducedMotion || ecoMode) return;
 
     let frameId = 0;
     let targetX = 0.5;
@@ -57,6 +59,7 @@ export function BackgroundScene({ id, preview = false, paused = false }: Backgro
     };
 
     const onMove = (event: PointerEvent) => {
+      if (document.hidden) return;
       targetX = Math.max(0, Math.min(1, event.clientX / Math.max(1, window.innerWidth)));
       targetY = Math.max(0, Math.min(1, event.clientY / Math.max(1, window.innerHeight)));
       if (!frameId) frameId = requestAnimationFrame(apply);
@@ -67,7 +70,7 @@ export function BackgroundScene({ id, preview = false, paused = false }: Backgro
       window.removeEventListener('pointermove', onMove);
       if (frameId) cancelAnimationFrame(frameId);
     };
-  }, [reactive, reducedMotion, safeId]);
+  }, [reactive, reducedMotion, ecoMode, safeId]);
 
   if (safeId === 'waves') {
     return <LiquidGlassBackground preview={preview} paused={paused} />;

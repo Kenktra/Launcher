@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useThemeStore } from '@/stores/themeStore';
 import { useLauncherStore } from '../store';
 import { useEffectiveReducedMotion } from '../useEffectiveReducedMotion';
+import { usePreferencesSelector } from '../preferences';
 import './backgrounds.css';
 
 export type CanvasBackgroundId = 'dedsec' | 'constellation' | 'ripple';
@@ -273,7 +274,9 @@ export function CanvasScene({ id, preview = false, paused = false }: CanvasScene
   const hostRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const reducedMotion = useEffectiveReducedMotion();
-  const performanceMode = useLauncherStore((state) => state.settings.performanceMode);
+  const settingsPerformanceMode = useLauncherStore((state) => state.settings.performanceMode);
+  const ecoMode = usePreferencesSelector((preferences) => preferences.performance.ecoMode);
+  const performanceMode = settingsPerformanceMode || ecoMode;
   const themeId = useThemeStore((state) => state.themeId);
 
   useEffect(() => {
@@ -289,7 +292,7 @@ export function CanvasScene({ id, preview = false, paused = false }: CanvasScene
     let height = 1;
     let model: SceneModel | null = null;
     let frameId = 0;
-    let running = !paused && !performanceMode;
+    let running: boolean = !paused && !performanceMode;
     let lastTime = performance.now();
     let elapsed = 0;
     let lastRippleSpawn = 0;
@@ -934,7 +937,7 @@ export function CanvasScene({ id, preview = false, paused = false }: CanvasScene
 
     const frame = (now: number) => {
       frameId = 0;
-      if (!running || reducedMotion || performanceMode) return;
+      if (!running || reducedMotion || performanceMode || document.hidden) return;
       frameId = requestAnimationFrame(frame);
       const delta = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
       lastTime = now;
@@ -943,10 +946,20 @@ export function CanvasScene({ id, preview = false, paused = false }: CanvasScene
     };
 
     const startLoop = () => {
-      if (frameId || reducedMotion || performanceMode) return;
+      if (frameId || reducedMotion || performanceMode || document.hidden) return;
       lastTime = performance.now();
       frameId = requestAnimationFrame(frame);
     };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        if (frameId) cancelAnimationFrame(frameId);
+        frameId = 0;
+        return;
+      }
+      if (running && !reducedMotion && !performanceMode) startLoop();
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     const group = host.closest('.group');
     const onEnter = () => {
@@ -973,6 +986,7 @@ export function CanvasScene({ id, preview = false, paused = false }: CanvasScene
       cancelAnimationFrame(frameId);
       resizeObserver?.disconnect();
       window.removeEventListener('resize', resize);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerdown', onPointerDown);
       group?.removeEventListener('pointerenter', onEnter);

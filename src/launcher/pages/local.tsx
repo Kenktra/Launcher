@@ -1,4 +1,12 @@
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeftRight,
@@ -72,8 +80,11 @@ import {
 import { FlameBadge } from '../FlameBadge';
 import { SCAN_NOISE_LABELS, scanNoiseFamily, type ScanNoiseFamily } from '../scanNoise';
 import { requestGameLaunch } from '../LaunchCountdown';
-import { PreferencesHub } from './settings/PreferencesHub';
 import { DiagnosticsPanel } from './settings/DiagnosticsPanel';
+
+const PreferencesHub = lazy(() =>
+  import('./settings/PreferencesHub').then((module) => ({ default: module.PreferencesHub })),
+);
 import { CoverImage } from '@/components/ui/CoverImage';
 import { StudioLibrarySection } from '@/studio/StudioLibrarySection';
 
@@ -1755,7 +1766,9 @@ export function SettingsPage() {
     <div className="max-w-3xl">
       <PageHeader title="Réglages" description="Apparence, confidentialité et données locales. Tout est enregistré sur cet appareil." />
 
-      <PreferencesHub />
+      <Suspense fallback={null}>
+        <PreferencesHub />
+      </Suspense>
       <DiagnosticsPanel />
 
       <section className="liquid-glass-panel rounded-2xl border border-white/12 bg-white/[0.04] p-5">

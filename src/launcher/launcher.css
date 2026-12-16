@@ -152,6 +152,14 @@
   animation: none !important;
 }
 
+/* Application masquée (fenêtre réduite ou autre bureau) : toutes les
+   animations CSS sont mises en pause sans changer l’apparence au retour. */
+html.app-hidden #root *,
+html.app-hidden #root *::before,
+html.app-hidden #root *::after {
+  animation-play-state: paused !important;
+}
+
 /* Les dialogues natifs doivent rester lisibles au-dessus du fond liquide. */
 dialog::backdrop {
   background: rgba(0, 0, 0, 0.68);

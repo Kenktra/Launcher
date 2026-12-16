@@ -64,24 +64,6 @@ export const LiquidGlassBackground = memo(function LiquidGlassBackground({
         xmlns="http://www.w3.org/2000/svg"
       >
         <defs>
-          {/* Filtre de réfraction optique subtile inspiré des références WWDC25 Liquid Glass */}
-          <filter id="liquid-glass-refraction" x="-10%" y="-10%" width="120%" height="120%">
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.012 0.018"
-              numOctaves="2"
-              seed="7"
-              result="noise"
-            />
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="noise"
-              scale="6"
-              xChannelSelector="R"
-              yChannelSelector="G"
-            />
-          </filter>
-
           <linearGradient id="lg-wave-deep" x1="0%" y1="0%" x2="100%" y2="100%">
             <stop offset="0%" stopColor="var(--wave-deep-start)" stopOpacity="0.92" />
             <stop offset="50%" stopColor="var(--wave-deep-mid)" stopOpacity="0.74" />

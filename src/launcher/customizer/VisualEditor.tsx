@@ -263,6 +263,7 @@ export function VisualEditor() {
     return custom ? custom.overrides : account.baseOverrides[account.selectedThemeId] ?? {};
   }, [account, editing, draft]);
 
+  const hasOverrides = Object.keys(activeOverrides).length > 0;
   const activeCustomTheme = account?.customThemes.find(
     (theme) => theme.id === account.selectedThemeId,
   );
@@ -284,6 +285,9 @@ export function VisualEditor() {
   }, [activeOverrides]);
 
   useEffect(() => {
+    // Sans surcharge de texte, aucun observateur n'est installé : le DOM de
+    // l'application n'est plus surveillé en permanence.
+    if (!hasOverrides) return;
     const root = document.getElementById('root');
     if (!root) return;
     let scheduled = false;
@@ -297,7 +301,7 @@ export function VisualEditor() {
     });
     observer.observe(root, { childList: true, subtree: true, characterData: true });
     return () => observer.disconnect();
-  }, [location.pathname, activeOverrides]);
+  }, [location.pathname, activeOverrides, hasOverrides]);
 
   useEffect(() => {
     const stopMotion = () => {

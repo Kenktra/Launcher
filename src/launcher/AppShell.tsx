@@ -387,7 +387,20 @@ export function LauncherShell() {
 
   useEffect(() => {
     const root = document.documentElement;
+    const syncVisibility = () =>
+      root.classList.toggle('app-hidden', document.visibilityState === 'hidden');
+    syncVisibility();
+    document.addEventListener('visibilitychange', syncVisibility);
+    return () => {
+      document.removeEventListener('visibilitychange', syncVisibility);
+      root.classList.remove('app-hidden');
+    };
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
     const { appearance, accessibility, performance } = preferences;
+    const powerSaving = performance.ecoMode || settings.performanceMode;
     const flags: [string, boolean][] = [
       ['mini-mode', appearance.miniMode],
       ['high-contrast', appearance.highContrast],
@@ -397,6 +410,9 @@ export function LauncherShell() {
       ['reduce-flashing', accessibility.reduceFlashing],
       ['rounded-off', !appearance.roundedCorners],
       ['eco-mode', performance.ecoMode],
+      // Le mode éco du centre de contrôle et le mode performance des réglages
+      // pilotent le même chemin CSS (verre et vagues figés).
+      ['low-power-glass', powerSaving],
       ['no-reactive-bg', !appearance.reactiveBackground],
     ];
     for (const [name, active] of flags) root.classList.toggle(name, active);
@@ -416,7 +432,7 @@ export function LauncherShell() {
       root.style.removeProperty('--ui-motion-factor');
       root.style.removeProperty('--ui-bg-intensity');
     };
-  }, [preferences]);
+  }, [preferences, settings.performanceMode]);
 
   if (!ready) {
     return (
