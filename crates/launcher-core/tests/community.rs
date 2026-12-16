@@ -868,3 +868,135 @@ fn public_profile_projection_never_leaks_account_pseudo_or_private_fields() {
     assert!(json["profiles"][0]["friendship"].is_string());
     assert!(json["profiles"][0]["online"].is_null() || json["profiles"][0]["online"].is_boolean());
 }
+
+#[test]
+fn activity_never_leaks_private_library_or_hidden_and_revoked_badges() {
+    let mut db = Database::open_in_memory().unwrap();
+    insert_game(&mut db, "jeu-1", 3600, true);
+    setup_two_accounts(&db);
+    let initial = community::load(&db).unwrap();
+    let alice_id = initial.me.id.clone();
+    let bob_id = initial
+        .profiles
+        .iter()
+        .find(|profile| profile.username == "bob")
+        .unwrap()
+        .id
+        .clone();
+
+    // Bob garde une activité publique mais rend sa bibliothèque privée.
+    login_as(&db, "bob", "Bob", "2026-12-02T10:00:00Z", "player");
+    community::load(&db).unwrap();
+    community::update_profile(
+        &db,
+        ProfilePatch {
+            privacy: Some(PrivacyPatch {
+                library: Some("private".to_string()),
+                activity: Some("public".to_string()),
+                ..Default::default()
+            }),
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    community::set_library(&db, strings(&["jeu-1", "jeu-secret"])).unwrap();
+    let bob_own = community::load(&db).unwrap();
+    assert!(bob_own
+        .me
+        .badges
+        .iter()
+        .any(|award| award.badge_id == "premier-jeu"));
+
+    // Alice voit l'activité publique de Bob, mais aucun ajout de jeu.
+    login_as(&db, "alice", "Alice", "2026-12-01T10:00:00Z", "player");
+    let alice_view = community::load(&db).unwrap();
+    let bob_events: Vec<_> = alice_view
+        .activity
+        .iter()
+        .filter(|event| event.profile_id == bob_id)
+        .collect();
+    assert!(bob_events.iter().any(|event| event.kind == "profile_created"));
+    assert!(bob_events.iter().all(|event| event.kind != "game_added"));
+    assert!(!serde_json::to_string(&alice_view.activity)
+        .unwrap()
+        .contains("jeu-secret"));
+
+    // Badge masqué : son événement disparaît pour Alice comme pour Bob.
+    login_as(&db, "bob", "Bob", "2026-12-02T10:00:00Z", "player");
+    community::set_badge_hidden(&db, "premier-jeu", true).unwrap();
+    let bob_hidden = community::load(&db).unwrap();
+    assert!(bob_hidden.activity.iter().all(|event| {
+        !(event.kind == "badge_earned" && event.target_id.as_deref() == Some("premier-jeu"))
+    }));
+    login_as(&db, "alice", "Alice", "2026-12-01T10:00:00Z", "player");
+    let alice_view = community::load(&db).unwrap();
+    assert!(alice_view.activity.iter().all(|event| {
+        !(event.profile_id == bob_id
+            && event.kind == "badge_earned"
+            && event.target_id.as_deref() == Some("premier-jeu"))
+    }));
+    assert!(alice_view.activity.iter().any(|event| {
+        event.profile_id == bob_id
+            && event.kind == "badge_earned"
+            && event.target_id.as_deref() == Some("premiere-partie")
+    }));
+
+    // Badges privés : plus aucun événement de badge pour Alice.
+    login_as(&db, "bob", "Bob", "2026-12-02T10:00:00Z", "player");
+    community::update_profile(&db, privacy_patch("badges", "private")).unwrap();
+    login_as(&db, "alice", "Alice", "2026-12-01T10:00:00Z", "player");
+    let alice_view = community::load(&db).unwrap();
+    assert!(alice_view
+        .activity
+        .iter()
+        .filter(|event| event.profile_id == bob_id)
+        .all(|event| event.kind != "badge_earned"));
+
+    // Bibliothèque « amis uniquement » : ajouts masqués aux inconnus, visibles entre amis.
+    login_as(&db, "bob", "Bob", "2026-12-02T10:00:00Z", "player");
+    community::update_profile(&db, privacy_patch("badges", "public")).unwrap();
+    community::update_profile(&db, privacy_patch("library", "friends")).unwrap();
+    login_as(&db, "alice", "Alice", "2026-12-01T10:00:00Z", "player");
+    let alice_view = community::load(&db).unwrap();
+    assert!(alice_view
+        .activity
+        .iter()
+        .filter(|event| event.profile_id == bob_id)
+        .all(|event| event.kind != "game_added"));
+    community::friend_request(&db, &bob_id).unwrap();
+    login_as(&db, "bob", "Bob", "2026-12-02T10:00:00Z", "player");
+    community::friend_respond(&db, &alice_id, true).unwrap();
+    login_as(&db, "alice", "Alice", "2026-12-01T10:00:00Z", "player");
+    let alice_view = community::load(&db).unwrap();
+    assert!(alice_view.activity.iter().any(|event| {
+        event.profile_id == bob_id
+            && event.kind == "game_added"
+            && event.target_id.as_deref() == Some("jeu-secret")
+    }));
+
+    // Badge manuel attribué puis révoqué : l'événement disparaît pour tous.
+    let admin = account("admin", "Admin", "2026-12-03T10:00:00Z", "super-admin");
+    seed_accounts(&db, &[default_alice(), default_bob(), admin]);
+    login_as(&db, "admin", "Admin", "2026-12-03T10:00:00Z", "super-admin");
+    community::load(&db).unwrap();
+    community::award_badge(&db, &bob_id, "fondateur", "Distinction de test").unwrap();
+    login_as(&db, "alice", "Alice", "2026-12-01T10:00:00Z", "player");
+    let alice_view = community::load(&db).unwrap();
+    assert!(alice_view.activity.iter().any(|event| {
+        event.profile_id == bob_id
+            && event.kind == "badge_earned"
+            && event.target_id.as_deref() == Some("fondateur")
+    }));
+    login_as(&db, "admin", "Admin", "2026-12-03T10:00:00Z", "super-admin");
+    community::revoke_badge(&db, &bob_id, "fondateur").unwrap();
+    login_as(&db, "alice", "Alice", "2026-12-01T10:00:00Z", "player");
+    let alice_view = community::load(&db).unwrap();
+    assert!(alice_view.activity.iter().all(|event| {
+        !(event.kind == "badge_earned" && event.target_id.as_deref() == Some("fondateur"))
+    }));
+    login_as(&db, "bob", "Bob", "2026-12-02T10:00:00Z", "player");
+    let bob_view = community::load(&db).unwrap();
+    assert!(bob_view.activity.iter().all(|event| {
+        !(event.kind == "badge_earned" && event.target_id.as_deref() == Some("fondateur"))
+    }));
+}

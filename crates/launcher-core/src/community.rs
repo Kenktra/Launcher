@@ -1146,6 +1146,30 @@ fn build_snapshot(conn: &Connection, me: &ProfileRow, at: &str) -> CoreResult<Co
             if !can_view(&actor.privacy().activity, relation) {
                 continue;
             }
+            // Un jeu ajouté ne doit jamais révéler le contenu d'une bibliothèque masquée.
+            if event.kind == "game_added" && !can_view(&actor.privacy().library, relation) {
+                continue;
+            }
+            // Un badge obtenu reste soumis à la confidentialité des badges du profil.
+            if event.kind == "badge_earned" && !can_view(&actor.privacy().badges, relation) {
+                continue;
+            }
+        }
+        // Un badge masqué ou révoqué ne laisse aucun événement visible, même à son propriétaire.
+        if event.kind == "badge_earned" {
+            let Some(badge_id) = event.target_id.as_deref() else {
+                continue;
+            };
+            let hidden: Option<bool> = conn
+                .query_row(
+                    "SELECT hidden FROM community_badges WHERE profile_id = ?1 AND badge_id = ?2",
+                    params![event.profile_id, badge_id],
+                    |row| row.get(0),
+                )
+                .optional()?;
+            if hidden != Some(false) {
+                continue;
+            }
         }
         event.username = actor.username.clone();
         event.display_name = actor.display_name.clone();
@@ -1682,6 +1706,12 @@ pub fn revoke_badge(db: &Database, profile_id: &str, badge_id: &str) -> CoreResu
     )?;
     tx.execute(
         "DELETE FROM community_featured WHERE profile_id = ?1 AND badge_id = ?2",
+        params![profile_id, badge_id],
+    )?;
+    // Un badge révoqué ne doit plus laisser d'événement « badge obtenu » dans l'activité.
+    tx.execute(
+        "DELETE FROM community_activity
+         WHERE profile_id = ?1 AND kind = 'badge_earned' AND target_id = ?2",
         params![profile_id, badge_id],
     )?;
     tx.commit()?;

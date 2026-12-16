@@ -504,11 +504,29 @@ function buildSnapshot(
   const indexed = db.activity.map((event, index) => ({ event, index }));
   const activity: ActivityEvent[] = indexed
     .filter(({ event }) => {
-      if (event.profileId === me.id) return true;
       const actorProfile = db.profiles.find((profile) => profile.id === event.profileId);
       if (!actorProfile) return false;
-      const relation = friendshipStatus(db, me.id, actorProfile.id);
-      return canView(actorProfile.privacy.activity, relation);
+      if (event.profileId !== me.id) {
+        const relation = friendshipStatus(db, me.id, actorProfile.id);
+        if (!canView(actorProfile.privacy.activity, relation)) return false;
+        // Un jeu ajouté ne doit jamais révéler le contenu d'une bibliothèque masquée.
+        if (event.kind === 'game_added' && !canView(actorProfile.privacy.library, relation)) {
+          return false;
+        }
+        // Un badge obtenu reste soumis à la confidentialité des badges du profil.
+        if (event.kind === 'badge_earned' && !canView(actorProfile.privacy.badges, relation)) {
+          return false;
+        }
+      }
+      // Un badge masqué ou révoqué ne laisse aucun événement visible, même à son propriétaire.
+      if (event.kind === 'badge_earned') {
+        if (!event.targetId) return false;
+        const award = (db.awards[actorProfile.id] ?? []).find(
+          (item) => item.badgeId === event.targetId,
+        );
+        if (!award || award.hidden) return false;
+      }
+      return true;
     })
     .sort((left, right) => {
       const diff =
@@ -838,6 +856,15 @@ export const localCommunityBackend = {
     }
     db.awards[profileId] = awards.filter((item) => item !== award);
     db.featured[profileId] = (db.featured[profileId] ?? []).filter((id) => id !== badgeId);
+    // Un badge révoqué ne doit plus laisser d'événement « badge obtenu » dans l'activité.
+    db.activity = db.activity.filter(
+      (event) =>
+        !(
+          event.profileId === profileId &&
+          event.kind === 'badge_earned' &&
+          event.targetId === badgeId
+        ),
+    );
     writeDb(db);
   },
 };

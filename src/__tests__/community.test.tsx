@@ -503,6 +503,101 @@ describe('moteur communautaire local (mêmes règles que le backend Rust)', () =
     expect(alexView.profiles.find((profile) => profile.id === buffyId)?.libraryGameIds).toBeNull();
   });
 
+  it('ne divulgue jamais les jeux d’une bibliothèque masquée ni les badges masqués ou révoqués dans l’activité', () => {
+    const initial = localCommunityBackend.load(context('Buffy'));
+    const buffyId = initial.me.id;
+    const alexId = initial.profiles.find((profile) => profile.username === 'alex')!.id;
+
+    // Activité publique mais bibliothèque privée : aucun ajout de jeu ne doit filtrer.
+    localCommunityBackend.updateProfile('Buffy', {
+      privacy: { library: 'private', activity: 'public' },
+    });
+    localCommunityBackend.setLibrary('Buffy', [...initial.me.libraryGameIds, 'secret-game']);
+    let alexView = localCommunityBackend.load(context('Alex'));
+    let buffyEvents = alexView.activity.filter((event) => event.profileId === buffyId);
+    expect(buffyEvents.some((event) => event.kind === 'profile_created')).toBe(true);
+    expect(buffyEvents.some((event) => event.kind === 'game_added')).toBe(false);
+    expect(JSON.stringify(alexView.activity)).not.toContain('secret-game');
+
+    // Badge masqué : son événement disparaît de l'activité du propriétaire comme des autres.
+    expect(
+      buffyEvents.some((event) => event.kind === 'badge_earned' && event.targetId === 'premier-jeu'),
+    ).toBe(true);
+    localCommunityBackend.setBadgeHidden('Buffy', 'premier-jeu', true);
+    alexView = localCommunityBackend.load(context('Alex'));
+    expect(
+      alexView.activity.some(
+        (event) =>
+          event.profileId === buffyId && event.kind === 'badge_earned' && event.targetId === 'premier-jeu',
+      ),
+    ).toBe(false);
+    expect(
+      alexView.activity.some(
+        (event) =>
+          event.profileId === buffyId &&
+          event.kind === 'badge_earned' &&
+          event.targetId === 'premiere-partie',
+      ),
+    ).toBe(true);
+    const buffyOwnHidden = localCommunityBackend.load(context('Buffy'));
+    expect(
+      buffyOwnHidden.activity.some(
+        (event) => event.kind === 'badge_earned' && event.targetId === 'premier-jeu',
+      ),
+    ).toBe(false);
+
+    // Badges privés : plus aucun événement de badge pour les autres.
+    localCommunityBackend.updateProfile('Buffy', { privacy: { badges: 'private' } });
+    alexView = localCommunityBackend.load(context('Alex'));
+    expect(
+      alexView.activity
+        .filter((event) => event.profileId === buffyId)
+        .some((event) => event.kind === 'badge_earned'),
+    ).toBe(false);
+
+    // Bibliothèque « amis uniquement » : les ajouts de jeux restent masqués aux inconnus.
+    localCommunityBackend.updateProfile('Buffy', {
+      privacy: { badges: 'public', library: 'friends' },
+    });
+    alexView = localCommunityBackend.load(context('Alex'));
+    buffyEvents = alexView.activity.filter((event) => event.profileId === buffyId);
+    expect(buffyEvents.some((event) => event.kind === 'game_added')).toBe(false);
+
+    // Après acceptation de l'amitié, les ajouts de jeux redeviennent visibles pour Alex.
+    localCommunityBackend.friendRequest('Alex', buffyId);
+    localCommunityBackend.friendRespond('Buffy', alexId, true);
+    alexView = localCommunityBackend.load(context('Alex'));
+    expect(
+      alexView.activity.some(
+        (event) =>
+          event.profileId === buffyId && event.kind === 'game_added' && event.targetId === 'secret-game',
+      ),
+    ).toBe(true);
+
+    // Badge manuel attribué puis révoqué : l'événement disparaît pour tous, y compris le propriétaire.
+    localCommunityBackend.load(context('Admin'));
+    localCommunityBackend.awardBadge('Admin', buffyId, 'fondateur', 'Distinction de test');
+    alexView = localCommunityBackend.load(context('Alex'));
+    expect(
+      alexView.activity.some(
+        (event) =>
+          event.profileId === buffyId && event.kind === 'badge_earned' && event.targetId === 'fondateur',
+      ),
+    ).toBe(true);
+    localCommunityBackend.revokeBadge('Admin', buffyId, 'fondateur');
+    for (const actor of ['Alex', 'Buffy']) {
+      const view = localCommunityBackend.load(context(actor));
+      expect(
+        view.activity.some(
+          (event) =>
+            event.profileId === buffyId &&
+            event.kind === 'badge_earned' &&
+            event.targetId === 'fondateur',
+        ),
+      ).toBe(false);
+    }
+  });
+
   it('gère les demandes d’amis, l’annulation, le refus et la suppression', () => {
     const initial = localCommunityBackend.load(context('Buffy'));
     const buffyId = initial.me.id;
