@@ -43,7 +43,7 @@
 - Navigation : « Scanner intelligent », section « Créer & partager » (Publier un jeu, DLC & contenus), logo Onyx dans la barre latérale et l'en-tête mobile.
 - Chargements : écran de chargement avec mascotte et nom Onyx Boot.
 - Thèmes et identité graphique Liquid Glass conservés ; aucun thème supprimé.
-- **Statut** : **terminé** pour l'accueil, la bibliothèque, le catalogue, les fiches et la navigation. **Non revérifié visuellement en navigateur** dans cette VM (pas de Chromium/Playwright local ; voir §12 et §13).
+- **Statut** : **terminé** pour l'accueil, la bibliothèque, le catalogue, les fiches et la navigation. **Seul l'écran de connexion a été contrôlé visuellement** dans le navigateur cloud ; les autres pages sont couvertes par les tests DOM (voir §12 et §13).
 
 ## 4. Allègement de l'accueil
 
@@ -162,21 +162,28 @@ Module `dlc.ts`, composant `GameDlcSection.tsx`, espace de gestion `DlcHubPage.t
 
 ### 12.5 Ce qui n'a pas pu être testé ici
 
-- **Installateur Windows** : compilé par la CI GitHub Actions (`windows-latest`), **non exécuté ni installé sous Windows** dans cette VM Linux. Voir §12.6 pour la présence effective des fichiers dans la release.
+- **Installateur Windows** : compilé par la CI GitHub Actions (`windows-latest`) et joint à la release (`OnyxBoot-1.7.0-windows-x64-setup.exe`, MSI, ZIP portable), **non exécuté ni installé sous Windows** dans cette VM Linux.
 - **Application Tauri interactive** : pas de GTK/WebKit/Xcode/Java/Android SDK dans la VM ; la fenêtre native n'a pas été lancée. Le build web et les tests jsdom couvrent l'interface.
-- **Vérification visuelle navigateur** : aucun Chromium/Playwright local installé ; l'interface n'a pas été inspectée en capture d'écran réelle. Les tests vérifient la structure DOM, les titres, les liens et les classes de mise en page.
+- **Vérification visuelle navigateur** : l'écran de connexion a été contrôlé visuellement dans le navigateur cloud (logo Onyx, mentions « Onyx Boot / PAR ONYX », mascotte et message « C’est bien toi, Boss ? Entre et on continue. »). L'accueil, la bibliothèque, le scanner, l'assistant de publication et le hub DLC n'ont pas été inspectés en capture d'écran réelle ; leurs structures DOM, titres, liens et classes sont couverts par les tests.
 - **Mises à jour en place signées** : nécessitent `TAURI_SIGNING_PRIVATE_KEY` dans la CI.
 
 ### 12.6 Release GitHub et vérifications finales
 
-> Section mise à jour après la publication de la release (voir §15 et §16 pour les identifiants définitifs).
-
-- **Ancienne version** : 1.6.0 (tag `v1.6.0`, release publiée le 16 décembre 2026, 25 actifs).
-- **Nouvelle version** : 1.7.0.
-- **Tag** : `v1.7.0` (créé par le workflow `Release installers`).
-- **Release** : `https://github.com/Kenktra/Launcher/releases/tag/v1.7.0` — publication et vérification détaillées au §15/§16.
-- **Fichiers distribués attendus** : `OnyxBoot-1.7.0-windows-x64-setup.exe`, `OnyxBoot-1.7.0-windows-x64.msi`, `OnyxBoot-1.7.0-windows-x64-portable.zip`, `OnyxBoot-1.7.0-linux-x86_64.AppImage`, `OnyxBoot-1.7.0-linux-amd64.deb`, `OnyxBoot-1.7.0-linux-x86_64.rpm`, `OnyxBoot-1.7.0-macos.dmg`, `OnyxBoot-1.7.0-android.apk`, `latest.json`, `SHA256SUMS.txt` et copies stables sans numéro de version.
-- **Vérifications** : commits sur `main`, tag, release, actifs, `latest.json` et état du dépôt — à confirmer après exécution du workflow (§16).
+- **Ancienne version** : 1.6.0 (release du 16 décembre 2026, tag `v1.6.0` sur `974b937`, 25 actifs).
+- **Nouvelle version** : **1.7.0**.
+- **Tag** : `v1.7.0`, créé par le workflow `Release installers` et pointant sur `2d26e95d96b09acc004704b389ef3a3b4bc8399e` (`chore(release): publier Onyx Boot 1.7.0`).
+- **Release GitHub** : `https://github.com/Kenktra/Launcher/releases/tag/v1.7.0` — titre « Onyx Boot v1.7.0 », publiée, marquée comme dernière version (`make_latest: true`).
+- **Workflow** : run `49895660288` (workflow `Release installers`, `release.yml`), conclu **Success** à la tentative 2.
+  - Tentative 1 : `Desktop macos-latest` n'a pas obtenu de runner GitHub (capacité macOS indisponible) ; le job `GitHub Release` a néanmoins publié les actifs Windows/Linux/Android, puis le run a été marqué en échec.
+  - Tentative 2 (relance des jobs échoués le 16 décembre 2026 à 20:38 UTC) : `Desktop macos-latest` a construit et téléversé les paquets macOS, puis `GitHub Release` a repris et complété la release. Run final : **Success**.
+- **Fichiers distribués (26 actifs vérifiés)** :
+  - Windows : `OnyxBoot-1.7.0-windows-x64-setup.exe` (11,8 Mo, + `.sig`), `OnyxBoot-1.7.0-windows-x64.msi` (12,1 Mo), `OnyxBoot-1.7.0-windows-x64-portable.zip` (10,1 Mo).
+  - Linux : `OnyxBoot-1.7.0-linux-x86_64.AppImage` (16,5 Mo, + `.sig`), `OnyxBoot-1.7.0-linux-amd64.deb` (9,55 Mo), `OnyxBoot-1.7.0-linux-x86_64.rpm` (9,56 Mo).
+  - macOS : `OnyxBoot-1.7.0-macos.dmg` (18,5 Mo), `OnyxBoot-1.7.0-macos.app.tar.gz` (18,65 Mo, + `.sig`).
+  - Android : `OnyxBoot-1.7.0-android.apk` (841 Mo, debug-signé).
+  - Mises à jour et intégrité : `latest.json` (version 1.7.0, signatures et URL pour `windows-x86_64`, `linux-x86_64`, `darwin-aarch64`, `darwin-x86_64`), `SHA256SUMS.txt`.
+  - Copies stables sans numéro de version pour les liens du README : `OnyxBoot-windows-x64-setup.exe` (+ `.sig`), `OnyxBoot-windows-x64.msi`, `OnyxBoot-windows-x64-portable.zip`, `OnyxBoot-linux-x86_64.AppImage` (+ `.sig`), `OnyxBoot-linux-amd64.deb`, `OnyxBoot-linux-x86_64.rpm`, `OnyxBoot-macos.dmg`, `OnyxBoot-macos.app.tar.gz` (+ `.sig`), `OnyxBoot-android.apk`.
+- **Vérifications** : liens de téléchargement stables testés en HTTP **200** (setup, MSI, portable, AppImage, DMG, APK, `latest.json`) ; `latest.json` relu (version 1.7.0) ; `SHA256SUMS.txt` présent ; tag `v1.7.0` présent sur `origin` (`2d26e95`). L'installateur Windows est compilé et joint, mais n'a pas été exécuté sous Windows dans cette VM (voir §12.5 et §13).
 
 ### 12.7 Statut des tests obligatoires (§11 de la mission)
 
@@ -198,6 +205,7 @@ Module `dlc.ts`, composant `GameDlcSection.tsx`, espace de gestion `DlcHubPage.t
 3. **Tests existants liés à l'ancien accueil** : `community.test.tsx` attendait le titre « Bonjour Buffy » ; mis à jour vers « Bienvenue, Boss ! » (nouvelle UX).
 4. **Fichiers d'icônes supplémentaires** : `tauri icon` a produit les dossiers `ios/` et `android/` en plus des icônes desktop ; conservés (utiles aux cibles mobiles) et versionnés.
 5. **Nettoyage de l'ancienne mascotte** : `Nester.tsx` et `nester.css` supprimés (remplacés par `OnyxMascot`), commentaires mis à jour.
+6. **Capacité des runners macOS lors de la release** : la première exécution du workflow a échoué car GitHub n'a pas attribué de runner `macos-latest` (`The job was not acquired by Runner of type hosted`). La relance ciblée des jobs échoués a permis de construire macOS et de compléter la release ; le run final est vert.
 
 ### Limites et travail restant
 
@@ -205,7 +213,7 @@ Module `dlc.ts`, composant `GameDlcSection.tsx`, espace de gestion `DlcHubPage.t
 - **Backend central absent** : la publication, les statistiques et les DLC s'appuient sur le stockage local et les studios locaux existants. Pour une vraie plateforme multi-joueurs, il faut un serveur (comptes distants, stockage des builds, téléchargements réels, statistiques agrégées multi-appareils, modération centralisée). Les API `recordDownloadStarted`/`recordDownloadCompleted` et le modèle d'événements sont prêts pour ce branchement.
 - **Téléchargement de builds studio** : non branché sur un serveur de fichiers ; l'installation des DLC fonctionne sur les données locales du jeu. Le bouton de téléchargement d'un jeu studio nécessite ce backend.
 - **Installateur Windows et exécution native** : compilés par la CI mais non exécutés dans cette VM ; un test d'installation réel sous Windows reste à faire avant de garantir l'installateur (comme pour les versions précédentes).
-- **Vérification visuelle** : pas de navigateur headless dans la VM ; contrôle visuel humain recommandé (fenêtre étroite/large, thèmes clair/sombre).
+- **Vérification visuelle** : seul l'écran de connexion a été vu dans le navigateur cloud ; contrôle visuel humain recommandé pour l'accueil, la bibliothèque, le scanner, la publication et les DLC (fenêtre étroite/large, thèmes clair/sombre).
 - **Scanner** : classification fondée sur les métadonnées et chemins remontés par le scan Rust ; pas d'analyse binaire PE/ELF/hash de signature au-delà du catalogue local. L'apprentissage reste local (pas de partage global, conforme à la demande).
 - **Statistiques** : les événements locaux ne représentent que l'appareil courant ; les compteurs agrégés studio existants sont conservés. Aucune donnée n'est inventée, mais une vue publique multi-utilisateurs réelle exige le backend.
 - **iOS** : pas d'IPA signé dans la release (limitation Apple existante, documentée).
@@ -252,13 +260,18 @@ Auteur : `Codebuff <noreply@codebuff.com>` (configuration Git de l'environnement
 | 5 | `e872e06` | `feat: gestion des DLC et contenus additionnels` |
 | 6 | `9d03cf2` | `feat: scanner intelligent` |
 | 7 | `8464e8d` | `refactor: refonte UX/UI horizontale et accueil allégé` |
-| 8 | _(à compléter)_ | `docs: ajouter le rapport de transformation Onyx Boot` |
-| 9 | _(à compléter)_ | `chore(release): publier Onyx Boot 1.7.0` |
-| 10 | _(à compléter)_ | `docs: finaliser le rapport après la release 1.7.0` |
+| 8 | `e226316` | `docs: ajouter le rapport de transformation Onyx Boot` |
+| 9 | `2d26e95` | `chore(release): publier Onyx Boot 1.7.0` (déclenche la release `v1.7.0`) |
+| 10 | commit final de ce rapport | `docs: finaliser le rapport après la release 1.7.0` |
 
-Chaque commit 1 à 7 a été poussé sur `origin/main` immédiatement après validation (`git push` confirmé : `9d6a9e9..1f3af20`, `1f3af20..c291a4d`, `c291a4d..2410ff1`, `2410ff1..099b25e`, `099b25e..e872e06`, `e872e06..9d03cf2`, `9d03cf2..8464e8d`).
+Total : **10 commits** (7 commits de fonctionnalités, 1 commit de rapport initial, 1 commit de version/release, 1 commit de mise à jour finale du rapport).
+
+Chaque commit 1 à 9 a été poussé sur `origin/main` immédiatement après validation (`git push` confirmé : `9d6a9e9..1f3af20`, `1f3af20..c291a4d`, `c291a4d..2410ff1`, `2410ff1..099b25e`, `099b25e..e872e06`, `e872e06..9d03cf2`, `9d03cf2..8464e8d`, `8464e8d..e226316`, `e226316..2d26e95`) ; le commit 10 est poussé juste après sa création (voir §16).
 
 ## 16. Confirmation du push GitHub
 
-- **Branche distante** : `main` sur `https://github.com/Kenktra/Launcher.git`, synchronisée après chaque commit (voir §15).
-- **Vérification finale** : à compléter après le push des commits 8–10 et la publication de la release `v1.7.0` (état attendu : `git status` propre hors fichiers préexistants non suivis, `origin/main` = HEAD local, tag `v1.7.0` présent, release visible avec ses actifs).
+- **Branche distante** : `main` sur `https://github.com/Kenktra/Launcher.git`, synchronisée après chaque commit (voir §15) ; `HEAD` local = `origin/main` après le push du commit 10.
+- **Présence des commits sur GitHub** : les commits `1f3af20`, `c291a4d`, `2410ff1`, `099b25e`, `e872e06`, `9d03cf2`, `8464e8d`, `e226316`, `2d26e95` et le commit final du rapport sont sur `origin/main` (vérifié par `git log`/`git ls-remote` et le flux Atom des commits `main`).
+- **Release** : `v1.7.0` visible sur GitHub (`https://github.com/Kenktra/Launcher/releases/tag/v1.7.0`), 26 actifs, `latest.json` en version 1.7.0, run CI `49895660288` (tentative 2) **Success**.
+- **État du dépôt** : arbre de travail propre ; seuls restent non suivis deux fichiers préexistants hors périmètre (`GAME_INSTALLER_AUDIT_REPORT.md`, `branding/`).
+- **Réserve honnête** : l'installateur Windows et les binaires natifs sont compilés par la CI et présents dans la release, mais n'ont pas été exécutés dans cette VM Linux ; l'activation du certificat Windows et la clé de signature de mise à jour dépendent des secrets du dépôt (non configurés ici).
