@@ -7,7 +7,7 @@ use chrono::{SecondsFormat, Utc};
 use rusqlite::{params, Connection, OptionalExtension, Row};
 use std::path::Path;
 
-pub const SCHEMA_VERSION: i64 = 1;
+pub const SCHEMA_VERSION: i64 = 2;
 
 const MIGRATION_1: &str = r#"
 CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -115,8 +115,85 @@ CREATE TABLE IF NOT EXISTS palette_cache (
 );
 "#;
 
+/// Migration 2 : profils communautaires, badges, amitiés et activité.
+const MIGRATION_2: &str = r#"
+CREATE TABLE IF NOT EXISTS community_profiles (
+    id TEXT PRIMARY KEY,
+    account_pseudo TEXT NOT NULL,
+    username TEXT NOT NULL,
+    display_name TEXT NOT NULL,
+    bio TEXT NOT NULL DEFAULT '',
+    avatar_url TEXT,
+    banner_url TEXT,
+    accent TEXT NOT NULL,
+    socials_json TEXT NOT NULL DEFAULT '[]',
+    privacy_json TEXT NOT NULL DEFAULT '{}',
+    hide_status INTEGER NOT NULL DEFAULT 0,
+    role TEXT NOT NULL DEFAULT 'player',
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    last_seen_at TEXT
+);
+CREATE UNIQUE INDEX IF NOT EXISTS community_profiles_account
+    ON community_profiles(account_pseudo COLLATE NOCASE);
+CREATE UNIQUE INDEX IF NOT EXISTS community_profiles_username
+    ON community_profiles(username COLLATE NOCASE);
+
+CREATE TABLE IF NOT EXISTS community_games (
+    profile_id TEXT NOT NULL REFERENCES community_profiles(id) ON DELETE CASCADE,
+    game_id TEXT NOT NULL,
+    added_at TEXT NOT NULL,
+    PRIMARY KEY(profile_id, game_id)
+);
+
+CREATE TABLE IF NOT EXISTS community_favorites (
+    profile_id TEXT NOT NULL REFERENCES community_profiles(id) ON DELETE CASCADE,
+    game_id TEXT NOT NULL,
+    added_at TEXT NOT NULL,
+    PRIMARY KEY(profile_id, game_id)
+);
+
+CREATE TABLE IF NOT EXISTS community_badges (
+    id TEXT PRIMARY KEY,
+    profile_id TEXT NOT NULL REFERENCES community_profiles(id) ON DELETE CASCADE,
+    badge_id TEXT NOT NULL,
+    awarded_at TEXT NOT NULL,
+    awarded_by TEXT,
+    note TEXT,
+    hidden INTEGER NOT NULL DEFAULT 0,
+    UNIQUE(profile_id, badge_id)
+);
+
+CREATE TABLE IF NOT EXISTS community_featured (
+    profile_id TEXT NOT NULL REFERENCES community_profiles(id) ON DELETE CASCADE,
+    badge_id TEXT NOT NULL,
+    position INTEGER NOT NULL,
+    PRIMARY KEY(profile_id, badge_id)
+);
+
+CREATE TABLE IF NOT EXISTS community_friendships (
+    id TEXT PRIMARY KEY,
+    requester_id TEXT NOT NULL REFERENCES community_profiles(id) ON DELETE CASCADE,
+    addressee_id TEXT NOT NULL REFERENCES community_profiles(id) ON DELETE CASCADE,
+    status TEXT NOT NULL CHECK(status IN ('pending','accepted')),
+    created_at TEXT NOT NULL,
+    responded_at TEXT,
+    UNIQUE(requester_id, addressee_id)
+);
+
+CREATE TABLE IF NOT EXISTS community_activity (
+    id TEXT PRIMARY KEY,
+    profile_id TEXT NOT NULL REFERENCES community_profiles(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    detail TEXT NOT NULL,
+    target_id TEXT,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_community_activity_created ON community_activity(created_at);
+"#;
+
 pub struct Database {
-    conn: Connection,
+    pub(crate) conn: Connection,
 }
 
 impl Database {
@@ -158,6 +235,13 @@ impl Database {
             self.conn.execute_batch(MIGRATION_1)?;
             self.conn.execute(
                 "INSERT INTO schema_migrations (version, applied_at) VALUES (1, ?1)",
+                params![now()],
+            )?;
+        }
+        if applied < 2 {
+            self.conn.execute_batch(MIGRATION_2)?;
+            self.conn.execute(
+                "INSERT INTO schema_migrations (version, applied_at) VALUES (2, ?1)",
                 params![now()],
             )?;
         }

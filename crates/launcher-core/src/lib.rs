@@ -1,5 +1,6 @@
 pub mod add;
 pub mod auth;
+pub mod community;
 pub mod db;
 pub mod error;
 pub mod heuristics;

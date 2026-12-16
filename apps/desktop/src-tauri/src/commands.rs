@@ -1,5 +1,6 @@
 use launcher_core::add::add_game;
 use launcher_core::auth::{hash_password, validate_password, verify_password, PasswordRecord};
+use launcher_core::community::{self, CommunitySnapshot, ProfilePatch};
 use launcher_core::db::now;
 use launcher_core::launch::launch_game_with_child;
 use launcher_core::models::{
@@ -60,6 +61,15 @@ fn lock_db(db: &Arc<Mutex<Database>>) -> Result<std::sync::MutexGuard<'_, Databa
 
 fn err(error: impl std::fmt::Display) -> String {
     error.to_string()
+}
+
+/// Les erreurs de validation du domaine communautaire sont déjà rédigées en
+/// français pour l'utilisateur : on ne les préfixe pas.
+fn community_err(error: launcher_core::CoreError) -> String {
+    match error {
+        launcher_core::CoreError::InvalidInput(message) => message,
+        other => other.to_string(),
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -947,6 +957,171 @@ pub async fn launcher_set_settings(
         db.set_setting("settings", &serde_json::to_value(&settings).map_err(err)?)
             .map_err(err)?;
         Ok(settings)
+    })
+    .await
+}
+
+// --- Profils communautaires -------------------------------------------------
+// Toutes les commandes résolvent le compte actif depuis la base locale : le
+// frontend ne fournit jamais l'identité de l'acteur et ne peut pas contourner
+// les contrôles de permission ou de confidentialité.
+
+#[tauri::command]
+pub async fn launcher_community_load(
+    state: State<'_, LauncherState>,
+) -> Result<CommunitySnapshot, String> {
+    let db = state.db.clone();
+    run_blocking(move || {
+        let db = lock_db(&db)?;
+        community::load(&db).map_err(community_err)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn launcher_community_update_profile(
+    patch: ProfilePatch,
+    state: State<'_, LauncherState>,
+) -> Result<(), String> {
+    let db = state.db.clone();
+    run_blocking(move || {
+        let db = lock_db(&db)?;
+        community::update_profile(&db, patch).map_err(community_err)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn launcher_community_set_library(
+    game_ids: Vec<String>,
+    state: State<'_, LauncherState>,
+) -> Result<(), String> {
+    let db = state.db.clone();
+    run_blocking(move || {
+        let db = lock_db(&db)?;
+        community::set_library(&db, game_ids).map_err(community_err)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn launcher_community_set_favorites(
+    game_ids: Vec<String>,
+    state: State<'_, LauncherState>,
+) -> Result<(), String> {
+    let db = state.db.clone();
+    run_blocking(move || {
+        let db = lock_db(&db)?;
+        community::set_favorites(&db, game_ids).map_err(community_err)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn launcher_community_set_featured_badges(
+    badge_ids: Vec<String>,
+    state: State<'_, LauncherState>,
+) -> Result<(), String> {
+    let db = state.db.clone();
+    run_blocking(move || {
+        let db = lock_db(&db)?;
+        community::set_featured_badges(&db, badge_ids).map_err(community_err)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn launcher_community_set_badge_hidden(
+    badge_id: String,
+    hidden: bool,
+    state: State<'_, LauncherState>,
+) -> Result<(), String> {
+    let db = state.db.clone();
+    run_blocking(move || {
+        let db = lock_db(&db)?;
+        community::set_badge_hidden(&db, &badge_id, hidden).map_err(community_err)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn launcher_community_friend_request(
+    target_id: String,
+    state: State<'_, LauncherState>,
+) -> Result<(), String> {
+    let db = state.db.clone();
+    run_blocking(move || {
+        let db = lock_db(&db)?;
+        community::friend_request(&db, &target_id).map_err(community_err)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn launcher_community_friend_respond(
+    profile_id: String,
+    accept: bool,
+    state: State<'_, LauncherState>,
+) -> Result<(), String> {
+    let db = state.db.clone();
+    run_blocking(move || {
+        let db = lock_db(&db)?;
+        community::friend_respond(&db, &profile_id, accept).map_err(community_err)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn launcher_community_friend_cancel(
+    target_id: String,
+    state: State<'_, LauncherState>,
+) -> Result<(), String> {
+    let db = state.db.clone();
+    run_blocking(move || {
+        let db = lock_db(&db)?;
+        community::friend_cancel(&db, &target_id).map_err(community_err)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn launcher_community_friend_remove(
+    profile_id: String,
+    state: State<'_, LauncherState>,
+) -> Result<(), String> {
+    let db = state.db.clone();
+    run_blocking(move || {
+        let db = lock_db(&db)?;
+        community::friend_remove(&db, &profile_id).map_err(community_err)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn launcher_community_award_badge(
+    profile_id: String,
+    badge_id: String,
+    note: String,
+    state: State<'_, LauncherState>,
+) -> Result<(), String> {
+    let db = state.db.clone();
+    run_blocking(move || {
+        let db = lock_db(&db)?;
+        community::award_badge(&db, &profile_id, &badge_id, &note).map_err(community_err)
+    })
+    .await
+}
+
+#[tauri::command]
+pub async fn launcher_community_revoke_badge(
+    profile_id: String,
+    badge_id: String,
+    state: State<'_, LauncherState>,
+) -> Result<(), String> {
+    let db = state.db.clone();
+    run_blocking(move || {
+        let db = lock_db(&db)?;
+        community::revoke_badge(&db, &profile_id, &badge_id).map_err(community_err)
     })
     .await
 }
