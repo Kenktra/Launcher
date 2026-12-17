@@ -21,6 +21,7 @@ import '@/launcher/widgets/presetSection';
 import '@/launcher/mobile/presetSection';
 import '@/launcher/notifications/presetSection';
 import '@/launcher/motion/presetSection';
+import '@/launcher/lite/presetSection';
 
 function currentAccountKey(): string {
   const pseudo = useLauncherStore.getState().profile?.pseudo ?? 'device';

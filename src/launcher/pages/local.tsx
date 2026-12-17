@@ -46,6 +46,13 @@ import { useLauncherStore } from '../store';
 import { useAccountPreferences, useAccountPreferencesStore } from '../accountPreferences';
 import { useMotionStore } from '../motion/store';
 import { hapticsSupported } from '../motion/haptics';
+import { LiteBadge } from '../lite/LiteBadge';
+import {
+  MAX_LITE_THRESHOLD,
+  MIN_LITE_THRESHOLD,
+  useLiteActive,
+  useLiteStore,
+} from '../lite/store';
 import { useGuideStore } from '../mascot/guideStore';
 import {
   canSelfUpdate,
@@ -1574,6 +1581,13 @@ export function SettingsPage() {
   const setHapticsEnabled = useMotionStore((state) => state.setHapticsEnabled);
   const setSpringAnimations = useMotionStore((state) => state.setSpringAnimations);
   const setVisualFallback = useMotionStore((state) => state.setVisualFallback);
+  const liteMode = useLiteStore((state) => state.mode);
+  const batteryThreshold = useLiteStore((state) => state.batteryThreshold);
+  const batteryLevel = useLiteStore((state) => state.batteryLevel);
+  const batteryCharging = useLiteStore((state) => state.batteryCharging);
+  const setLiteMode = useLiteStore((state) => state.setMode);
+  const setBatteryThreshold = useLiteStore((state) => state.setBatteryThreshold);
+  const liteActive = useLiteActive();
   const [update, setUpdate] = useState<UpdateCheck | null>(null);
   const [updateBusy, setUpdateBusy] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
@@ -1752,6 +1766,70 @@ export function SettingsPage() {
             />
           </label>
         </div>
+      </section>
+
+      <section
+        aria-label="Mode Lite"
+        className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h2 className="text-sm font-semibold text-ink-primary">Mode Lite (zéro latence)</h2>
+            <p className="mt-1 text-xs text-ink-muted">
+              Réduit la consommation : arrière-plans figés, flou et animations lourdes réduits, widgets secondaires suspendus. Les téléchargements, notifications importantes, sauvegardes, sécurité, synchronisation et bibliothèque restent toujours actifs.
+            </p>
+          </div>
+          <LiteBadge />
+        </div>
+        <div className="mt-3 flex flex-wrap gap-1.5" role="radiogroup" aria-label="Activation du mode Lite">
+          {(
+            [
+              ['off', 'Désactivé'],
+              ['manual', 'Manuel'],
+              ['auto', 'Automatique'],
+            ] as const
+          ).map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              role="radio"
+              aria-checked={liteMode === value}
+              onClick={() => setLiteMode(value)}
+              className={`rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                liteMode === value
+                  ? 'border-accent/45 bg-accent/15 text-accent'
+                  : 'border-white/12 text-ink-secondary hover:bg-white/[0.06]'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <label className="mt-3 block">
+          <span className="flex items-center justify-between gap-2 text-xs font-medium text-ink-secondary">
+            Seuil de batterie
+            <span className="text-[11px] text-ink-muted">{batteryThreshold} %</span>
+          </span>
+          <input
+            type="range"
+            min={MIN_LITE_THRESHOLD}
+            max={MAX_LITE_THRESHOLD}
+            step={1}
+            value={batteryThreshold}
+            onChange={(event) => setBatteryThreshold(Number(event.target.value))}
+            aria-label="Seuil de batterie du mode Lite"
+            className="mt-1.5 w-full accent-[var(--accent-primary)]"
+          />
+          <span className="mt-1 block text-[11px] text-ink-muted">
+            En mode automatique, le mode Lite s’active quand la batterie passe sous ce seuil.
+          </span>
+        </label>
+        <p className="mt-2 text-[11px] text-ink-secondary">
+          {batteryLevel === null
+            ? 'Informations de batterie non disponibles sur cet appareil : le mode automatique reste en veille.'
+            : `Batterie : ${batteryLevel} %${batteryCharging ? ' (en charge)' : ''}.`}{' '}
+          Mode Lite {liteActive ? 'actif' : 'inactif'}.
+        </p>
       </section>
 
       <section

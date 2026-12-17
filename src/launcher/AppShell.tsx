@@ -50,7 +50,7 @@ import { CommandPalette } from './CommandPalette';
 import { LaunchCountdownHost } from './LaunchCountdown';
 import { LoungeOverlay } from './LoungeOverlay';
 import { AppUpdateCenter } from './UpdateOverlay';
-import { usePreferences, usePreferencesStore } from './preferences';
+import { usePreferences } from './preferences';
 import { useToastStore } from '@/stores/toastStore';
 import { EdgeMenu } from './widgets/ContextMenu';
 import { MobileBottomNav, MobileMoreSheet } from './mobile/MobileNav';
@@ -62,7 +62,12 @@ import { useNotificationsStore } from './notifications/store';
 import { notifyLauncher } from './notifications/service';
 import { HapticFeedbackHost } from './motion/HapticFeedbackHost';
 import { useMotionStore } from './motion/store';
+import { LiteBadge } from './lite/LiteBadge';
+import { isLiteActive, useLiteActive, useLiteStore } from './lite/store';
+import { subscribeBatteryInfo } from './lite/battery';
+import { useWidgetStore } from './widgets/store';
 import './motion/motion.css';
+import './lite/lite.css';
 import { APP_DISPLAY_VERSION, HOST_TEST_BUILD } from '@/config/env';
 
 const SHELL_STYLES = `
@@ -381,8 +386,11 @@ function SidebarContent({
             </Link>
           ) : null}
         </div>
-        <p className="px-1 text-[10px] text-ink-muted">
-          v{APP_DISPLAY_VERSION} · {HOST_TEST_BUILD ? 'host test local' : 'les jeux restent sur cet appareil'}
+        <p className="flex items-center gap-1.5 px-1 text-[10px] text-ink-muted">
+          <span>
+            v{APP_DISPLAY_VERSION} · {HOST_TEST_BUILD ? 'host test local' : 'les jeux restent sur cet appareil'}
+          </span>
+          <LiteBadge />
         </p>
       </div>
     </div>
@@ -409,6 +417,7 @@ export function LauncherShell() {
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const notificationsAccount = profile?.pseudo ?? 'local';
   const springAnimations = useMotionStore((state) => state.springAnimations);
+  const liteActive = useLiteActive();
   const preferences = usePreferences();
   const miniMode = preferences.appearance.miniMode;
   const navigationWidth = miniMode
@@ -454,6 +463,20 @@ export function LauncherShell() {
     document.documentElement.classList.toggle('no-spring', !springAnimations);
     return () => document.documentElement.classList.remove('no-spring');
   }, [springAnimations]);
+
+  // Batterie réelle (API navigateur) : alimente le mode Lite automatique.
+  useEffect(
+    () =>
+      subscribeBatteryInfo((info) => {
+        useLiteStore.getState().setBatteryInfo(info ? info.level : null, info ? info.charging : null);
+      }),
+    [],
+  );
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('lite-mode', liteActive);
+    return () => document.documentElement.classList.remove('lite-mode');
+  }, [liteActive]);
 
   useEffect(() => {
     setMoreOpen(false);
@@ -630,6 +653,7 @@ export function LauncherShell() {
           Onyx Boot
         </span>
         <div className="flex items-center gap-1.5">
+          <LiteBadge />
           <NotificationBell
             onOpen={() => setNotificationsOpen(true)}
             account={notificationsAccount}
@@ -668,12 +692,15 @@ export function LauncherShell() {
         onSearch={() => setPaletteOpen(true)}
         onNotifications={() => setNotificationsOpen(true)}
         onToggleLite={() => {
-          const store = usePreferencesStore.getState();
-          const next = !store.preferences.performance.ecoMode;
-          store.update('performance', { ecoMode: next });
+          const store = useLiteStore.getState();
+          const wasActive = isLiteActive(store);
+          store.setMode(wasActive ? 'off' : 'manual');
           useToastStore.getState().pushToast({
             tone: 'info',
-            title: next ? 'Mode éco activé' : 'Mode éco désactivé',
+            title: wasActive ? 'Mode Lite désactivé' : 'Mode Lite activé',
+            description: wasActive
+              ? undefined
+              : 'Arrière-plans figés, flou réduit, widgets secondaires suspendus.',
           });
         }}
         onOpenWidgets={() => navigate('/widgets')}

@@ -1,0 +1,58 @@
+/* Mode Lite (zéro latence) : moins d'effets coûteux, fonctions essentielles intactes. */
+
+/* Arrière-plans animés figés (vagues, orbes, scènes CSS). */
+html.lite-mode .liquid-wave-layer-1,
+html.lite-mode .liquid-wave-layer-2,
+html.lite-mode .liquid-wave-layer-3,
+html.lite-mode .liquid-wave-layer-4 {
+  animation: none !important;
+}
+
+html.lite-mode .liquid-wave-orb-slow,
+html.lite-mode .liquid-wave-orb-reverse {
+  animation: none !important;
+  display: none !important;
+}
+
+html.lite-mode [data-ui-background],
+html.lite-mode .ui-bg-layer,
+html.lite-mode .ui-bg-scene::before,
+html.lite-mode .ui-bg-scene::after,
+html.lite-mode .ui-bg-pointer {
+  animation: none !important;
+  transition: none !important;
+}
+
+html.lite-mode .ui-bg-pointer,
+html.lite-mode .ui-bg-layer {
+  display: none !important;
+}
+
+/* Réduction des effets de flou coûteux. */
+html.lite-mode .liquid-glass-panel,
+html.lite-mode .liquid-glass-card,
+html.lite-mode .glass-panel,
+html.lite-mode .glass-card,
+html.lite-mode .liquid-glass-button,
+html.lite-mode [data-liquid-background='true'],
+html.lite-mode .mobile-bottom-nav,
+html.lite-mode .mobile-bottom-sheet {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+/* Défilement et transitions instantanés. */
+html.lite-mode * {
+  scroll-behavior: auto !important;
+}
+
+html.lite-mode .mobile-bottom-sheet {
+  animation: none !important;
+}
+
+/* Les widgets secondaires sont retirés du DOM par WidgetBoard ; les autres
+   widgets gardent leurs fonctions (minuteur, notes, téléchargements…). */
+html.lite-mode .widget-card,
+html.lite-mode .library-cover-card {
+  transition: none !important;
+}

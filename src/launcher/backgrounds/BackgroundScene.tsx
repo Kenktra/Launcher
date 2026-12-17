@@ -10,6 +10,7 @@ import type { CanvasBackgroundId } from './CanvasScene';
 import { CanvasScene } from './CanvasScene';
 import { useEffectiveReducedMotion } from '../useEffectiveReducedMotion';
 import { usePreferencesSelector } from '../preferences';
+import { useLiteActive } from '../lite/store';
 import './backgrounds.css';
 
 interface BackgroundSceneProps {
@@ -31,12 +32,14 @@ export function BackgroundScene({ id, preview = false, paused = false }: Backgro
   const sceneRef = useRef<HTMLDivElement | null>(null);
   const reducedMotion = useEffectiveReducedMotion();
   const ecoMode = usePreferencesSelector((preferences) => preferences.performance.ecoMode);
+  const liteActive = useLiteActive();
+  const pausedByLite = paused || liteActive;
   const canvas = CANVAS_BACKGROUND_IDS.has(safeId);
   const reactive = REACTIVE_BACKGROUND_IDS.has(safeId) && !canvas;
 
   useEffect(() => {
     const scene = sceneRef.current;
-    if (!scene || !reactive || reducedMotion || ecoMode) return;
+    if (!scene || !reactive || reducedMotion || ecoMode || liteActive) return;
 
     let frameId = 0;
     let targetX = 0.5;
@@ -70,15 +73,15 @@ export function BackgroundScene({ id, preview = false, paused = false }: Backgro
       window.removeEventListener('pointermove', onMove);
       if (frameId) cancelAnimationFrame(frameId);
     };
-  }, [reactive, reducedMotion, ecoMode, safeId]);
+  }, [reactive, reducedMotion, ecoMode, liteActive, safeId]);
 
   if (safeId === 'waves') {
-    return <LiquidGlassBackground preview={preview} paused={paused} />;
+    return <LiquidGlassBackground preview={preview} paused={pausedByLite} />;
   }
 
   if (canvas) {
     return (
-      <CanvasScene id={safeId as CanvasBackgroundId} preview={preview} paused={paused} />
+      <CanvasScene id={safeId as CanvasBackgroundId} preview={preview} paused={pausedByLite} />
     );
   }
 
@@ -88,8 +91,8 @@ export function BackgroundScene({ id, preview = false, paused = false }: Backgro
       aria-hidden="true"
       data-ui-background={safeId}
       data-reactive={reactive ? 'true' : undefined}
-      className={`${preview ? 'absolute' : 'pointer-events-none fixed'} inset-0 z-0 select-none overflow-hidden bg-canvas ui-bg-scene ui-bg-${safeId} ${
-        paused ? 'ui-bg-paused' : ''
+      className={`${preview ? 'absolute' : 'pointer-events-none fixed'} inset-0 z-0 select-none overflow-hidden bg-canvas ui-bg-scene ui-bg-${safeId      } ${
+        pausedByLite ? 'ui-bg-paused' : ''
       }`}
     >
       <span className="ui-bg-layer ui-bg-a" />

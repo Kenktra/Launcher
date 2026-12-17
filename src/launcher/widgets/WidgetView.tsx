@@ -23,6 +23,7 @@ import { widgetMeta, useWidgetStore, type WidgetInstance, type WidgetMeta } from
 import { CommunityWidgetFrame } from './CommunityWidgetFrame';
 import { ContextMenu } from './ContextMenu';
 import { triggerHaptic } from '@/launcher/motion/haptics';
+import { useLiteActive } from '@/launcher/lite/store';
 
 const SINGLE_INSTANCE = new Set(['clock', 'timer', 'stopwatch', 'weather']);
 
@@ -42,10 +43,13 @@ function formatClock(seconds: number): string {
 
 function ClockContent({ instance }: { instance: WidgetInstance }) {
   const [now, setNow] = useState(() => new Date());
+  const liteActive = useLiteActive();
   useEffect(() => {
-    const timer = window.setInterval(() => setNow(new Date()), 1000);
+    setNow(new Date());
+    // Mode Lite : actualisation ralentie (toutes les 30 s au lieu de 1 s).
+    const timer = window.setInterval(() => setNow(new Date()), liteActive ? 30000 : 1000);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [liteActive]);
   const format = instance.config.format === '12h' ? '12h' : '24h';
   const time = now.toLocaleTimeString('fr-FR', {
     hour: '2-digit',
@@ -831,10 +835,14 @@ export function WidgetBoard({ showPicker = true }: { showPicker?: boolean }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [draggedId, setDraggedId] = useState<string | null>(null);
 
+  const liteActive = useLiteActive();
   const presentTypes = useMemo(() => new Set(instances.map((instance) => instance.type)), [instances]);
-  const cards = instances
+  const allCards = instances
     .map((instance) => ({ instance, meta: widgetMeta(instance.type, community) }))
     .filter((entry): entry is { instance: WidgetInstance; meta: WidgetMeta } => entry.meta !== null);
+  // Mode Lite : les widgets secondaires (priorité basse) sont suspendus.
+  const suspended = liteActive ? allCards.filter((entry) => entry.meta.priority === 'low') : [];
+  const cards = liteActive ? allCards.filter((entry) => entry.meta.priority !== 'low') : allCards;
 
   return (
     <section data-testid="widget-board" aria-label="Widgets de l’accueil">
@@ -907,11 +915,21 @@ export function WidgetBoard({ showPicker = true }: { showPicker?: boolean }) {
         </div>
       ) : null}
 
-      {cards.length === 0 ? (
+      {suspended.length > 0 ? (
+        <p
+          data-testid="lite-widgets-suspended"
+          className="mb-2 rounded-lg border border-emerald-300/25 bg-emerald-300/[0.06] px-2.5 py-1.5 text-[11px] text-emerald-100"
+        >
+          Mode Lite : {suspended.length} widget{suspended.length > 1 ? 's' : ''} secondaire{suspended.length > 1 ? 's' : ''} suspendu{suspended.length > 1 ? 's' : ''} ({suspended.map((entry) => entry.meta.name).join(', ')}).
+        </p>
+      ) : null}
+
+      {cards.length === 0 && suspended.length === 0 ? (
         <p className="rounded-xl border border-dashed border-white/12 bg-white/[0.02] p-4 text-xs text-ink-muted">
           Aucun widget sur l’accueil. Ajoute une horloge, des notes rapides, un minuteur ou un widget communautaire.
         </p>
-      ) : (
+      ) : null}
+      {cards.length > 0 ? (
         <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
           {cards.map(({ instance, meta }, index) => (
             <WidgetCard
@@ -928,7 +946,7 @@ export function WidgetBoard({ showPicker = true }: { showPicker?: boolean }) {
             />
           ))}
         </div>
-      )}
+      ) : null}
     </section>
   );
 }
