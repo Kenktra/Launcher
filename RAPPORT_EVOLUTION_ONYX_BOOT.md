@@ -234,24 +234,36 @@ Aucune dépendance ajoutée ni retirée. Le générateur d’assets mascotte uti
 | 12 | `339add9` | feat: recherche intelligente avec carte de résultat instantané |
 | 13 | `d72dd3e` | feat: icônes de dossiers avec logo principal et indicateur discret |
 | 14 | `9c2617b` | fix: publication de toutes les catégories, modération conservée et corrections d’audit |
-
-Le commit de release `chore(release): publier Onyx Boot 1.8.0` est ajouté juste après (son hash est reporté dans la section finale).
+| 15 | `192071c` | chore(release): publier Onyx Boot 1.8.0 |
 
 ### Branche et push
 
 - Branche : `main`.
-- Push : tous les commits de fonctionnalités ont été poussés sur `origin/main` via le connecteur GitHub (`339add9..d72dd3e` confirmé).
+- Push : tous les commits (fonctionnalités, corrections d’audit et release) ont été poussés sur `origin/main` via le connecteur GitHub. Dernier push vérifié : `192071c2c75fb8cb510262c0f7e3d60e9237e720` (`git ls-remote origin refs/heads/main`).
 
 ### Versions
 
 - Ancienne version publiée : **1.7.0** (tag `v1.7.0`, commit `2d26e95`).
-- Nouvelle version : **1.8.0** (commit de release à venir).
+- Nouvelle version : **1.8.0** (commit de release `192071c`, tous les fichiers de version à `1.8.0` validés par `node scripts/version.mjs check`).
 
 ### Tag et release
 
-- Tag prévu : `v1.8.0` (aucun tag `v1.8.0` existant vérifié avant publication).
-- Release : publiée automatiquement par le workflow `Release installers` au push sur `main` ; lien et fichiers distribués à reporter après vérification.
+- Tag : `v1.8.0`, créé par le workflow sur le commit `192071c2c75fb8cb510262c0f7e3d60e9237e720` (vérifié avec `git ls-remote origin refs/tags/v1.8.0`).
+- Release GitHub : **Onyx Boot v1.8.0**, publiée le 17 décembre 2026 à 19:15:08 UTC, non brouillon, non prérelease, marquée **latest**.
+- Lien : https://github.com/Kenktra/Launcher/releases/tag/v1.8.0
+- Workflow `Release installers` (run `50133068642`, https://github.com/Kenktra/Launcher/actions/runs/50133068642) : **succès** pour `Prepare release version`, `Android APK (debug-signed)`, `iOS project (unsigned, best effort)`, `Desktop macos-latest`, `Desktop windows-latest`, `Desktop ubuntu-22.04` et `GitHub Release`.
+- Vérification effectuée via l’API GitHub : `releases/tags/v1.8.0` et `releases/latest` renvoient bien `v1.8.0`, et `SHA256SUMS.txt` est téléchargeable.
 
-### Fichiers distribués
+### Fichiers distribués (joints à la release)
 
-À reporter après la fin du workflow : installateurs Windows (NSIS, MSI, ZIP portable), Linux (AppImage, `.deb`, `.rpm`), macOS (`.dmg`), Android (APK), manifeste de mise à jour et `SHA256SUMS.txt` réellement générés par la CI.
+Tous les fichiers ci-dessous sont à l’état `uploaded` sur la release :
+
+- **Windows** : `OnyxBoot-1.8.0-windows-x64-setup.exe` (+ `.exe.sig`), `OnyxBoot-1.8.0-windows-x64.msi`, `OnyxBoot-1.8.0-windows-x64-portable.zip`.
+- **Linux** : `OnyxBoot-1.8.0-linux-x86_64.AppImage` (+ `.AppImage.sig`), `OnyxBoot-1.8.0-linux-amd64.deb`, `OnyxBoot-1.8.0-linux-x86_64.rpm`.
+- **macOS** : `OnyxBoot-1.8.0-macos.dmg`, `OnyxBoot-1.8.0-macos.app.tar.gz` (+ `.app.tar.gz.sig`).
+- **Android** : `OnyxBoot-1.8.0-android.apk` (debug-signé, sideload).
+- **iOS** : pas d’IPA signé (projet iOS généré par le job best-effort, non distribué).
+- **Mise à jour et intégrité** : `latest.json`, `SHA256SUMS.txt`.
+- **Liens stables sans numéro de version** : copies `OnyxBoot-windows-x64-setup.exe` (+ `.sig`), `OnyxBoot-windows-x64.msi`, `OnyxBoot-windows-x64-portable.zip`, `OnyxBoot-linux-x86_64.AppImage` (+ `.sig`), `OnyxBoot-linux-amd64.deb`, `OnyxBoot-linux-x86_64.rpm`, `OnyxBoot-macos.app.tar.gz` (+ `.sig`), `OnyxBoot-macos.dmg`, `OnyxBoot-android.apk`.
+
+Les binaires n’ont pas été re-testés localement dans cette VM ; ils ont été générés et publiés par la CI GitHub. Sans certificat Authenticode configuré, Windows peut afficher un avertissement SmartScreen/Defender ; macOS Gatekeeper affiche un avertissement (application non notariée).
