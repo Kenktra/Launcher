@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type MouseEvent } from 'react';
 import {
   ArrowDown,
   ArrowUp,
@@ -63,6 +63,7 @@ export function CoverCard({
   onMoveDown,
   onDragStart,
   onDrop,
+  onContextMenu,
 }: {
   game: LocalGame;
   layout: LibraryLayout;
@@ -80,6 +81,7 @@ export function CoverCard({
   onMoveDown: () => void;
   onDragStart: () => void;
   onDrop: () => void;
+  onContextMenu?: (event: MouseEvent) => void;
 }) {
   const [dragOver, setDragOver] = useState(false);
   const info = layout.info;
@@ -102,6 +104,7 @@ export function CoverCard({
         setDragOver(false);
         onDrop();
       }}
+      onContextMenu={onContextMenu}
       className={`library-cover-card group relative min-w-0 overflow-hidden rounded-xl border bg-black/30 transition-all ${
         dragOver ? 'border-accent ring-2 ring-accent/50' : 'border-white/10 hover:border-white/25'
       } ${hidden ? 'opacity-55' : ''}`}

@@ -17,6 +17,7 @@ import { useLauncherStore } from '@/launcher/store';
 import { useCustomizerStore } from '@/launcher/customizer/store';
 import { isPlainObject } from './schema';
 import { registerPresetSection } from './registry';
+import '@/launcher/widgets/presetSection';
 
 function currentAccountKey(): string {
   const pseudo = useLauncherStore.getState().profile?.pseudo ?? 'device';

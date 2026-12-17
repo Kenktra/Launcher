@@ -73,6 +73,7 @@ import {
   useLibraryLayoutStore,
   type LibraryLayoutView,
 } from '../library/layoutStore';
+import { ContextMenu } from '../widgets/ContextMenu';
 import { OnyxMark } from '../brand/OnyxLogo';
 import { OnyxBubble, OnyxMascot } from '../mascot/OnyxMascot';
 import type { AppSettings, LocalGame, Platform, ScanGame, ScanStatus } from '../types';
@@ -512,6 +513,8 @@ export function LibraryPage() {
   const togglePinnedLayout = useLibraryLayoutStore((state) => state.togglePinned);
   const hideGameLayout = useLibraryLayoutStore((state) => state.hideGame);
   const unhideGameLayout = useLibraryLayoutStore((state) => state.unhideGame);
+  const navigate = useNavigate();
+  const [libraryMenu, setLibraryMenu] = useState<{ x: number; y: number; gameId: string } | null>(null);
   const [showHidden, setShowHidden] = useState(false);
   const [organizing, setOrganizing] = useState(false);
   const [draggedId, setDraggedId] = useState<string | null>(null);
@@ -933,6 +936,10 @@ export function LibraryPage() {
               onMoveDown={() => moveInLayout(game.id, 'down')}
               onDragStart={() => setDraggedId(game.id)}
               onDrop={() => dropOn(game.id)}
+              onContextMenu={(event) => {
+                event.preventDefault();
+                setLibraryMenu({ x: event.clientX, y: event.clientY, gameId: game.id });
+              }}
             />
           ))}
         </div>
@@ -942,7 +949,14 @@ export function LibraryPage() {
             const inCollection = activeCollection?.gameIds.includes(game.id) ?? false;
             const pinned = layout.pinned.includes(game.id);
             return (
-              <div key={game.id} className="min-w-0">
+              <div
+                key={game.id}
+                className="min-w-0"
+                onContextMenu={(event) => {
+                  event.preventDefault();
+                  setLibraryMenu({ x: event.clientX, y: event.clientY, gameId: game.id });
+                }}
+              >
                 <GameRowCard
                   game={game}
                   compact={preferences.library.density === 'compact' || layout.cardSize === 'sm'}
@@ -1062,6 +1076,31 @@ export function LibraryPage() {
         confirmLabel="Supprimer"
         destructive
       />
+
+      {libraryMenu
+        ? (() => {
+            const game = games.find((item) => item.id === libraryMenu.gameId);
+            if (!game) return null;
+            return (
+              <ContextMenu
+                context="library"
+                x={libraryMenu.x}
+                y={libraryMenu.y}
+                onClose={() => setLibraryMenu(null)}
+                actions={{
+                  launch: () => launch(game.id),
+                  favorite: () => void toggleFavorite(game.id),
+                  pin: () => togglePinnedLayout(game.id),
+                  hide: () =>
+                    layout.hidden.includes(game.id)
+                      ? unhideGameLayout(game.id)
+                      : hideGameLayout(game.id),
+                  openCatalog: () => navigate(`/catalog/${encodeURIComponent(game.id)}`),
+                }}
+              />
+            );
+          })()
+        : null}
     </div>
   );
 }

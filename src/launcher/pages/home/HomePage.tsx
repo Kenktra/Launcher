@@ -31,6 +31,7 @@ import { useCommunityStore } from '@/launcher/community/store';
 import type { PublicProfile } from '@/launcher/community/types';
 import { OnyxMascot, useOnyxLine } from '@/launcher/mascot/OnyxMascot';
 import { activeLayoutOf, useLibraryLayoutStore } from '@/launcher/library/layoutStore';
+import { WidgetBoard } from '@/launcher/widgets/WidgetView';
 import type { LocalGame } from '@/launcher/types';
 
 function isScriptPath(gamePath: unknown): boolean {
@@ -322,6 +323,10 @@ export function HomePage() {
           </div>
         </section>
       ) : null}
+
+      <div className="mb-6">
+        <WidgetBoard />
+      </div>
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0 space-y-6">

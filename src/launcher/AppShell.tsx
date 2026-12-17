@@ -16,6 +16,7 @@ import {
   Lock,
   Menu,
   PackageOpen,
+  Puzzle,
   Radar,
   Rocket,
   Search,
@@ -50,7 +51,9 @@ import { CommandPalette } from './CommandPalette';
 import { LaunchCountdownHost } from './LaunchCountdown';
 import { LoungeOverlay } from './LoungeOverlay';
 import { AppUpdateCenter } from './UpdateOverlay';
-import { usePreferences } from './preferences';
+import { usePreferences, usePreferencesStore } from './preferences';
+import { useToastStore } from '@/stores/toastStore';
+import { EdgeMenu } from './widgets/ContextMenu';
 import { APP_DISPLAY_VERSION, HOST_TEST_BUILD } from '@/config/env';
 
 const SHELL_STYLES = `
@@ -175,7 +178,10 @@ function SidebarContent({
     },
     {
       label: 'Personnaliser',
-      items: [{ to: '/presets', label: 'Presets & packs', icon: PackageOpen }],
+      items: [
+        { to: '/widgets', label: 'Widgets & menus', icon: Puzzle },
+        { to: '/presets', label: 'Presets & packs', icon: PackageOpen },
+      ],
     },
     {
       label: 'Progression',
@@ -642,6 +648,19 @@ export function LauncherShell() {
       </main>
 
       {inAppNotifications ? <ToastViewport /> : null}
+      <EdgeMenu
+        onSearch={() => setPaletteOpen(true)}
+        onToggleLite={() => {
+          const store = usePreferencesStore.getState();
+          const next = !store.preferences.performance.ecoMode;
+          store.update('performance', { ecoMode: next });
+          useToastStore.getState().pushToast({
+            tone: 'info',
+            title: next ? 'Mode éco activé' : 'Mode éco désactivé',
+          });
+        }}
+        onOpenWidgets={() => navigate('/widgets')}
+      />
       <GuideMascot hidden={drawerOpen || paletteOpen} />
       <DedSecEasterEgg />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />

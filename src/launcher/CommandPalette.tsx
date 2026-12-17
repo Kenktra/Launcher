@@ -121,7 +121,7 @@ export function CommandPalette({ open, onClose }: CommandPaletteProps) {
   useEffect(() => {
     if (!open) return;
     const element = document.getElementById(`palette-item-${activeIndex}`);
-    element?.scrollIntoView({ block: 'nearest' });
+    element?.scrollIntoView?.({ block: 'nearest' });
   }, [activeIndex, open]);
 
   if (!open) return null;
