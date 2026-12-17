@@ -24,6 +24,7 @@ import {
   Server,
   Settings,
   ShieldCheck,
+  SlidersHorizontal,
   Store,
   TrendingUp,
   Trophy,
@@ -75,6 +76,8 @@ import {
   useOwnThemeStore,
 } from './themes/store';
 import { applyShopPacksToDom } from './shop/store';
+import { ModePill } from './profiles/ModePill';
+import './profiles/shopInstaller';
 import './motion/motion.css';
 import './lite/lite.css';
 import { APP_DISPLAY_VERSION, HOST_TEST_BUILD } from '@/config/env';
@@ -207,6 +210,7 @@ function SidebarContent({
         { to: '/widgets', label: 'Widgets & menus', icon: Puzzle },
         { to: '/themes', label: 'Thèmes', icon: Palette },
         { to: '/shop', label: 'Boutique', icon: Store },
+        { to: '/profiles', label: 'Profils & modes', icon: SlidersHorizontal },
         { to: '/notifications', label: 'Notifications', icon: Bell },
         { to: '/presets', label: 'Presets & packs', icon: PackageOpen },
       ],
@@ -698,6 +702,9 @@ export function LauncherShell() {
           data-screen={screenKey}
           className="mobile-thumb-main page-spring mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8"
         >
+          <div className="mb-2 flex justify-end">
+            <ModePill />
+          </div>
           <Suspense fallback={<LoadingScreen label="Chargement de la page…" />}>
             <Outlet />
           </Suspense>
@@ -732,6 +739,7 @@ export function LauncherShell() {
           });
         }}
         onOpenWidgets={() => navigate('/widgets')}
+        onOpenProfiles={() => navigate('/profiles')}
       />
       <HapticFeedbackHost />
       <GuideMascot hidden={moreOpen || paletteOpen || notificationsOpen} />
