@@ -769,7 +769,7 @@ export function ScannerPage() {
       <div className="mb-4">
         <OnyxHint
           context={scanning ? 'scanRunning' : scanSummary && !scanning ? 'scanDone' : 'scanIdle'}
-          pose={scanning ? 'scan' : 'float'}
+          pose={scanning ? 'loading' : 'standing'}
           vars={{
             count: items.length,
             games: recognizedGames,

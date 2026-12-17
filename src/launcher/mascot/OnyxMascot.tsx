@@ -9,303 +9,436 @@ import './onyx-mascot.css';
 
 export type { OnyxExpression };
 
-export type OnyxPose = 'float' | 'wave' | 'point' | 'hold' | 'scan';
+/** Anciens noms conservés comme alias pour ne casser aucun appel existant. */
+export type OnyxExpressionInput =
+  | OnyxExpression
+  | 'happy'
+  | 'success'
+  | 'alert'
+  | 'sleepy'
+  | 'wink';
 
-const POSE_CLASS: Record<OnyxPose, string> = {
-  float: '',
-  wave: 'is-wave',
-  point: 'is-point',
-  hold: 'is-hold',
-  scan: 'is-scan',
+export type OnyxPose =
+  | 'standing'
+  | 'sitting'
+  | 'waving'
+  | 'pointing'
+  | 'download'
+  | 'presenting'
+  | 'error'
+  | 'celebrate'
+  | 'loading';
+
+export type OnyxPoseInput = OnyxPose | 'float' | 'wave' | 'point' | 'hold' | 'scan';
+
+export type OnyxAnimation =
+  | 'idle'
+  | 'blink'
+  | 'interact'
+  | 'appear'
+  | 'transition'
+  | 'welcome'
+  | 'success'
+  | 'waiting'
+  | 'none';
+
+const EXPRESSION_ALIASES: Record<string, OnyxExpression> = {
+  happy: 'content',
+  success: 'proud',
+  alert: 'surprised',
+  sleepy: 'tired',
+  wink: 'content',
 };
 
+const POSE_ALIASES: Record<string, OnyxPose> = {
+  float: 'standing',
+  wave: 'waving',
+  point: 'pointing',
+  hold: 'download',
+  scan: 'presenting',
+};
+
+export function normalizeExpression(value: OnyxExpressionInput | string): OnyxExpression {
+  return EXPRESSION_ALIASES[value] ?? (value as OnyxExpression);
+}
+
+export function normalizePose(value: OnyxPoseInput | string): OnyxPose {
+  return POSE_ALIASES[value] ?? (value as OnyxPose);
+}
+
+const BLACK = '#090a0d';
+const BLACK_SOFT = '#111318';
+const WHITE = '#f5f7fa';
+const GRAY = '#9aa1ab';
+const GRAY_LIGHT = '#c8ced7';
+
+function Star({ cx, cy, r, className }: { cx: number; cy: number; r: number; className?: string }) {
+  const points = Array.from({ length: 8 }, (_, index) => {
+    const radius = index % 2 === 0 ? r : r * 0.34;
+    const angle = -Math.PI / 2 + (index * Math.PI) / 4;
+    return `${(cx + Math.cos(angle) * radius).toFixed(2)},${(cy + Math.sin(angle) * radius).toFixed(2)}`;
+  }).join(' ');
+  return <polygon points={points} fill={WHITE} className={className} />;
+}
+
+function Face({ expression, eyeMode = 'open' }: { expression: OnyxExpression; eyeMode?: 'open' | 'half' | 'closed' }) {
+  const lx = 139;
+  const rx = 161;
+  const ey = 77;
+  const eye = (x: number, y: number, r = 2.8) => <ellipse cx={x} cy={y} rx={r} ry={r * 1.3} fill={WHITE} />;
+  const arc = (x: number, y: number, lift: number) => (
+    <path d={`M${x - 6} ${y + 2} Q${x} ${y - lift} ${x + 6} ${y + 2}`} fill="none" stroke={WHITE} strokeWidth="3.4" strokeLinecap="round" />
+  );
+  const mouth = (() => {
+    switch (expression) {
+      case 'content':
+      case 'proud':
+        return <path d="M143 87 Q150 96 157 87" fill="none" stroke={WHITE} strokeWidth="3" strokeLinecap="round" />;
+      case 'surprised':
+        return (
+          <>
+            <ellipse cx="150" cy="90" rx="3.8" ry="4.8" fill={WHITE} />
+            <ellipse cx="150" cy="90.5" rx="1.8" ry="2.6" fill={BLACK} />
+          </>
+        );
+      case 'confused':
+        return (
+          <path d="M143 90 Q147 86 151 90 Q155 93 158 89" fill="none" stroke={GRAY_LIGHT} strokeWidth="2.8" strokeLinecap="round" />
+        );
+      case 'focused':
+        return <line x1="145" y1="90" x2="155" y2="90" stroke={WHITE} strokeWidth="3.2" strokeLinecap="round" />;
+      case 'tired':
+        return <line x1="146" y1="90" x2="154" y2="90" stroke={GRAY_LIGHT} strokeWidth="2.6" strokeLinecap="round" />;
+      case 'disappointed':
+        return <path d="M143 93 Q150 86 157 93" fill="none" stroke={GRAY_LIGHT} strokeWidth="3" strokeLinecap="round" />;
+      case 'thinking':
+        return <line x1="146" y1="90" x2="153" y2="89" stroke={GRAY_LIGHT} strokeWidth="2.6" strokeLinecap="round" />;
+      case 'curious':
+        return <ellipse cx="150" cy="90" rx="2.6" ry="3" fill={WHITE} />;
+      default:
+        return <line x1="145" y1="90" x2="155" y2="90" stroke={GRAY_LIGHT} strokeWidth="2.6" strokeLinecap="round" />;
+    }
+  })();
+
+  if (eyeMode === 'closed') {
+    return (
+      <g className="onyx-eyes">
+        <line x1={lx - 6} y1={ey} x2={lx + 6} y2={ey} stroke={WHITE} strokeWidth="3.4" strokeLinecap="round" />
+        <line x1={rx - 6} y1={ey} x2={rx + 6} y2={ey} stroke={WHITE} strokeWidth="3.4" strokeLinecap="round" />
+        <line x1="145" y1="90" x2="155" y2="90" stroke={GRAY_LIGHT} strokeWidth="2.6" strokeLinecap="round" />
+      </g>
+    );
+  }
+  if (eyeMode === 'half') {
+    return (
+      <g className="onyx-eyes">
+        <line x1={lx - 6} y1={ey + 1} x2={lx + 6} y2={ey + 1} stroke={WHITE} strokeWidth="4" strokeLinecap="round" />
+        <line x1={rx - 6} y1={ey + 1} x2={rx + 6} y2={ey + 1} stroke={WHITE} strokeWidth="4" strokeLinecap="round" />
+        {mouth}
+      </g>
+    );
+  }
+
+  return (
+    <g className="onyx-face">
+      <g className="onyx-eyes">
+        {expression === 'neutral' ? (
+          <>
+            {eye(lx, ey)}
+            {eye(rx, ey)}
+          </>
+        ) : null}
+        {expression === 'content' ? (
+          <>
+            {arc(lx, ey, 6)}
+            {arc(rx, ey, 6)}
+          </>
+        ) : null}
+        {expression === 'surprised' ? (
+          <>
+            <ellipse cx={lx} cy={ey - 1} rx="5.2" ry="6" fill={WHITE} />
+            <ellipse cx={rx} cy={ey - 1} rx="5.2" ry="6" fill={WHITE} />
+            <ellipse cx={lx} cy={ey - 0.5} rx="1.8" ry="2.2" fill={BLACK} />
+            <ellipse cx={rx} cy={ey - 0.5} rx="1.8" ry="2.2" fill={BLACK} />
+          </>
+        ) : null}
+        {expression === 'focused' ? (
+          <>
+            <line x1={lx - 6} y1={ey - 4} x2={lx + 6} y2={ey + 1} stroke={WHITE} strokeWidth="3.6" strokeLinecap="round" />
+            <line x1={rx + 6} y1={ey - 4} x2={rx - 6} y2={ey + 1} stroke={WHITE} strokeWidth="3.6" strokeLinecap="round" />
+          </>
+        ) : null}
+        {expression === 'confused' ? (
+          <>
+            {eye(lx, ey + 1, 2.6)}
+            {arc(rx, ey, 6)}
+            <line x1={rx - 6} y1={ey - 10} x2={rx + 5} y2={ey - 12} stroke={GRAY_LIGHT} strokeWidth="2.6" strokeLinecap="round" />
+          </>
+        ) : null}
+        {expression === 'tired' ? (
+          <>
+            <line x1={lx - 6} y1={ey} x2={lx + 6} y2={ey} stroke={WHITE} strokeWidth="3.6" strokeLinecap="round" />
+            <line x1={rx - 6} y1={ey} x2={rx + 6} y2={ey} stroke={WHITE} strokeWidth="3.6" strokeLinecap="round" />
+            <path d={`M${lx - 5} ${ey + 6} Q${lx} ${ey + 8} ${lx + 5} ${ey + 6}`} fill="none" stroke={GRAY} strokeWidth="2" strokeLinecap="round" />
+            <path d={`M${rx - 5} ${ey + 6} Q${rx} ${ey + 8} ${rx + 5} ${ey + 6}`} fill="none" stroke={GRAY} strokeWidth="2" strokeLinecap="round" />
+          </>
+        ) : null}
+        {expression === 'proud' ? (
+          <>
+            {arc(lx, ey, 5)}
+            {arc(rx, ey, 5)}
+            <line x1={lx - 7} y1={ey - 8} x2={lx + 5} y2={ey - 10} stroke={GRAY_LIGHT} strokeWidth="2.2" strokeLinecap="round" />
+            <line x1={rx + 7} y1={ey - 8} x2={rx - 5} y2={ey - 10} stroke={GRAY_LIGHT} strokeWidth="2.2" strokeLinecap="round" />
+          </>
+        ) : null}
+        {expression === 'curious' ? (
+          <>
+            <ellipse cx={lx} cy={ey - 1} rx="5" ry="5.6" fill={WHITE} />
+            <ellipse cx={rx} cy={ey - 1} rx="5" ry="5.6" fill={WHITE} />
+            <ellipse cx={lx + 1.8} cy={ey - 2.2} rx="2.1" ry="2.4" fill={BLACK} />
+            <ellipse cx={rx + 1.8} cy={ey - 2.2} rx="2.1" ry="2.4" fill={BLACK} />
+          </>
+        ) : null}
+        {expression === 'disappointed' ? (
+          <>
+            <path d={`M${lx - 6} ${ey + 3} Q${lx} ${ey - 3} ${lx + 6} ${ey + 3}`} fill="none" stroke={WHITE} strokeWidth="3.2" strokeLinecap="round" />
+            <path d={`M${rx - 6} ${ey + 3} Q${rx} ${ey - 3} ${rx + 6} ${ey + 3}`} fill="none" stroke={WHITE} strokeWidth="3.2" strokeLinecap="round" />
+          </>
+        ) : null}
+        {expression === 'thinking' ? (
+          <>
+            {eye(lx, ey - 1, 2.6)}
+            {eye(rx, ey - 2, 2.6)}
+            <path d={`M${lx - 6} ${ey - 10} Q${lx} ${ey - 13} ${lx + 6} ${ey - 10}`} fill="none" stroke={GRAY_LIGHT} strokeWidth="2.2" strokeLinecap="round" />
+          </>
+        ) : null}
+      </g>
+      {mouth}
+      {expression === 'proud' ? <Star cx={190} cy={132} r={8} className="onyx-sparkles" /> : null}
+      {expression === 'confused' || expression === 'curious' ? (
+        <g fill={GRAY_LIGHT}>
+          <line x1="176" y1="42" x2="176" y2="52" stroke={GRAY_LIGHT} strokeWidth="3.4" strokeLinecap="round" />
+          <ellipse cx="176" cy="58" rx="1.8" ry="1.8" />
+        </g>
+      ) : null}
+      {expression === 'thinking' ? (
+        <g fill={GRAY_LIGHT} className="onyx-dots">
+          <ellipse cx="178" cy="44" rx="3" ry="3" />
+          <ellipse cx="187" cy="37" rx="2.2" ry="2.2" />
+          <ellipse cx="194" cy="31" rx="1.5" ry="1.5" />
+        </g>
+      ) : null}
+    </g>
+  );
+}
+
+function PoseExtras({ pose }: { pose: OnyxPose }) {
+  if (pose === 'sitting') {
+    return (
+      <g>
+        <rect x="80" y="276" width="140" height="13" rx="5" fill={BLACK} />
+        <rect x="90" y="289" width="10" height="104" rx="3" fill={BLACK} />
+        <rect x="198" y="289" width="10" height="104" rx="3" fill={BLACK} />
+        <polygon points="170,286 192,288 188,350 198,370 196,390 172,392 160,376 164,354" fill={BLACK} />
+        <polygon points="212,282 238,284 234,356 250,382 244,400 214,402 202,384 206,360" fill={BLACK} />
+        <polygon points="108,244 198,244 236,256 236,282 170,288 104,280" fill={BLACK} />
+      </g>
+    );
+  }
+  if (pose === 'waving') {
+    return (
+      <g className="onyx-arm-wave">
+        <polygon points="210,126 238,134 258,96 268,66 262,52 250,58 248,82 228,112 204,116" fill={BLACK} />
+        <ellipse cx="260" cy="56" rx="10" ry="12" fill={BLACK} />
+        <ellipse cx="251" cy="52" rx="4" ry="6" fill={BLACK} />
+        <path d="M280 48 Q288 58 280 68" fill="none" stroke={GRAY_LIGHT} strokeWidth="2.6" strokeLinecap="round" />
+        <path d="M288 42 Q298 56 288 72" fill="none" stroke={GRAY} strokeWidth="2" strokeLinecap="round" />
+      </g>
+    );
+  }
+  if (pose === 'pointing') {
+    return (
+      <g>
+        <polygon points="212,130 236,124 266,140 290,146 294,154 286,160 260,158 232,156 212,150" fill={BLACK} />
+        <line x1="286" y1="152" x2="303" y2="149" stroke={BLACK} strokeWidth="7" strokeLinecap="round" />
+        <ellipse cx="288" cy="158" rx="8" ry="4" fill={BLACK} />
+      </g>
+    );
+  }
+  if (pose === 'download') {
+    return (
+      <g>
+        <polygon points="80,148 102,162 136,192 156,220 146,236 116,226 88,204 68,178" fill={BLACK} />
+        <polygon points="220,148 198,162 164,192 144,220 154,236 184,226 212,204 232,178" fill={BLACK} />
+        <rect x="126" y="176" width="88" height="68" rx="9" fill="none" stroke={WHITE} strokeWidth="5" />
+        <line x1="170" y1="190" x2="170" y2="224" stroke={WHITE} strokeWidth="5" strokeLinecap="round" />
+        <path d="M154 210 Q170 226 186 210" fill="none" stroke={WHITE} strokeWidth="5" strokeLinecap="round" />
+        <ellipse cx="128" cy="222" rx="11" ry="8" fill={BLACK} />
+        <ellipse cx="212" cy="222" rx="11" ry="8" fill={BLACK} />
+      </g>
+    );
+  }
+  if (pose === 'presenting') {
+    return (
+      <g>
+        <rect x="236" y="100" width="62" height="44" rx="6" fill="none" stroke={WHITE} strokeWidth="3.4" />
+        <line x1="246" y1="114" x2="282" y2="114" stroke={GRAY_LIGHT} strokeWidth="3" strokeLinecap="round" />
+        <line x1="246" y1="124" x2="276" y2="124" stroke={GRAY} strokeWidth="2.6" strokeLinecap="round" />
+        <line x1="246" y1="132" x2="272" y2="132" stroke={GRAY} strokeWidth="2.6" strokeLinecap="round" />
+        <polygon points="212,130 236,128 268,158 288,164 286,174 264,178 236,164 212,150" fill={BLACK} />
+        <ellipse cx="288" cy="168" rx="11" ry="7" fill={BLACK} />
+        <Star cx={270} cy={82} r={7} className="onyx-sparkles" />
+      </g>
+    );
+  }
+  if (pose === 'error') {
+    return (
+      <g>
+        <polygon points="82,126 58,148 40,176 28,188 36,198 58,190 78,168 96,148" fill={BLACK} />
+        <ellipse cx="30" cy="190" rx="11" ry="8" fill={BLACK} />
+        <polygon points="218,126 242,148 260,176 272,188 264,198 242,190 222,168 204,148" fill={BLACK} />
+        <ellipse cx="270" cy="190" rx="11" ry="8" fill={BLACK} />
+        <polygon points="262,96 286,138 238,138" fill={WHITE} />
+        <polygon points="262,107 277,132 247,132" fill={BLACK} />
+        <line x1="262" y1="114" x2="262" y2="123" stroke={WHITE} strokeWidth="3" strokeLinecap="round" />
+        <ellipse cx="262" cy="128" rx="1.8" ry="1.8" fill={WHITE} />
+      </g>
+    );
+  }
+  if (pose === 'celebrate') {
+    return (
+      <g>
+        <polygon points="82,128 58,114 38,78 30,48 40,40 54,66 76,96 98,116" fill={BLACK} />
+        <ellipse cx="34" cy="42" rx="10" ry="11" fill={BLACK} />
+        <polygon points="218,128 242,114 262,78 270,48 260,40 246,66 224,96 202,116" fill={BLACK} />
+        <ellipse cx="266" cy="42" rx="10" ry="11" fill={BLACK} />
+        <g className="onyx-sparkles">
+          <Star cx={58} cy={38} r={8} />
+          <Star cx={244} cy={26} r={9} />
+          <Star cx={286} cy={78} r={7} />
+          <Star cx={26} cy={92} r={7} />
+          <Star cx={204} cy={52} r={5} />
+        </g>
+      </g>
+    );
+  }
+  if (pose === 'loading') {
+    return (
+      <g className="onyx-spinner">
+        <circle cx="248" cy="200" r="28" fill="none" stroke={WHITE} strokeWidth="5" strokeLinecap="round" strokeDasharray="44 132" />
+        <circle cx="248" cy="200" r="28" fill="none" stroke={GRAY_LIGHT} strokeWidth="5" strokeLinecap="round" strokeDasharray="30 146" transform="rotate(130 248 200)" />
+        <circle cx="248" cy="200" r="28" fill="none" stroke={GRAY} strokeWidth="5" strokeLinecap="round" strokeDasharray="20 156" transform="rotate(250 248 200)" />
+      </g>
+    );
+  }
+  return null;
+}
+
 /**
- * Onyx, la mascotte officielle.
- * Petit cristal d'onyx facetté argenté, dérivé du logo : même hexagone, mêmes
- * reflets, même découpe « play ». Les expressions sont dessinées en vectoriel
- * pour rester nettes à toutes les tailles et respecter les thèmes.
+ * Onyx, la mascotte officielle d'Onyx Boot.
+ *
+ * Silhouette noire fidèle à l'image de référence : fedora, costume, chemise
+ * blanche, cravate noire et pince grise, mains dans les poches. Les
+ * expressions sont de fins traits blancs ; les poses et animations sont
+ * dérivées de la même silhouette (voir `public/mascot/`).
  */
 export function OnyxMascot({
   expression = 'neutral',
-  pose = 'float',
+  pose = 'standing',
   size = 96,
   animated = true,
   className = '',
   title,
   glow = false,
+  animation,
 }: {
-  expression?: OnyxExpression;
-  pose?: OnyxPose;
+  expression?: OnyxExpressionInput;
+  pose?: OnyxPoseInput;
   size?: number | string;
   animated?: boolean;
   className?: string;
   title?: string;
   glow?: boolean;
+  animation?: OnyxAnimation;
 }) {
-  const px = typeof size === 'number' ? `${size}px` : size;
-  const eyeColor = '#f5f7fa';
-  const coreColor = '#d7dde6';
-  const eye = (x: number) => {
-    switch (expression) {
-      case 'happy':
-      case 'success':
-        return (
-          <path
-            d={`M${x - 8} 80 Q${x} 70 ${x + 8} 80`}
-            fill="none"
-            stroke={eyeColor}
-            strokeWidth="4.6"
-            strokeLinecap="round"
-          />
-        );
-      case 'wink':
-        return x > 80 ? (
-          <path
-            d={`M${x - 8} 80 Q${x} 70 ${x + 8} 80`}
-            fill="none"
-            stroke={eyeColor}
-            strokeWidth="4.6"
-            strokeLinecap="round"
-          />
-        ) : (
-          <g className="onyx-eyes">
-            <ellipse cx={x} cy="79" rx="5.2" ry="6.6" fill={eyeColor} />
-            <circle cx={x - 1.4} cy="77.2" r="1.7" fill="#1a1d22" />
-          </g>
-        );
-      case 'thinking':
-        return x > 80 ? (
-          <path
-            d={`M${x - 7} 81 L${x + 7} 78`}
-            fill="none"
-            stroke={eyeColor}
-            strokeWidth="4.6"
-            strokeLinecap="round"
-          />
-        ) : (
-          <g className="onyx-eyes">
-            <ellipse cx={x} cy="79" rx="5" ry="6.4" fill={eyeColor} />
-            <circle cx={x + 1.2} cy="76.6" r="1.6" fill="#1a1d22" />
-          </g>
-        );
-      case 'alert':
-        return (
-          <g className="onyx-eyes">
-            <circle cx={x} cy="78" r="6.6" fill={eyeColor} />
-            <circle cx={x} cy="78.4" r="2.4" fill="#1a1d22" />
-            <circle cx={x + 1.8} cy="75.8" r="1.1" fill="#ffffff" />
-          </g>
-        );
-      case 'sleepy':
-        return (
-          <path
-            d={`M${x - 7} 80 Q${x} 84 ${x + 7} 80`}
-            fill="none"
-            stroke={eyeColor}
-            strokeWidth="4.2"
-            strokeLinecap="round"
-          />
-        );
-      default:
-        return (
-          <g className="onyx-eyes">
-            <rect x={x - 4.8} y="71.5" width="9.6" height="14" rx="4.8" fill={eyeColor} />
-            <circle cx={x + 0.8} cy="76.8" r="1.8" fill="#1a1d22" />
-            <circle cx={x + 1.5} cy="75.6" r="0.7" fill="#ffffff" />
-          </g>
-        );
-    }
-  };
-
-  const mouth = (() => {
-    switch (expression) {
-      case 'happy':
-      case 'success':
-        return <path d="M71 94 Q80 103 89 94" fill="none" stroke={coreColor} strokeWidth="3.2" strokeLinecap="round" />;
-      case 'alert':
-        return <ellipse cx="80" cy="96" rx="4.2" ry="4.6" fill="#0f1115" stroke={coreColor} strokeWidth="2.6" />;
-      case 'thinking':
-        return <path d="M74 97 Q80 94 86 97" fill="none" stroke={coreColor} strokeWidth="3" strokeLinecap="round" />;
-      case 'sleepy':
-        return <path d="M75 96 L85 96" fill="none" stroke={coreColor} strokeWidth="3" strokeLinecap="round" />;
-      case 'wink':
-        return <path d="M71 94 Q80 102 88 93" fill="none" stroke={coreColor} strokeWidth="3.2" strokeLinecap="round" />;
-      default:
-        return <path d="M73 94 Q80 100 87 94" fill="none" stroke={coreColor} strokeWidth="3.2" strokeLinecap="round" />;
-    }
-  })();
-
+  const expr = normalizeExpression(expression);
+  const resolvedPose = normalizePose(pose);
+  const resolvedAnimation: OnyxAnimation = !animated
+    ? 'none'
+    : animation ??
+      (resolvedPose === 'waving'
+        ? 'welcome'
+        : resolvedPose === 'celebrate'
+          ? 'success'
+          : resolvedPose === 'loading'
+            ? 'waiting'
+            : 'idle');
+  const height = typeof size === 'number' ? `${size}px` : size;
+  const width = typeof size === 'number' ? `${Math.round(size * (320 / 440))}px` : 'auto';
   const labelProps = title
     ? { role: 'img' as const, 'aria-label': title }
     : { 'aria-hidden': true as const };
 
   return (
     <svg
-      viewBox="0 0 160 176"
-      width={px}
-      height={px}
-      className={`onyx-mascot ${animated ? 'is-animated' : ''} ${POSE_CLASS[pose]} ${
-        glow ? 'is-glowing' : ''
-      } ${className}`}
+      viewBox="0 0 320 440"
+      width={width}
+      height={height}
+      className={`onyx-mascot ${animated ? 'is-animated' : ''} ${glow ? 'is-glowing' : ''} ${className}`}
+      data-expression={expr}
+      data-pose={resolvedPose}
+      data-animation={resolvedAnimation}
       focusable="false"
       {...labelProps}
     >
       <defs>
-        <linearGradient id="onyxBody" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#3a4049" />
-          <stop offset="1" stopColor="#14161a" />
-        </linearGradient>
-        <linearGradient id="onyxFace" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#20242a" />
-          <stop offset="1" stopColor="#0e1013" />
-        </linearGradient>
-        <linearGradient id="onyxSilverA" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#fbfcfd" />
-          <stop offset="1" stopColor="#b9c1cc" />
-        </linearGradient>
-        <linearGradient id="onyxSilverB" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#c6cdd7" />
-          <stop offset="1" stopColor="#7b8490" />
-        </linearGradient>
-        <linearGradient id="onyxSilverC" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#8b94a0" />
-          <stop offset="1" stopColor="#4c545e" />
-        </linearGradient>
-        <linearGradient id="onyxArm" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#e8ecf1" />
-          <stop offset="1" stopColor="#8d96a2" />
-        </linearGradient>
-        <radialGradient id="onyxAura" cx="50%" cy="50%" r="50%">
-          <stop offset="0" stopColor="var(--accent-primary, #9fb4d4)" stopOpacity="0.28" />
+        <radialGradient id="onyxAuraBoss" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stopColor="var(--accent-primary, #9fb4d4)" stopOpacity="0.26" />
           <stop offset="1" stopColor="var(--accent-primary, #9fb4d4)" stopOpacity="0" />
         </radialGradient>
       </defs>
-
-      {glow ? <circle cx="80" cy="86" r="76" fill="url(#onyxAura)" /> : null}
-      <ellipse cx="80" cy="164" rx="38" ry="6" fill="#000000" opacity="0.3" />
-
-      <g className="onyx-float">
-        {/* Aura discrète */}
-        <circle cx="80" cy="86" r="62" fill="url(#onyxAura)" opacity="0.55" />
-
-        {/* Bras gauche */}
-        <g className="onyx-arm onyx-arm-left">
-          <path
-            d="M31 92 C19 94 13 102 15 110 C17 118 27 119 34 112 Z"
-            fill="url(#onyxArm)"
-            stroke="#f5f7fa"
-            strokeOpacity="0.35"
-            strokeWidth="1.2"
+      {glow ? <circle cx="160" cy="210" r="150" fill="url(#onyxAuraBoss)" /> : null}
+      <ellipse cx="160" cy="426" rx="62" ry="7" fill="#000000" opacity="0.28" />
+      <g className="onyx-bob">
+        <g transform="translate(10 10)">
+          {/* Chapeau fedora */}
+          <polygon points="120,14 138,6 150,11 162,6 180,14 186,44 192,50 108,50 114,44" fill={BLACK} />
+          <ellipse cx="150" cy="54" rx="57" ry="11" fill={BLACK} />
+          {/* Tête et cou */}
+          <ellipse cx="150" cy="78" rx="27" ry="29" fill={BLACK} />
+          <rect x="139" y="96" width="22" height="18" rx="6" fill={BLACK} />
+          {/* Veste */}
+          <polygon
+            points="104,108 128,102 150,110 172,102 196,108 213,124 217,152 219,196 221,240 211,254 191,250 182,258 118,258 109,250 89,254 79,240 81,196 83,152 87,124"
+            fill={BLACK}
           />
-        </g>
-
-        {/* Bras droit : repos, salut, maintien ou scan */}
-        <g className="onyx-arm onyx-arm-right">
-          {pose === 'wave' ? (
-            <path
-              d="M129 92 C142 84 148 70 144 56 C142 50 134 51 134 58 C135 68 130 78 122 84 Z"
-              fill="url(#onyxArm)"
-              stroke="#f5f7fa"
-              strokeOpacity="0.4"
-              strokeWidth="1.2"
-            />
-          ) : pose === 'point' ? (
-            <path
-              d="M128 94 C142 94 152 90 158 84 C161 81 158 76 153 78 L136 85 Z"
-              fill="url(#onyxArm)"
-              stroke="#f5f7fa"
-              strokeOpacity="0.4"
-              strokeWidth="1.2"
-            />
-          ) : pose === 'hold' ? (
+          <polygon points="87,124 70,150 65,184 70,212 62,234 77,250 100,251 102,222 93,192 99,150" fill={BLACK} />
+          <polygon points="213,124 230,150 235,184 230,212 238,234 223,250 200,251 198,222 207,192 201,150" fill={BLACK} />
+          {/* Jambes et chaussures (masquées en pose assise) */}
+          {resolvedPose !== 'sitting' ? (
             <>
-              <path
-                d="M128 94 C140 96 146 104 143 112 C140 119 130 118 124 110 Z"
-                fill="url(#onyxArm)"
-                stroke="#f5f7fa"
-                strokeOpacity="0.35"
-                strokeWidth="1.2"
-              />
-              <g className="onyx-held onyx-clipboard">
-                <rect x="136" y="90" width="22" height="28" rx="4" fill="#1d2025" stroke="#c9d0da" strokeWidth="1.6" />
-                <rect x="141" y="86.5" width="12" height="6" rx="2" fill="#c9d0da" />
-                <path d="M141 100 H153 M141 105 H151 M141 110 H152" stroke="#e7ebf0" strokeWidth="1.6" strokeLinecap="round" />
-              </g>
+              <polygon points="110,250 148,250 146,300 144,360 146,392 114,394 108,360 108,300" fill={BLACK} />
+              <polygon points="152,250 190,250 192,300 192,360 194,392 162,394 154,360 154,300" fill={BLACK} />
+              <polygon points="110,390 146,390 144,406 120,414 98,412 95,404" fill={BLACK} />
+              <polygon points="154,390 194,390 206,404 204,412 180,414 156,406" fill={BLACK} />
             </>
-          ) : pose === 'scan' ? (
-            <>
-              <path
-                d="M128 94 C138 96 144 104 141 110 C138 116 129 114 124 107 Z"
-                fill="url(#onyxArm)"
-                stroke="#f5f7fa"
-                strokeOpacity="0.35"
-                strokeWidth="1.2"
-              />
-              <g className="onyx-held onyx-magnifier">
-                <circle cx="150" cy="104" r="10" fill="rgba(210,220,235,0.12)" stroke="#dbe2eb" strokeWidth="2.6" />
-                <path d="M157 112 L165 121" stroke="#e8edf3" strokeWidth="3.4" strokeLinecap="round" />
-              </g>
-            </>
-          ) : (
-            <path
-              d="M129 92 C141 94 147 102 145 110 C143 118 133 119 126 112 Z"
-              fill="url(#onyxArm)"
-              stroke="#f5f7fa"
-              strokeOpacity="0.35"
-              strokeWidth="1.2"
-            />
-          )}
+          ) : null}
+          {/* Chemise blanche, col, revers */}
+          <polygon points="138,102 162,102 170,148 165,170 135,170 130,148" fill={WHITE} />
+          <polygon points="136,100 150,112 133,116" fill={WHITE} />
+          <polygon points="164,100 150,112 167,116" fill={WHITE} />
+          <polygon points="128,104 138,102 131,148 136,170 116,170 122,128" fill={BLACK} />
+          <polygon points="172,104 162,102 169,148 164,170 184,170 178,128" fill={BLACK} />
+          {/* Cravate et pince grise */}
+          <polygon points="146,108 154,108 157,116 150,123 143,116" fill={BLACK} />
+          <polygon points="146,121 154,121 159,156 150,171 141,156" fill={BLACK} />
+          <rect x="142" y="148" width="16" height="6" rx="1.5" fill={GRAY} />
+          {/* Ceinture et boucle */}
+          <rect x="130" y="168" width="40" height="10" rx="2" fill={BLACK_SOFT} />
+          <rect x="146" y="170" width="9" height="7" rx="1.5" fill={GRAY} />
+          <PoseExtras pose={resolvedPose} />
+          <Face expression={expr} />
         </g>
-
-        {/* Coque hexagonale facettée */}
-        <polygon points="80,10 140,44 140,112 80,148 20,112 20,44" fill="url(#onyxBody)" stroke="#dfe4ea" strokeWidth="2.4" strokeLinejoin="round" />
-        <polygon points="20,44 80,10 80,42 40,62" fill="url(#onyxSilverA)" opacity="0.96" />
-        <polygon points="80,10 140,44 120,62 80,42" fill="url(#onyxSilverB)" opacity="0.94" />
-        <polygon points="20,44 40,62 40,108 20,112" fill="url(#onyxSilverB)" opacity="0.86" />
-        <polygon points="140,44 140,112 120,108 120,62" fill="url(#onyxSilverC)" opacity="0.94" />
-        <polygon points="140,112 80,148 80,122 120,108" fill="url(#onyxSilverA)" opacity="0.68" />
-        <polygon points="20,112 40,108 80,122 80,148" fill="url(#onyxSilverC)" opacity="0.92" />
-
-        {/* Plaque visage */}
-        <polygon points="80,32 122,56 122,100 80,124 38,100 38,56" fill="url(#onyxFace)" stroke="rgba(255,255,255,0.16)" strokeWidth="1.6" strokeLinejoin="round" />
-        <path d="M38 56 L80 32 L80 44 L50 61 Z" fill="#ffffff" opacity="0.08" />
-
-        {/* Visage */}
-        <g className="onyx-face">
-          {eye(62)}
-          {eye(98)}
-          {mouth}
-          <ellipse cx="50" cy="90" rx="5" ry="2.8" fill="#e7b9a4" opacity="0.22" />
-          <ellipse cx="110" cy="90" rx="5" ry="2.8" fill="#e7b9a4" opacity="0.22" />
-        </g>
-
-        {/* Éclat play sur le front et petites étincelles selon l'expression */}
-        <polygon points="74,15 74,29 86,22" fill="#ffffff" opacity="0.55" />
-        {expression === 'success' ? (
-          <g className="onyx-sparkles" fill="#f4f7fb">
-            <path d="M12 26 l2.2 5 5 2.2 -5 2.2 -2.2 5 -2.2 -5 -5 -2.2 5 -2.2 z" opacity="0.9" />
-            <path d="M146 22 l1.6 3.8 3.8 1.6 -3.8 1.6 -1.6 3.8 -1.6 -3.8 -3.8 -1.6 3.8 -1.6 z" opacity="0.8" />
-          </g>
-        ) : null}
-        {expression === 'thinking' ? (
-          <g className="onyx-dots" fill="#e8edf3" opacity="0.9">
-            <circle cx="138" cy="34" r="2.4" />
-            <circle cx="147" cy="27" r="1.8" />
-            <circle cx="154" cy="21" r="1.2" />
-          </g>
-        ) : null}
-        {expression === 'alert' ? (
-          <path d="M140 28 Q147 18 154 28" fill="none" stroke="#f1d38a" strokeWidth="2.6" strokeLinecap="round" className="onyx-alert-mark" />
-        ) : null}
-        {expression === 'sleepy' ? (
-          <g className="onyx-z" fill="#dfe5ee" fontFamily="system-ui, sans-serif" fontWeight="700">
-            <text x="140" y="34" fontSize="12">z</text>
-            <text x="150" y="22" fontSize="9">z</text>
-          </g>
-        ) : null}
-
-        {/* Reflet bas du cristal */}
-        <path d="M46 118 L80 136 L114 118" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="1.6" strokeLinecap="round" />
       </g>
     </svg>
   );
@@ -320,7 +453,7 @@ export function OnyxBubble({
   context,
   vars,
   expression,
-  pose = 'float',
+  pose = 'standing',
   size = 64,
   compact = false,
   className = '',
@@ -329,8 +462,8 @@ export function OnyxBubble({
 }: {
   context: OnyxContext;
   vars?: Record<string, string | number>;
-  expression?: OnyxExpression;
-  pose?: OnyxPose;
+  expression?: OnyxExpressionInput;
+  pose?: OnyxPoseInput;
   size?: number;
   compact?: boolean;
   className?: string;
@@ -339,8 +472,13 @@ export function OnyxBubble({
 }) {
   const [line] = useState<OnyxLine>(() => pickLine(context, vars));
   const shownExpression = expression ?? line.expression;
+  const resolvedPose = normalizePose(pose);
   const shownPose: OnyxPose =
-    pose !== 'float' ? pose : shownExpression === 'happy' || shownExpression === 'success' ? 'wave' : 'float';
+    resolvedPose !== 'standing'
+      ? resolvedPose
+      : shownExpression === 'content' || shownExpression === 'proud'
+        ? 'waving'
+        : 'standing';
   return (
     <div
       data-onyx-context={context}
@@ -374,14 +512,14 @@ export function OnyxHint({
   context,
   vars,
   expression,
-  pose = 'float',
-  size = 40,
+  pose = 'standing',
+  size = 44,
   className = '',
 }: {
   context: OnyxContext;
   vars?: Record<string, string | number>;
-  expression?: OnyxExpression;
-  pose?: OnyxPose;
+  expression?: OnyxExpressionInput;
+  pose?: OnyxPoseInput;
   size?: number;
   className?: string;
 }) {
@@ -391,7 +529,13 @@ export function OnyxHint({
       data-onyx-context={context}
       className={`inline-flex max-w-full items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] py-0.5 pl-1 pr-3 text-xs text-ink-secondary ${className}`}
     >
-      <OnyxMascot expression={expression ?? line.expression} pose={pose} size={size} animated={false} className="-my-1 shrink-0" />
+      <OnyxMascot
+        expression={expression ?? line.expression}
+        pose={pose}
+        size={size}
+        animated={false}
+        className="-my-1 shrink-0"
+      />
       <span className="min-w-0 truncate">
         <span className="font-semibold text-ink-primary">Onyx</span>
         <span className="text-ink-muted"> · </span>

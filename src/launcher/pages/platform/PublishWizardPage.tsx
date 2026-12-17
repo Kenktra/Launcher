@@ -419,7 +419,7 @@ export function PublishWizardPage() {
         </span>
       </div>
 
-      <OnyxHint context={result ? 'publishPending' : 'publish'} pose="hold" className="mb-4" />
+      <OnyxHint context={result ? 'publishPending' : 'publish'} pose="download" className="mb-4" />
 
       {!actor ? (
         <div className="mb-4 rounded-xl border border-amber-300/25 bg-amber-300/[0.06] px-3.5 py-2.5 text-xs text-amber-100">

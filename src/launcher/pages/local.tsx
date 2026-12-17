@@ -1569,7 +1569,7 @@ export function SettingsPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex items-start gap-3">
-              <OnyxMascot expression="happy" pose="wave" size={54} className="-mt-1 shrink-0" />
+              <OnyxMascot expression="content" pose="waving" size={54} className="-mt-1 shrink-0" />
               <div className="min-w-0">
                 <h2 className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
                   <Glasses className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />

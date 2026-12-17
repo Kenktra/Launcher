@@ -204,7 +204,7 @@ export function HomePage() {
           <div className="flex min-w-0 items-start gap-3.5">
             <OnyxMascot
               expression={homeLine.expression}
-              pose="wave"
+              pose="waving"
               size={84}
               glow
               className="-mt-1 shrink-0"

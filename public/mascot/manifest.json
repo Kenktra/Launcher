@@ -1,0 +1,183 @@
+{
+  "name": "Mascotte Onyx — le Boss",
+  "version": 1,
+  "reference": "Silhouette noire fournie : costume, fedora, chemise blanche, cravate noire, pince grise.",
+  "cell": {
+    "width": 256,
+    "height": 352
+  },
+  "expressions": {
+    "neutral": {
+      "svg": "svg/expressions/neutral.svg"
+    },
+    "content": {
+      "svg": "svg/expressions/content.svg"
+    },
+    "surprised": {
+      "svg": "svg/expressions/surprised.svg"
+    },
+    "focused": {
+      "svg": "svg/expressions/focused.svg"
+    },
+    "confused": {
+      "svg": "svg/expressions/confused.svg"
+    },
+    "tired": {
+      "svg": "svg/expressions/tired.svg"
+    },
+    "proud": {
+      "svg": "svg/expressions/proud.svg"
+    },
+    "curious": {
+      "svg": "svg/expressions/curious.svg"
+    },
+    "disappointed": {
+      "svg": "svg/expressions/disappointed.svg"
+    },
+    "thinking": {
+      "svg": "svg/expressions/thinking.svg"
+    }
+  },
+  "poses": {
+    "standing": {
+      "svg": "svg/poses/standing.svg"
+    },
+    "sitting": {
+      "svg": "svg/poses/sitting.svg"
+    },
+    "waving": {
+      "svg": "svg/poses/waving.svg"
+    },
+    "pointing": {
+      "svg": "svg/poses/pointing.svg"
+    },
+    "download": {
+      "svg": "svg/poses/download.svg"
+    },
+    "presenting": {
+      "svg": "svg/poses/presenting.svg"
+    },
+    "error": {
+      "svg": "svg/poses/error.svg"
+    },
+    "celebrate": {
+      "svg": "svg/poses/celebrate.svg"
+    },
+    "loading": {
+      "svg": "svg/poses/loading.svg"
+    }
+  },
+  "animations": {
+    "idle": {
+      "sheet": "sprites/idle.png",
+      "poster": "svg/animations/idle.svg",
+      "frames": 6,
+      "fps": 6,
+      "loop": true,
+      "cellWidth": 256,
+      "cellHeight": 352
+    },
+    "blink": {
+      "sheet": "sprites/blink.png",
+      "poster": "svg/animations/blink.svg",
+      "frames": 4,
+      "fps": 8,
+      "loop": true,
+      "cellWidth": 256,
+      "cellHeight": 352
+    },
+    "interact": {
+      "sheet": "sprites/interact.png",
+      "poster": "svg/animations/interact.svg",
+      "frames": 4,
+      "fps": 10,
+      "loop": false,
+      "cellWidth": 256,
+      "cellHeight": 352
+    },
+    "appear": {
+      "sheet": "sprites/appear.png",
+      "poster": "svg/animations/appear.svg",
+      "frames": 4,
+      "fps": 12,
+      "loop": false,
+      "cellWidth": 256,
+      "cellHeight": 352
+    },
+    "transition": {
+      "sheet": "sprites/transition.png",
+      "poster": "svg/animations/transition.svg",
+      "frames": 4,
+      "fps": 10,
+      "loop": false,
+      "cellWidth": 256,
+      "cellHeight": 352
+    },
+    "welcome": {
+      "sheet": "sprites/welcome.png",
+      "poster": "svg/animations/welcome.svg",
+      "frames": 6,
+      "fps": 10,
+      "loop": true,
+      "cellWidth": 256,
+      "cellHeight": 352
+    },
+    "success": {
+      "sheet": "sprites/success.png",
+      "poster": "svg/animations/success.svg",
+      "frames": 6,
+      "fps": 10,
+      "loop": true,
+      "cellWidth": 256,
+      "cellHeight": 352
+    },
+    "waiting": {
+      "sheet": "sprites/waiting.png",
+      "poster": "svg/animations/waiting.svg",
+      "frames": 6,
+      "fps": 8,
+      "loop": true,
+      "cellWidth": 256,
+      "cellHeight": 352
+    }
+  },
+  "sheets": {
+    "expressions": {
+      "file": "sprites/expressions.png",
+      "cols": 5,
+      "rows": 2,
+      "cellWidth": 256,
+      "cellHeight": 352,
+      "order": [
+        "neutral",
+        "content",
+        "surprised",
+        "focused",
+        "confused",
+        "tired",
+        "proud",
+        "curious",
+        "disappointed",
+        "thinking"
+      ]
+    },
+    "poses": {
+      "file": "sprites/poses.png",
+      "cols": 3,
+      "rows": 3,
+      "cellWidth": 256,
+      "cellHeight": 352,
+      "order": [
+        "standing",
+        "sitting",
+        "waving",
+        "pointing",
+        "download",
+        "presenting",
+        "error",
+        "celebrate",
+        "loading"
+      ]
+    }
+  }
+}
