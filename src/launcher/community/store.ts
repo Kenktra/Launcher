@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { bridge } from '../bridge';
 import { useLauncherStore } from '../store';
 import { useToastStore } from '@/stores/toastStore';
+import { notifyLauncher } from '../notifications/service';
 import type { CommunitySnapshot, ProfilePatch } from './types';
 import { MAX_FAVORITE_GAMES } from './validation';
 
@@ -53,6 +54,30 @@ interface CommunityState {
   revokeBadge: (actor: string, profileId: string, badgeId: string) => Promise<boolean>;
 }
 
+// Demandes d'amis entrantes déjà vues par compte : sert à détecter les
+// nouvelles demandes réelles sans notifier celles déjà présentes au démarrage.
+const knownIncomingByActor = new Map<string, Set<string>>();
+
+function notifyIncomingFriendRequests(actor: string, snapshot: CommunitySnapshot): void {
+  const incoming = snapshot.profiles.filter((profile) => profile.friendship === 'incoming');
+  const previous = knownIncomingByActor.get(actor);
+  const current = new Set(incoming.map((profile) => profile.id));
+  if (previous) {
+    for (const profile of incoming) {
+      if (previous.has(profile.id)) continue;
+      notifyLauncher({
+        category: 'friendRequest',
+        account: actor,
+        priority: 'high',
+        title: 'Nouvelle demande d’ami',
+        body: `${profile.displayName} souhaite t’ajouter en ami.`,
+        action: { label: 'Voir les demandes', route: '/friends' },
+      });
+    }
+  }
+  knownIncomingByActor.set(actor, current);
+}
+
 export const useCommunityStore = create<CommunityState>((set, get) => {
   const apply = async (
     actor: string,
@@ -77,7 +102,10 @@ export const useCommunityStore = create<CommunityState>((set, get) => {
     loaded: false,
     error: null,
 
-    reset: () => set({ actor: null, snapshot: null, loading: false, loaded: false, error: null }),
+    reset: () => {
+      knownIncomingByActor.clear();
+      set({ actor: null, snapshot: null, loading: false, loaded: false, error: null });
+    },
 
     load: async () => {
       const launcher = useLauncherStore.getState();
@@ -111,6 +139,7 @@ export const useCommunityStore = create<CommunityState>((set, get) => {
         // Un autre compte a pu devenir actif pendant le chargement.
         if (useLauncherStore.getState().profile?.pseudo !== actor) return;
         set({ actor, snapshot, loading: false, loaded: true, error: null });
+        notifyIncomingFriendRequests(actor, snapshot);
       } catch (error) {
         const message = toastError(error);
         set({ loading: false, loaded: true, error: message });
@@ -167,10 +196,25 @@ export const useCommunityStore = create<CommunityState>((set, get) => {
         title: 'Demande d’ami envoyée',
       }),
 
-    friendRespond: (actor, profileId, accept) =>
-      apply(actor, (active) => bridge.communityFriendRespond(active, profileId, accept), {
+    friendRespond: async (actor, profileId, accept) => {
+      const ok = await apply(actor, (active) => bridge.communityFriendRespond(active, profileId, accept), {
         title: accept ? 'Demande acceptée' : 'Demande refusée',
-      }),
+      });
+      if (ok && accept) {
+        const friend = get().snapshot?.profiles.find((profile) => profile.id === profileId);
+        notifyLauncher(
+          {
+            category: 'friendActivity',
+            account: actor,
+            title: 'Nouvelle amitié',
+            body: `${friend?.displayName ?? 'Un joueur'} fait maintenant partie de tes amis.`,
+            action: { label: 'Voir mes amis', route: '/friends' },
+          },
+          { silent: true },
+        );
+      }
+      return ok;
+    },
 
     friendCancel: (actor, targetId) =>
       apply(actor, (active) => bridge.communityFriendCancel(active, targetId), {

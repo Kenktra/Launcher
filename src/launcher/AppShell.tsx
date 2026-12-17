@@ -2,6 +2,7 @@ import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Award,
+  Bell,
   BriefcaseBusiness,
   Building2,
   ChevronDown,
@@ -53,6 +54,12 @@ import { usePreferences, usePreferencesStore } from './preferences';
 import { useToastStore } from '@/stores/toastStore';
 import { EdgeMenu } from './widgets/ContextMenu';
 import { MobileBottomNav, MobileMoreSheet } from './mobile/MobileNav';
+import {
+  NotificationBell,
+  NotificationCenterPanel,
+} from './notifications/NotificationCenter';
+import { useNotificationsStore } from './notifications/store';
+import { notifyLauncher } from './notifications/service';
 import { APP_DISPLAY_VERSION, HOST_TEST_BUILD } from '@/config/env';
 
 const SHELL_STYLES = `
@@ -128,9 +135,11 @@ function NavSectionLabel({ children }: { children: string }) {
 function SidebarContent({
   onNavigate,
   onOpenSearch,
+  onOpenNotifications,
 }: {
   onNavigate?: () => void;
   onOpenSearch: () => void;
+  onOpenNotifications: () => void;
 }) {
   const profile = useLauncherStore((state) => state.profile);
   const lock = useLauncherStore((state) => state.lock);
@@ -179,6 +188,7 @@ function SidebarContent({
       label: 'Personnaliser',
       items: [
         { to: '/widgets', label: 'Widgets & menus', icon: Puzzle },
+        { to: '/notifications', label: 'Notifications', icon: Bell },
         { to: '/presets', label: 'Presets & packs', icon: PackageOpen },
       ],
     },
@@ -214,6 +224,7 @@ function SidebarContent({
           subtitle={HOST_TEST_BUILD ? 'Édition test · host local' : undefined}
           className="min-w-0 flex-1"
         />
+        <NotificationBell onOpen={onOpenNotifications} account={profile?.pseudo ?? 'local'} />
         {HOST_TEST_BUILD ? (
           <span className="shrink-0 rounded border border-amber-300/25 bg-amber-300/10 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-widest text-amber-100">
             Test
@@ -392,6 +403,8 @@ export function LauncherShell() {
   const inAppNotifications = accountPreferences.notifications.inApp;
   const [moreOpen, setMoreOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const notificationsAccount = profile?.pseudo ?? 'local';
   const preferences = usePreferences();
   const miniMode = preferences.appearance.miniMode;
   const navigationWidth = miniMode
@@ -435,7 +448,30 @@ export function LauncherShell() {
 
   useEffect(() => {
     setMoreOpen(false);
+    setNotificationsOpen(false);
   }, [location.pathname]);
+
+  // Les préférences de notifications sont propres au compte actif.
+  useEffect(() => {
+    useNotificationsStore.getState().setActiveAccount(notificationsAccount);
+  }, [notificationsAccount]);
+
+  // Les minuteurs des widgets émettent un événement réel ; le centre de
+  // notifications s'en charge, même si le widget n'est plus affiché.
+  useEffect(() => {
+    const onTimerFinished = (event: Event) => {
+      const detail = (event as CustomEvent<{ label?: string }>).detail;
+      notifyLauncher({
+        category: 'timerFinished',
+        priority: 'high',
+        title: 'Minuteur terminé',
+        body: `${detail?.label ?? 'Minuteur'} : le temps est écoulé, Boss.`,
+        action: { label: 'Retour à l’accueil', route: '/' },
+      });
+    };
+    window.addEventListener('onyx:timer-finished', onTimerFinished);
+    return () => window.removeEventListener('onyx:timer-finished', onTimerFinished);
+  }, []);
 
   const navigate = useNavigate();
   const restoredSession = useRef(false);
@@ -570,7 +606,10 @@ export function LauncherShell() {
         data-screen="chrome-sidebar"
         className={`fixed inset-y-0 left-0 z-30 hidden border-r border-white/10 bg-base/70 backdrop-blur-2xl lg:block ${navigationWidth}`}
       >
-        <SidebarContent onOpenSearch={() => setPaletteOpen(true)} />
+        <SidebarContent
+          onOpenSearch={() => setPaletteOpen(true)}
+          onOpenNotifications={() => setNotificationsOpen(true)}
+        />
       </aside>
 
       <header
@@ -581,9 +620,15 @@ export function LauncherShell() {
           <OnyxMark className="h-5 w-5" />
           Onyx Boot
         </span>
-        <span className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[11px] text-ink-muted">
-          {HOST_TEST_BUILD ? 'Host test' : 'Local'}
-        </span>
+        <div className="flex items-center gap-1.5">
+          <NotificationBell
+            onOpen={() => setNotificationsOpen(true)}
+            account={notificationsAccount}
+          />
+          <span className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[11px] text-ink-muted">
+            {HOST_TEST_BUILD ? 'Host test' : 'Local'}
+          </span>
+        </div>
       </header>
 
       <main id="main-content" tabIndex={-1} className={`relative z-10 min-h-dvh ${mainPadding}`}>
@@ -611,6 +656,7 @@ export function LauncherShell() {
       {inAppNotifications ? <ToastViewport /> : null}
       <EdgeMenu
         onSearch={() => setPaletteOpen(true)}
+        onNotifications={() => setNotificationsOpen(true)}
         onToggleLite={() => {
           const store = usePreferencesStore.getState();
           const next = !store.preferences.performance.ecoMode;
@@ -622,9 +668,14 @@ export function LauncherShell() {
         }}
         onOpenWidgets={() => navigate('/widgets')}
       />
-      <GuideMascot hidden={moreOpen || paletteOpen} />
+      <GuideMascot hidden={moreOpen || paletteOpen || notificationsOpen} />
       <DedSecEasterEgg />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      <NotificationCenterPanel
+        open={notificationsOpen}
+        onClose={() => setNotificationsOpen(false)}
+        account={notificationsAccount}
+      />
       <LaunchCountdownHost />
       <LoungeOverlay />
       <AppUpdateCenter />

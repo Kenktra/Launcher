@@ -231,7 +231,6 @@ function WeatherContent({ instance }: { instance: WidgetInstance }) {
 
 function TimerContent({ instance }: { instance: WidgetInstance }) {
   const configureWidget = useWidgetStore((state) => state.configureWidget);
-  const pushToast = useToastStore((state) => state.pushToast);
   const total = typeof instance.config.seconds === 'number' ? instance.config.seconds : 300;
   const running = instance.config.running === true;
   const endsAt = typeof instance.config.endsAt === 'number' ? instance.config.endsAt : 0;
@@ -249,12 +248,11 @@ function TimerContent({ instance }: { instance: WidgetInstance }) {
   useEffect(() => {
     if (running && remaining <= 0 && instance.config.notified !== true) {
       configureWidget(instance.id, { running: false, remaining: 0, endsAt: null, notified: true });
-      pushToast({ tone: 'success', title: 'Minuteur terminé', description: 'Le temps est écoulé, Boss.' });
       if (typeof window !== 'undefined') {
         window.dispatchEvent(new CustomEvent('onyx:timer-finished', { detail: { label: instance.config.label ?? 'Minuteur' } }));
       }
     }
-  }, [running, remaining, instance.id, instance.config.notified, instance.config.label, configureWidget, pushToast]);
+  }, [running, remaining, instance.id, instance.config.notified, instance.config.label, configureWidget]);
 
   const start = () => {
     const base = remaining > 0 ? remaining : total;

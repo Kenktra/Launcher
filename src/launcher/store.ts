@@ -13,6 +13,7 @@ import type {
   ScanSummary,
 } from './types';
 import { useToastStore } from '@/stores/toastStore';
+import { notifyLauncher } from './notifications/service';
 import { usePreferencesStore } from './preferences';
 import { readScannerExclusions } from './scanner/storage';
 
@@ -182,10 +183,11 @@ export const useLauncherStore = create<LauncherState>((set, get) => ({
     try {
       const game = await bridge.addGame(input);
       await get().refreshGames();
-      useToastStore.getState().pushToast({
-        tone: 'success',
+      notifyLauncher({
+        category: 'gameInstalled',
         title: 'Jeu ajouté',
-        description: `${game.title} est maintenant dans ta bibliothèque.`,
+        body: `${game.title} est maintenant dans ta bibliothèque.`,
+        action: { label: 'Voir la bibliothèque', route: '/library' },
       });
       return game;
     } catch (error) {
@@ -233,10 +235,11 @@ export const useLauncherStore = create<LauncherState>((set, get) => ({
     if (!game) return;
     try {
       await bridge.launchGame(gameId, allowScripts, true);
-      useToastStore.getState().pushToast({
-        tone: 'success',
+      notifyLauncher({
+        category: 'gameLaunched',
         title: 'Lancement',
-        description: `${game.title} démarre sur cet appareil.`,
+        body: `${game.title} démarre sur cet appareil.`,
+        action: { label: 'Voir la bibliothèque', route: '/library' },
       });
       window.setTimeout(() => void get().refreshGames(), 1200);
     } catch (error) {

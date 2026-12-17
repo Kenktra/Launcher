@@ -157,6 +157,11 @@ const DlcHubPage = lazy(() =>
     default: module.DlcHubPage,
   })),
 );
+const NotificationsPage = lazy(() =>
+  import('./launcher/pages/notifications/NotificationsPage').then((module) => ({
+    default: module.NotificationsPage,
+  })),
+);
 const WidgetsPage = lazy(() =>
   import('./launcher/pages/widgets/WidgetsPage').then((module) => ({
     default: module.WidgetsPage,
@@ -194,6 +199,7 @@ export default function App() {
             <Route path="dlcs" element={<DlcHubPage />} />
             <Route path="presets" element={<PresetsPage />} />
             <Route path="widgets" element={<WidgetsPage />} />
+            <Route path="notifications" element={<NotificationsPage />} />
             <Route path="studios" element={<StudiosLayout />}>
               <Route index element={<StudioDiscoverPage />} />
               <Route path="recruitment" element={<StudioRecruitmentPage />} />

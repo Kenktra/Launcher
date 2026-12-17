@@ -32,6 +32,7 @@ import type { PublicProfile } from '@/launcher/community/types';
 import { OnyxMascot, useOnyxLine } from '@/launcher/mascot/OnyxMascot';
 import { activeLayoutOf, useLibraryLayoutStore } from '@/launcher/library/layoutStore';
 import { WidgetBoard } from '@/launcher/widgets/WidgetView';
+import { PinnedNotifications } from '@/launcher/notifications/NotificationCenter';
 import type { LocalGame } from '@/launcher/types';
 
 function isScriptPath(gamePath: unknown): boolean {
@@ -323,6 +324,8 @@ export function HomePage() {
           </div>
         </section>
       ) : null}
+
+      <PinnedNotifications account={profile?.pseudo ?? 'local'} />
 
       <div className="mb-6">
         <WidgetBoard />

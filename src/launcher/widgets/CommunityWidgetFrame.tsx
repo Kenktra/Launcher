@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useThemeStore } from '@/stores/themeStore';
-import { useToastStore } from '@/stores/toastStore';
+import { notifyLauncher } from '@/launcher/notifications/service';
 import {
   WidgetBridge,
   buildWidgetSrcDoc,
@@ -71,10 +71,12 @@ export function CommunityWidgetFrame({ manifest }: { manifest: CommunityWidgetMa
       if (!bridge) return;
       const result = bridge.handle(data, true);
       if (result.notify) {
-        useToastStore.getState().pushToast({
-          tone: 'info',
+        notifyLauncher({
+          category: 'event',
           title: result.notify.title,
-          description: result.notify.body,
+          body: result.notify.body,
+          priority: 'normal',
+          source: `widget:${manifest.id}`,
         });
       }
       if (data.id !== undefined) {

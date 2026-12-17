@@ -12,6 +12,7 @@ import { HOST_TEST_BUILD } from '@/config/env';
 import { bridge } from './bridge';
 import { usePreferences } from './preferences';
 import { useLauncherStore } from './store';
+import { notifyLauncher } from './notifications/service';
 import {
   AUTO_UPDATE_DELAY_MS,
   RELEASES_URL,
@@ -366,7 +367,19 @@ export function AppUpdateCenter() {
           .then((check) => {
             // Seul un contrôle réussi consomme l'intervalle de 24 heures.
             markAutoUpdateAttempt();
-            if (check && !cancelled) setAvailable(check);
+            if (check && !cancelled) {
+              setAvailable(check);
+              notifyLauncher(
+                {
+                  category: 'updateAvailable',
+                  priority: 'high',
+                  title: 'Mise à jour disponible',
+                  body: `Onyx Boot ${check.version} est prête à être installée.`,
+                  action: { label: 'Voir les réglages', route: '/settings' },
+                },
+                { silent: true },
+              );
+            }
           })
           .catch(() => {
             // Échec réseau : la tentative n'est pas mémorisée, une nouvelle
@@ -390,6 +403,7 @@ export function AppUpdateCenter() {
     setError(null);
     setProgress(null);
     setPhase('checking');
+    let completedRecorded = false;
     try {
       const native = await checkSelfUpdate();
       if (!native) {
@@ -400,6 +414,17 @@ export function AppUpdateCenter() {
       await installSelfUpdate((next) => {
         setProgress(next);
         setPhase(next.phase);
+        if (next.phase === 'restarting' && !completedRecorded) {
+          completedRecorded = true;
+          notifyLauncher(
+            {
+              category: 'updateCompleted',
+              title: 'Mise à jour terminée',
+              body: `Onyx Boot ${available?.version ?? ''} va redémarrer.`,
+            },
+            { silent: true },
+          );
+        }
       });
     } catch (caught) {
       setError(selfUpdateErrorMessage(caught));
