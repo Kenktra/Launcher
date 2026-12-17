@@ -157,6 +157,11 @@ const DlcHubPage = lazy(() =>
     default: module.DlcHubPage,
   })),
 );
+const PresetsPage = lazy(() =>
+  import('./launcher/pages/presets/PresetsPage').then((module) => ({
+    default: module.PresetsPage,
+  })),
+);
 
 export default function App() {
   return (
@@ -182,6 +187,7 @@ export default function App() {
             <Route path="known" element={<Navigate to="/scanner" replace />} />
             <Route path="publish" element={<PublishWizardPage />} />
             <Route path="dlcs" element={<DlcHubPage />} />
+            <Route path="presets" element={<PresetsPage />} />
             <Route path="studios" element={<StudiosLayout />}>
               <Route index element={<StudioDiscoverPage />} />
               <Route path="recruitment" element={<StudioRecruitmentPage />} />

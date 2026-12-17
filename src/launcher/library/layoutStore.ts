@@ -56,7 +56,7 @@ export function defaultLayout(name = 'Ma disposition'): LibraryLayout {
   };
 }
 
-function sanitizeLayout(raw: unknown): LibraryLayout | null {
+export function sanitizeLayout(raw: unknown): LibraryLayout | null {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const value = raw as Partial<LibraryLayout>;
   if (typeof value.id !== 'string' || typeof value.name !== 'string') return null;

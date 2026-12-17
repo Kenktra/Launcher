@@ -15,6 +15,7 @@ import {
   Library,
   Lock,
   Menu,
+  PackageOpen,
   Radar,
   Rocket,
   Search,
@@ -171,6 +172,10 @@ function SidebarContent({
         { to: '/friends', label: 'Amis', icon: Users, count: pendingRequests },
         { to: '/profile', label: 'Mon profil', icon: UserRound },
       ],
+    },
+    {
+      label: 'Personnaliser',
+      items: [{ to: '/presets', label: 'Presets & packs', icon: PackageOpen }],
     },
     {
       label: 'Progression',
