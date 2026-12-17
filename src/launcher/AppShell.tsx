@@ -24,6 +24,7 @@ import {
   Server,
   Settings,
   ShieldCheck,
+  Store,
   TrendingUp,
   Trophy,
   UserRound,
@@ -73,6 +74,7 @@ import {
   restoreSavedThemeDom,
   useOwnThemeStore,
 } from './themes/store';
+import { applyShopPacksToDom } from './shop/store';
 import './motion/motion.css';
 import './lite/lite.css';
 import { APP_DISPLAY_VERSION, HOST_TEST_BUILD } from '@/config/env';
@@ -204,6 +206,7 @@ function SidebarContent({
       items: [
         { to: '/widgets', label: 'Widgets & menus', icon: Puzzle },
         { to: '/themes', label: 'Thèmes', icon: Palette },
+        { to: '/shop', label: 'Boutique', icon: Store },
         { to: '/notifications', label: 'Notifications', icon: Bell },
         { to: '/presets', label: 'Presets & packs', icon: PackageOpen },
       ],
@@ -463,6 +466,7 @@ export function LauncherShell() {
   // dès qu'un thème intégré est choisi ailleurs dans le launcher.
   useEffect(() => {
     restoreSavedThemeDom();
+    applyShopPacksToDom();
     const unsubscribe = useThemeStore.subscribe((state, previous) => {
       if (state.themeId === previous.themeId) return;
       const own = useOwnThemeStore.getState();
@@ -470,6 +474,7 @@ export function LauncherShell() {
       if (expected && state.themeId === expected) return;
       if (own.activeThemeId) useOwnThemeStore.setState({ activeThemeId: null });
       clearThemeExtras();
+      applyShopPacksToDom();
     });
     return unsubscribe;
   }, []);

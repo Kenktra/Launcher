@@ -162,6 +162,11 @@ const ThemeEditorPage = lazy(() =>
     default: module.ThemeEditorPage,
   })),
 );
+const ShopPage = lazy(() =>
+  import('./launcher/pages/shop/ShopPage').then((module) => ({
+    default: module.ShopPage,
+  })),
+);
 const NotificationsPage = lazy(() =>
   import('./launcher/pages/notifications/NotificationsPage').then((module) => ({
     default: module.NotificationsPage,
@@ -206,6 +211,7 @@ export default function App() {
             <Route path="widgets" element={<WidgetsPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="themes" element={<ThemeEditorPage />} />
+            <Route path="shop" element={<ShopPage />} />
             <Route path="studios" element={<StudiosLayout />}>
               <Route index element={<StudioDiscoverPage />} />
               <Route path="recruitment" element={<StudioRecruitmentPage />} />

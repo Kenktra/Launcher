@@ -5,6 +5,7 @@ import {
   Download,
   Palette,
   Plus,
+  Store,
   RotateCcw,
   Save,
   ShieldAlert,
@@ -44,6 +45,7 @@ import {
   restoreSavedThemeDom,
   useOwnThemeStore,
 } from '@/launcher/themes/store';
+import { useShopStore } from '@/launcher/shop/store';
 
 function ColorField({
   label,
@@ -201,6 +203,33 @@ export function ThemeEditorPage() {
       pushToast({ tone: 'success', title: 'Thème enregistré', description: `${name} est conservé pour ce compte local.` });
     }
     return result.id;
+  };
+
+  const handlePublishToShop = () => {
+    const id = handleSave(false);
+    if (!id) return;
+    const theme = useOwnThemeStore.getState().themes.find((entry) => entry.id === id);
+    if (!theme) return;
+    const result = useShopStore.getState().publish(
+      {
+        kind: 'themes',
+        name: theme.name,
+        author: theme.author || profile?.displayName || 'Boss',
+        description: theme.description,
+        version: '1.0.0',
+        payload: { theme: { name: theme.name, description: theme.description, author: theme.author, style: theme.style } },
+      },
+      { pseudo: profile?.pseudo ?? 'local', isAdmin: false },
+    );
+    pushToast(
+      result.ok
+        ? {
+            tone: 'success',
+            title: result.updated ? 'Publication mise à jour dans la boutique' : 'Thème publié dans la boutique',
+            description: `${theme.name} est visible dans la boutique locale sur cet appareil.`,
+          }
+        : { tone: 'error', title: 'Publication impossible', description: result.error },
+    );
   };
 
   const handleExport = () => {
@@ -569,6 +598,14 @@ export function ThemeEditorPage() {
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.05] px-3 py-2 text-xs font-medium text-ink-primary hover:bg-white/[0.09] disabled:opacity-40"
             >
               <Save className="h-3.5 w-3.5" aria-hidden="true" /> Enregistrer
+            </button>
+            <button
+              type="button"
+              disabled={!report.ok || !name.trim()}
+              onClick={handlePublishToShop}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 px-3 py-2 text-xs font-medium text-ink-secondary hover:bg-white/[0.06] disabled:opacity-40"
+            >
+              <Store className="h-3.5 w-3.5" aria-hidden="true" /> Publier dans la boutique
             </button>
             <button
               type="button"
