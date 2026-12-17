@@ -60,7 +60,7 @@ export function ModalDialog({
       ref={dialogRef}
       aria-labelledby={titleId}
       aria-describedby={description ? descId : undefined}
-      className={`liquid-glass-panel w-full ${maxWidthClass} rounded-2xl border border-white/18 bg-surface text-ink-primary shadow-2xl`}
+      className={`spring-pop liquid-glass-panel w-full ${maxWidthClass} rounded-2xl border border-white/18 bg-surface text-ink-primary shadow-2xl`}
     >
       <div className="flex flex-col max-h-[88vh]">
         <div className="flex items-start justify-between gap-4 border-b border-white/10 px-6 py-4">

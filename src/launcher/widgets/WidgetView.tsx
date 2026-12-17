@@ -22,6 +22,7 @@ import { BUILTIN_WIDGETS, SHORTCUT_APPS, builtinWidget, shortcutApp } from './ca
 import { widgetMeta, useWidgetStore, type WidgetInstance, type WidgetMeta } from './store';
 import { CommunityWidgetFrame } from './CommunityWidgetFrame';
 import { ContextMenu } from './ContextMenu';
+import { triggerHaptic } from '@/launcher/motion/haptics';
 
 const SINGLE_INSTANCE = new Set(['clock', 'timer', 'stopwatch', 'weather']);
 
@@ -723,11 +724,13 @@ export function WidgetCard({
       draggable
       onDragStart={(event) => {
         event.dataTransfer?.setData('text/plain', instance.id);
+        triggerHaptic('selection');
         onDragStart?.();
       }}
       onDragOver={(event) => event.preventDefault()}
       onDrop={(event) => {
         event.preventDefault();
+        triggerHaptic('light');
         onDrop?.();
       }}
       onContextMenu={(event) => {
@@ -735,7 +738,7 @@ export function WidgetCard({
         setMenu({ x: event.clientX, y: event.clientY });
       }}
       style={{ gridColumn: `span ${instance.w} / span ${instance.w}` }}
-      className="liquid-glass-panel flex min-w-0 flex-col rounded-2xl border border-white/10 bg-white/[0.035] p-3"
+      className="widget-card liquid-glass-panel flex min-w-0 flex-col rounded-2xl border border-white/10 bg-white/[0.035] p-3"
     >
       <header className="flex items-center gap-1.5">
         <Icon className="h-3.5 w-3.5 shrink-0 text-accent" strokeWidth={1.8} aria-hidden="true" />

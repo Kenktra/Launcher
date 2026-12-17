@@ -44,6 +44,8 @@ import { useThemeStore } from '@/stores/themeStore';
 import { bridge } from '../bridge';
 import { useLauncherStore } from '../store';
 import { useAccountPreferences, useAccountPreferencesStore } from '../accountPreferences';
+import { useMotionStore } from '../motion/store';
+import { hapticsSupported } from '../motion/haptics';
 import { useGuideStore } from '../mascot/guideStore';
 import {
   canSelfUpdate,
@@ -1566,6 +1568,12 @@ export function SettingsPage() {
   const saveSettings = useLauncherStore((state) => state.saveSettings);
   const platform = useLauncherStore((state) => state.platform);
   const activeTheme = useThemeStore((state) => state.activeTheme);
+  const hapticsEnabled = useMotionStore((state) => state.hapticsEnabled);
+  const springAnimations = useMotionStore((state) => state.springAnimations);
+  const visualFallback = useMotionStore((state) => state.visualFallback);
+  const setHapticsEnabled = useMotionStore((state) => state.setHapticsEnabled);
+  const setSpringAnimations = useMotionStore((state) => state.setSpringAnimations);
+  const setVisualFallback = useMotionStore((state) => state.setVisualFallback);
   const [update, setUpdate] = useState<UpdateCheck | null>(null);
   const [updateBusy, setUpdateBusy] = useState(false);
   const [updateError, setUpdateError] = useState<string | null>(null);
@@ -1685,6 +1693,62 @@ export function SettingsPage() {
               checked={settings.performanceMode}
               onChange={(event) => void saveSettings({ performanceMode: event.target.checked })}
               className="mt-0.5 h-5 w-5 accent-[var(--accent-primary)]"
+            />
+          </label>
+        </div>
+      </section>
+
+      <section
+        aria-label="Mouvement et retour haptique"
+        className="mt-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5"
+      >
+        <h2 className="text-sm font-semibold text-ink-primary">Mouvement & retour haptique</h2>
+        <p className="mt-1 text-xs text-ink-muted">
+          Animations à ressort discrètes et vibrations légères sur les appareils compatibles. Le réglage système « Réduire les animations » reste toujours respecté.
+        </p>
+        <div className="mt-4 space-y-3">
+          <label className="flex items-start justify-between gap-4">
+            <span>
+              <span className="block text-sm text-ink-primary">Animations à ressort</span>
+              <span className="block text-xs text-ink-muted">Fenêtres, menus, panneaux, cartes et notifications avec une inertie naturelle.</span>
+            </span>
+            <input
+              type="checkbox"
+              checked={springAnimations}
+              onChange={(event) => setSpringAnimations(event.target.checked)}
+              className="mt-0.5 h-5 w-5 accent-[var(--accent-primary)]"
+              aria-label="Animations à ressort"
+            />
+          </label>
+          <label className="flex items-start justify-between gap-4">
+            <span>
+              <span className="block text-sm text-ink-primary">Retour haptique</span>
+              <span className="block text-xs text-ink-muted">
+                Vibrations légères : validation, déplacement, notification, erreur, réussite.{' '}
+                {hapticsSupported()
+                  ? 'Vibration disponible sur cet appareil.'
+                  : 'Vibration non disponible sur cet appareil : aucune vibration n’est simulée.'}
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              checked={hapticsEnabled}
+              onChange={(event) => setHapticsEnabled(event.target.checked)}
+              className="mt-0.5 h-5 w-5 accent-[var(--accent-primary)]"
+              aria-label="Retour haptique"
+            />
+          </label>
+          <label className="flex items-start justify-between gap-4">
+            <span>
+              <span className="block text-sm text-ink-primary">Alternative visuelle aux vibrations</span>
+              <span className="block text-xs text-ink-muted">Un point discret apparaît quand une vibration est demandée mais que l’appareil ne la prend pas en charge.</span>
+            </span>
+            <input
+              type="checkbox"
+              checked={visualFallback}
+              onChange={(event) => setVisualFallback(event.target.checked)}
+              className="mt-0.5 h-5 w-5 accent-[var(--accent-primary)]"
+              aria-label="Alternative visuelle aux vibrations"
             />
           </label>
         </div>

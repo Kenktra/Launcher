@@ -1,0 +1,218 @@
+/* Animations physiques (ressort) et retour haptique visuel. */
+
+:root {
+  --motion-spring: cubic-bezier(0.22, 1.28, 0.36, 1);
+  --motion-spring-soft: cubic-bezier(0.3, 1.08, 0.4, 1);
+  --motion-spring-duration: 0.34s;
+}
+
+@keyframes onyx-spring-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes onyx-spring-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+  62% {
+    opacity: 1;
+    transform: scale(1.015);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes onyx-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes onyx-haptic-fallback {
+  0% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+.spring-in {
+  animation: onyx-spring-in var(--motion-spring-duration) var(--motion-spring) both;
+}
+
+.spring-pop {
+  animation: onyx-spring-pop 0.32s var(--motion-spring) both;
+}
+
+.context-menu-spring {
+  animation: onyx-menu-in 0.2s var(--motion-spring) both;
+  transform-origin: top left;
+}
+
+.toast-spring {
+  animation: onyx-spring-in 0.3s var(--motion-spring) both;
+}
+
+.page-spring {
+  animation: onyx-spring-in 0.28s var(--motion-spring-soft) both;
+}
+
+.widget-card {
+  transition:
+    transform 0.32s var(--motion-spring),
+    box-shadow 0.32s var(--motion-spring-soft),
+    border-color 0.2s ease;
+}
+
+.widget-card:hover {
+  transform: translateY(-1px);
+}
+
+.widget-card:active {
+  transform: scale(0.985);
+}
+
+.library-cover-card {
+  transition:
+    transform 0.3s var(--motion-spring),
+    box-shadow 0.3s var(--motion-spring-soft),
+    border-color 0.2s ease;
+}
+
+.library-cover-card:active {
+  transform: scale(0.975);
+}
+
+.press-spring {
+  transition:
+    transform 0.18s var(--motion-spring),
+    background-color 0.18s ease,
+    color 0.18s ease;
+}
+
+.press-spring:active {
+  transform: scale(0.96);
+}
+
+dialog[open] {
+  animation: onyx-spring-pop 0.28s var(--motion-spring) both;
+}
+
+.haptic-fallback-dot {
+  display: inline-flex;
+  height: 1.75rem;
+  width: 1.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(20, 22, 28, 0.85);
+  color: var(--text-primary, #f5f7fa);
+  font-size: 0.8rem;
+  font-weight: 700;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  animation: onyx-haptic-fallback 0.52s ease-out both;
+}
+
+/* Animations désactivées par l'utilisateur. */
+html.no-spring .spring-in,
+html.no-spring .spring-pop,
+html.no-spring .context-menu-spring,
+html.no-spring .toast-spring,
+html.no-spring .page-spring,
+html.no-spring dialog[open],
+html.no-spring .haptic-fallback-dot {
+  animation: none !important;
+}
+
+html.no-spring .widget-card,
+html.no-spring .library-cover-card,
+html.no-spring .press-spring {
+  transition: none !important;
+}
+
+html.no-spring .widget-card:hover,
+html.no-spring .widget-card:active,
+html.no-spring .library-cover-card:active,
+html.no-spring .press-spring:active {
+  transform: none !important;
+}
+
+/* Respect du réglage système et du mode « Réduire les animations ». */
+html.reduce-motion .spring-in,
+html.reduce-motion .spring-pop,
+html.reduce-motion .context-menu-spring,
+html.reduce-motion .toast-spring,
+html.reduce-motion .page-spring,
+html.reduce-motion dialog[open],
+html.reduce-motion .haptic-fallback-dot {
+  animation: none !important;
+}
+
+html.reduce-motion .widget-card,
+html.reduce-motion .library-cover-card,
+html.reduce-motion .press-spring {
+  transition: none !important;
+}
+
+html.reduce-motion .widget-card:hover,
+html.reduce-motion .widget-card:active,
+html.reduce-motion .library-cover-card:active,
+html.reduce-motion .press-spring:active {
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spring-in,
+  .spring-pop,
+  .context-menu-spring,
+  .toast-spring,
+  .page-spring,
+  dialog[open],
+  .haptic-fallback-dot {
+    animation: none !important;
+  }
+  .widget-card,
+  .library-cover-card,
+  .press-spring {
+    transition: none !important;
+  }
+}
+
+/* Mode Lite : on garde les retours instantanés, sans ressort. */
+html.lite-mode .spring-in,
+html.lite-mode .spring-pop,
+html.lite-mode .context-menu-spring,
+html.lite-mode .toast-spring,
+html.lite-mode .page-spring,
+html.lite-mode dialog[open] {
+  animation: none !important;
+}
+
+html.lite-mode .widget-card,
+html.lite-mode .library-cover-card,
+html.lite-mode .press-spring {
+  transition: none !important;
+}

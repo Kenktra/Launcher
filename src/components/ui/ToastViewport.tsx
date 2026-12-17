@@ -44,7 +44,7 @@ export function ToastViewport() {
           <div
             key={toast.id}
             role={toast.tone === 'error' ? 'alert' : 'status'}
-            className={`liquid-glass-panel pointer-events-auto flex items-start gap-3 rounded-xl border ${cfg.border} bg-surface/95 p-3.5 shadow-xl backdrop-blur-xl`}
+            className={`toast-spring liquid-glass-panel pointer-events-auto flex items-start gap-3 rounded-xl border ${cfg.border} bg-surface/95 p-3.5 shadow-xl backdrop-blur-xl`}
           >
             <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${cfg.iconColor}`} strokeWidth={1.75} aria-hidden="true" />
             <div className="min-w-0 flex-1">

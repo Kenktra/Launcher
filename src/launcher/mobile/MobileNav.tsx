@@ -7,6 +7,7 @@ import {
   mobileShortcut,
   useMobileStore,
 } from './mobileStore';
+import { triggerHaptic } from '@/launcher/motion/haptics';
 import './mobile.css';
 
 /** Barre de navigation inférieure : tout est dans le tiers inférieur (pouce). */
@@ -30,29 +31,35 @@ export function MobileBottomNav({
       className="mobile-bottom-nav fixed inset-x-0 bottom-0 z-40 border-t border-white/10 bg-base/92 px-2 pt-1.5 backdrop-blur-xl lg:hidden"
     >
       <div className="mx-auto flex max-w-lg items-end gap-1">
-        <NavLink to="/" end className={({ isActive }) => itemClass(isActive)}>
+        <NavLink to="/" end onClick={() => triggerHaptic('selection')} className={({ isActive }) => itemClass(isActive)}>
           <Home className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
           <span>Accueil</span>
         </NavLink>
-        <NavLink to="/library" className={({ isActive }) => itemClass(isActive)}>
+        <NavLink to="/library" onClick={() => triggerHaptic('selection')} className={({ isActive }) => itemClass(isActive)}>
           <Library className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
           <span>Bibliothèque</span>
         </NavLink>
         <button
           type="button"
-          onClick={onOpenSearch}
+          onClick={() => {
+            triggerHaptic('light');
+            onOpenSearch();
+          }}
           aria-label="Rechercher"
           className="mobile-nav-search -mt-5 inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-accent text-accent-contrast shadow-lg transition-transform active:scale-95"
         >
           <Search className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
         </button>
-        <NavLink to="/downloads" aria-label="Téléchargements" className={({ isActive }) => itemClass(isActive)}>
+        <NavLink to="/downloads" aria-label="Téléchargements" onClick={() => triggerHaptic('selection')} className={({ isActive }) => itemClass(isActive)}>
           <Download className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
           <span>Téléch.</span>
         </NavLink>
         <button
           type="button"
-          onClick={onOpenMore}
+          onClick={() => {
+            triggerHaptic('light');
+            onOpenMore();
+          }}
           aria-label="Plus"
           aria-haspopup="dialog"
           aria-expanded={moreOpen}

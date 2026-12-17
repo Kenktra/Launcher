@@ -5,6 +5,7 @@ import {
   useContextMenuStore,
   type ContextMenuContext,
 } from './contextMenus';
+import { triggerHaptic } from '@/launcher/motion/haptics';
 
 /**
  * Menu contextuel personnalisable. Seules les actions activées par
@@ -54,7 +55,7 @@ export function ContextMenu({
       aria-label="Menu contextuel"
       data-testid={`context-menu-${context}`}
       style={{ left, top }}
-      className="fixed z-[95] w-60 overflow-hidden rounded-xl border border-white/15 bg-base/95 p-1 shadow-2xl backdrop-blur-xl"
+      className="context-menu-spring fixed z-[95] w-60 overflow-hidden rounded-xl border border-white/15 bg-base/95 p-1 shadow-2xl backdrop-blur-xl"
     >
       {items.map((action) => (
         <button
@@ -62,6 +63,7 @@ export function ContextMenu({
           type="button"
           role="menuitem"
           onClick={() => {
+            triggerHaptic('light');
             actions[action.id]?.();
             onClose();
           }}

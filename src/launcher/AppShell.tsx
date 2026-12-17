@@ -60,6 +60,9 @@ import {
 } from './notifications/NotificationCenter';
 import { useNotificationsStore } from './notifications/store';
 import { notifyLauncher } from './notifications/service';
+import { HapticFeedbackHost } from './motion/HapticFeedbackHost';
+import { useMotionStore } from './motion/store';
+import './motion/motion.css';
 import { APP_DISPLAY_VERSION, HOST_TEST_BUILD } from '@/config/env';
 
 const SHELL_STYLES = `
@@ -405,6 +408,7 @@ export function LauncherShell() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const notificationsAccount = profile?.pseudo ?? 'local';
+  const springAnimations = useMotionStore((state) => state.springAnimations);
   const preferences = usePreferences();
   const miniMode = preferences.appearance.miniMode;
   const navigationWidth = miniMode
@@ -445,6 +449,11 @@ export function LauncherShell() {
       document.documentElement.classList.remove('reduce-motion', 'performance-mode');
     };
   }, [reducedMotion, settings.performanceMode]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('no-spring', !springAnimations);
+    return () => document.documentElement.classList.remove('no-spring');
+  }, [springAnimations]);
 
   useEffect(() => {
     setMoreOpen(false);
@@ -633,8 +642,9 @@ export function LauncherShell() {
 
       <main id="main-content" tabIndex={-1} className={`relative z-10 min-h-dvh ${mainPadding}`}>
         <div
+          key={screenKey}
           data-screen={screenKey}
-          className="mobile-thumb-main mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8"
+          className="mobile-thumb-main page-spring mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8"
         >
           <Suspense fallback={<LoadingScreen label="Chargement de la page…" />}>
             <Outlet />
@@ -668,6 +678,7 @@ export function LauncherShell() {
         }}
         onOpenWidgets={() => navigate('/widgets')}
       />
+      <HapticFeedbackHost />
       <GuideMascot hidden={moreOpen || paletteOpen || notificationsOpen} />
       <DedSecEasterEgg />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
