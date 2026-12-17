@@ -8,6 +8,7 @@ import {
 } from '@/stores/themeStore';
 import { useToastStore } from '@/stores/toastStore';
 import { BACKGROUND_PAGES } from '../backgrounds/catalog';
+import { useOwnThemeStore } from '../themes/store';
 
 export type BorderStyle = 'none' | 'solid' | 'dashed' | 'dotted' | 'double';
 export type ShadowPreset = 'none' | 'soft' | 'strong';
@@ -173,6 +174,9 @@ function applyDedsecBackdrop(baseThemeId: string): void {
 }
 
 function applyAccountTheme(account: AccountThemeState): void {
+  // Un thème personnel de l'éditeur de thèmes reste prioritaire : la
+  // synchronisation du compte ne doit pas l'écraser au démarrage.
+  if (useOwnThemeStore.getState().activeThemeId) return;
   const custom = account.customThemes.find((theme) => theme.id === account.selectedThemeId);
   const themeStore = useThemeStore.getState();
   if (custom) {

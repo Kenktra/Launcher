@@ -16,6 +16,7 @@ import {
   Library,
   Lock,
   PackageOpen,
+  Palette,
   Puzzle,
   Radar,
   Rocket,
@@ -66,6 +67,12 @@ import { LiteBadge } from './lite/LiteBadge';
 import { isLiteActive, useLiteActive, useLiteStore } from './lite/store';
 import { subscribeBatteryInfo } from './lite/battery';
 import { useWidgetStore } from './widgets/store';
+import {
+  THEME_ID_PREFIX,
+  clearThemeExtras,
+  restoreSavedThemeDom,
+  useOwnThemeStore,
+} from './themes/store';
 import './motion/motion.css';
 import './lite/lite.css';
 import { APP_DISPLAY_VERSION, HOST_TEST_BUILD } from '@/config/env';
@@ -196,6 +203,7 @@ function SidebarContent({
       label: 'Personnaliser',
       items: [
         { to: '/widgets', label: 'Widgets & menus', icon: Puzzle },
+        { to: '/themes', label: 'Thèmes', icon: Palette },
         { to: '/notifications', label: 'Notifications', icon: Bell },
         { to: '/presets', label: 'Presets & packs', icon: PackageOpen },
       ],
@@ -450,6 +458,21 @@ export function LauncherShell() {
   useEffect(() => {
     syncCssVariables();
   }, [syncCssVariables]);
+
+  // Restaure le thème personnel actif au démarrage et nettoie ses attributs
+  // dès qu'un thème intégré est choisi ailleurs dans le launcher.
+  useEffect(() => {
+    restoreSavedThemeDom();
+    const unsubscribe = useThemeStore.subscribe((state, previous) => {
+      if (state.themeId === previous.themeId) return;
+      const own = useOwnThemeStore.getState();
+      const expected = own.activeThemeId ? `${THEME_ID_PREFIX}${own.activeThemeId}` : null;
+      if (expected && state.themeId === expected) return;
+      if (own.activeThemeId) useOwnThemeStore.setState({ activeThemeId: null });
+      clearThemeExtras();
+    });
+    return unsubscribe;
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle('reduce-motion', Boolean(reducedMotion));

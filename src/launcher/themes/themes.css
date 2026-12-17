@@ -1,0 +1,85 @@
+/* Styles choisis dans l'éditeur de thèmes (attributs posés sur <html>). */
+
+/* Boutons */
+html[data-theme-button='pill'] main button,
+html[data-theme-button='pill'] aside button,
+html[data-theme-button='pill'] .liquid-glass-button {
+  border-radius: 999px !important;
+}
+
+html[data-theme-button='square'] main button,
+html[data-theme-button='square'] aside button,
+html[data-theme-button='square'] .liquid-glass-button {
+  border-radius: 4px !important;
+}
+
+html[data-theme-button='outline'] main button,
+html[data-theme-button='outline'] aside button {
+  background-color: transparent !important;
+  border-color: var(--accent-primary) !important;
+}
+
+/* Widgets */
+html[data-theme-widget='solid'] .widget-card {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: var(--bg-surface) !important;
+}
+
+html[data-theme-widget='outline'] .widget-card {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: transparent !important;
+  border-color: var(--border-strong) !important;
+  box-shadow: none !important;
+}
+
+/* Notifications */
+html[data-theme-notification='solid'] .toast-spring {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: var(--bg-surface) !important;
+}
+
+html[data-theme-notification='minimal'] .toast-spring {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: var(--bg-base) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Icônes */
+html[data-theme-icons='bold'] .lucide {
+  stroke-width: 2.3;
+}
+
+html[data-theme-icons='minimal'] .lucide {
+  stroke-width: 1.4;
+  opacity: 0.86;
+}
+
+/* Niveau d'animation du thème */
+html[data-theme-animation='subtle'] {
+  --motion-spring-duration: 0.22s;
+}
+
+html[data-theme-animation='subtle'] .page-spring,
+html[data-theme-animation='subtle'] .toast-spring {
+  animation-duration: 0.2s !important;
+}
+
+html[data-theme-animation='none'] .page-spring,
+html[data-theme-animation='none'] .spring-in,
+html[data-theme-animation='none'] .spring-pop,
+html[data-theme-animation='none'] .context-menu-spring,
+html[data-theme-animation='none'] .toast-spring,
+html[data-theme-animation='none'] dialog[open] {
+  animation: none !important;
+}
+
+html[data-theme-animation='none'] .widget-card,
+html[data-theme-animation='none'] .library-cover-card,
+html[data-theme-animation='none'] .press-spring {
+  transition: none !important;
+}
