@@ -21,8 +21,6 @@ import {
   Glasses,
   HardDrive,
   Image as ImageIcon,
-  LayoutGrid,
-  List,
   Loader2,
   Lock,
   LogIn,
@@ -68,6 +66,13 @@ import {
   formatRelativeDate,
 } from '../components';
 import { GameRowCard } from '../components/GameRow';
+import { CoverCard, LibraryLayoutBar, cardGridClass, coverGridClass } from '../library/LibraryViews';
+import {
+  activeLayoutOf,
+  applyLayoutOrder,
+  useLibraryLayoutStore,
+  type LibraryLayoutView,
+} from '../library/layoutStore';
 import { OnyxMark } from '../brand/OnyxLogo';
 import { OnyxBubble, OnyxMascot } from '../mascot/OnyxMascot';
 import type { AppSettings, LocalGame, Platform, ScanGame, ScanStatus } from '../types';
@@ -491,9 +496,25 @@ export function LibraryPage() {
   const toggleGameInCollection = usePreferencesStore((state) => state.toggleGameInCollection);
   const [query, setQuery] = useState('');
   const [platform, setPlatform] = useState<'all' | Platform>('all');
-  const [sort, setSort] = useState<'recent' | 'title' | 'playtime' | 'added' | 'lastPlayed'>(
+  const [sort, setSort] = useState<'recent' | 'title' | 'playtime' | 'added' | 'lastPlayed' | 'custom'>(
     'recent',
   );
+  const layout = useLibraryLayoutStore(activeLayoutOf);
+  const layouts = useLibraryLayoutStore((state) => state.layouts);
+  const setActiveLayout = useLibraryLayoutStore((state) => state.setActiveLayout);
+  const createLayout = useLibraryLayoutStore((state) => state.createLayout);
+  const deleteLayout = useLibraryLayoutStore((state) => state.deleteLayout);
+  const setLayoutView = useLibraryLayoutStore((state) => state.setView);
+  const setCardSize = useLibraryLayoutStore((state) => state.setCardSize);
+  const toggleInfo = useLibraryLayoutStore((state) => state.toggleInfo);
+  const reorderLayout = useLibraryLayoutStore((state) => state.reorder);
+  const moveGameLayout = useLibraryLayoutStore((state) => state.moveGame);
+  const togglePinnedLayout = useLibraryLayoutStore((state) => state.togglePinned);
+  const hideGameLayout = useLibraryLayoutStore((state) => state.hideGame);
+  const unhideGameLayout = useLibraryLayoutStore((state) => state.unhideGame);
+  const [showHidden, setShowHidden] = useState(false);
+  const [organizing, setOrganizing] = useState(false);
+  const [draggedId, setDraggedId] = useState<string | null>(null);
   const [collectionId, setCollectionId] = useState<string>('all');
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [visibleCount, setVisibleCount] = useState(preferences.library.pageSize);
@@ -525,26 +546,33 @@ export function LibraryPage() {
         new Date(a.lastLaunchedAt || a.addedAt).getTime()
       );
     };
-    return games
+    const list = games
       .filter((game) => (platform === 'all' ? true : game.platform === platform))
       .filter((game) => (favoritesOnly ? game.favorite : true))
       .filter((game) => (activeCollection ? activeCollection.gameIds.includes(game.id) : true))
       .filter((game) =>
         search ? `${game.title} ${game.platform}`.toLowerCase().includes(search) : true,
       )
+      .filter((game) => (showHidden ? true : !layout.hidden.includes(game.id)))
       .sort((a, b) => {
         if (preferences.library.favoritesFirst && a.favorite !== b.favorite) {
           return a.favorite ? -1 : 1;
         }
         return compare(a, b);
       });
+    // Les épinglés passent devant ; l'ordre personnalisé s'applique ensuite.
+    const arranged = applyLayoutOrder(list, layout, sort === 'custom');
+    if (!showHidden) return arranged;
+    return [...arranged.filter((game) => !layout.hidden.includes(game.id)), ...arranged.filter((game) => layout.hidden.includes(game.id))];
   }, [
     activeCollection,
     favoritesOnly,
     games,
+    layout,
     platform,
     preferences.library.favoritesFirst,
     query,
+    showHidden,
     sort,
   ]);
 
@@ -568,19 +596,27 @@ export function LibraryPage() {
     setCollectionId(created);
   };
 
-  const gridGap =
-    preferences.library.density === 'compact'
-      ? 'gap-2'
-      : preferences.library.density === 'spacious'
-        ? 'gap-4'
-        : 'gap-2.5';
-  const gridColumns =
-    preferences.library.density === 'compact'
-      ? 'xl:grid-cols-2 2xl:grid-cols-3'
-      : preferences.library.density === 'spacious'
-        ? 'xl:grid-cols-1 2xl:grid-cols-2'
-        : 'xl:grid-cols-2';
+  const gridGap = layout.cardSize === 'sm' ? 'gap-2' : layout.cardSize === 'lg' ? 'gap-4' : 'gap-2.5';
   const managesCollection = activeCollection !== null;
+  const hiddenCount = games.filter((game) => layout.hidden.includes(game.id)).length;
+  const changeView = (view: LibraryLayoutView) => {
+    setLayoutView(view);
+    updateLibrary('library', { view: view === 'list' ? 'list' : 'grid' });
+  };
+  const moveInLayout = (gameId: string, direction: 'up' | 'down') => {
+    moveGameLayout(gameId, direction, shown.map((game) => game.id));
+    setSort('custom');
+  };
+  const dropOn = (targetId: string) => {
+    if (!draggedId || draggedId === targetId) return;
+    const base = shown.map((game) => game.id).filter((id) => id !== draggedId);
+    const targetIndex = base.indexOf(targetId);
+    if (targetIndex < 0) return;
+    base.splice(targetIndex, 0, draggedId);
+    reorderLayout(base);
+    setSort('custom');
+    setDraggedId(null);
+  };
 
   const launch = (id: string) => {
     const game = games.find((item) => item.id === id);
@@ -638,7 +674,7 @@ export function LibraryPage() {
           <select
             value={sort}
             onChange={(event) =>
-              setSort(event.target.value as 'recent' | 'title' | 'playtime' | 'added' | 'lastPlayed')
+              setSort(event.target.value as 'recent' | 'title' | 'playtime' | 'added' | 'lastPlayed' | 'custom')
             }
             className="rounded-lg border border-white/12 bg-base px-3 py-2 text-sm text-ink-primary outline-none"
             aria-label="Trier"
@@ -648,36 +684,25 @@ export function LibraryPage() {
             <option value="lastPlayed">Dernier lancement</option>
             <option value="title">Titre</option>
             <option value="playtime">Temps de jeu</option>
+            <option value="custom">Ordre personnalisé</option>
           </select>
-          <div className="flex shrink-0 rounded-lg border border-white/12 bg-black/20 p-0.5">
-            <button
-              type="button"
-              onClick={() => updateLibrary('library', { view: 'grid' })}
-              aria-pressed={preferences.library.view === 'grid'}
-              aria-label="Vue en grille"
-              className={`inline-flex h-8 w-9 items-center justify-center rounded-md transition-colors ${
-                preferences.library.view === 'grid'
-                  ? 'bg-accent/15 text-accent'
-                  : 'text-ink-muted hover:text-ink-primary'
-              }`}
-            >
-              <LayoutGrid className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              onClick={() => updateLibrary('library', { view: 'list' })}
-              aria-pressed={preferences.library.view === 'list'}
-              aria-label="Vue en liste compacte"
-              className={`inline-flex h-8 w-9 items-center justify-center rounded-md transition-colors ${
-                preferences.library.view === 'list'
-                  ? 'bg-accent/15 text-accent'
-                  : 'text-ink-muted hover:text-ink-primary'
-              }`}
-            >
-              <List className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-            </button>
-          </div>
         </div>
+
+        <LibraryLayoutBar
+          layout={layout}
+          layouts={layouts}
+          hiddenCount={hiddenCount}
+          showHidden={showHidden}
+          organizing={organizing}
+          onSelectLayout={setActiveLayout}
+          onCreateLayout={(name) => Boolean(createLayout(name, true))}
+          onDeleteLayout={deleteLayout}
+          onSetView={changeView}
+          onSetCardSize={setCardSize}
+          onToggleInfo={toggleInfo}
+          onToggleShowHidden={() => setShowHidden((current) => !current)}
+          onToggleOrganizing={() => setOrganizing((current) => !current)}
+        />
 
         <div className="flex flex-wrap items-center gap-1.5">
           <button
@@ -809,7 +834,7 @@ export function LibraryPage() {
           description={games.length === 0 ? 'Ajoute ton premier jeu ou utilise le scan pour découvrir les jeux installés.' : 'Essaie une autre recherche ou retire les filtres.'}
           action={games.length === 0 ? <Link to="/add" className="rounded-lg bg-accent px-3 py-2 text-sm font-semibold text-accent-contrast">Ajouter un jeu</Link> : undefined}
         />
-      ) : preferences.library.view === 'list' ? (
+      ) : layout.view === 'list' ? (
         <div className="space-y-2">
           {shown.map((game) => {
             const inCollection = activeCollection?.gameIds.includes(game.id) ?? false;
@@ -887,28 +912,92 @@ export function LibraryPage() {
             );
           })}
         </div>
+      ) : layout.view === 'covers' ? (
+        <div data-testid="library-covers" className={`grid ${gridGap} ${coverGridClass(layout.cardSize)}`}>
+          {shown.map((game, index) => (
+            <CoverCard
+              key={game.id}
+              game={game}
+              layout={layout}
+              hidden={layout.hidden.includes(game.id)}
+              pinned={layout.pinned.includes(game.id)}
+              organizing={organizing}
+              canMoveUp={index > 0}
+              canMoveDown={index < shown.length - 1}
+              onLaunch={() => launch(game.id)}
+              onToggleFavorite={() => void toggleFavorite(game.id)}
+              onTogglePin={() => togglePinnedLayout(game.id)}
+              onHide={() => hideGameLayout(game.id)}
+              onUnhide={() => unhideGameLayout(game.id)}
+              onMoveUp={() => moveInLayout(game.id, 'up')}
+              onMoveDown={() => moveInLayout(game.id, 'down')}
+              onDragStart={() => setDraggedId(game.id)}
+              onDrop={() => dropOn(game.id)}
+            />
+          ))}
+        </div>
       ) : (
-        <div className={`grid ${gridGap} ${gridColumns}`}>
+        <div className={`grid ${gridGap} ${cardGridClass(layout.cardSize)}`}>
           {shown.map((game) => {
             const inCollection = activeCollection?.gameIds.includes(game.id) ?? false;
+            const pinned = layout.pinned.includes(game.id);
             return (
-              <GameRowCard
-                key={game.id}
-                game={game}
-                compact={preferences.library.density === 'compact'}
-                onLaunch={() => launch(game.id)}
-                onToggleFavorite={() => void toggleFavorite(game.id)}
-                onRemove={() => setRemoveId(game.id)}
-                onSetCover={() => void changeCover(game.id)}
-                collection={
-                  managesCollection
-                    ? {
-                        active: inCollection,
-                        onToggle: () => toggleGameInCollection(activeCollection!.id, game.id),
-                      }
-                    : undefined
-                }
-              />
+              <div key={game.id} className="min-w-0">
+                <GameRowCard
+                  game={game}
+                  compact={preferences.library.density === 'compact' || layout.cardSize === 'sm'}
+                  onLaunch={() => launch(game.id)}
+                  onToggleFavorite={() => void toggleFavorite(game.id)}
+                  onRemove={() => setRemoveId(game.id)}
+                  onSetCover={() => void changeCover(game.id)}
+                  collection={
+                    managesCollection
+                      ? {
+                          active: inCollection,
+                          onToggle: () => toggleGameInCollection(activeCollection!.id, game.id),
+                        }
+                      : undefined
+                  }
+                />
+                <div className="mt-1 flex flex-wrap items-center gap-1.5 px-1">
+                  <button
+                    type="button"
+                    onClick={() => togglePinnedLayout(game.id)}
+                    className="rounded-md border border-white/10 px-1.5 py-0.5 text-[10px] text-ink-muted hover:text-ink-primary"
+                  >
+                    {pinned ? 'Désépingler' : 'Épingler'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      layout.hidden.includes(game.id)
+                        ? unhideGameLayout(game.id)
+                        : hideGameLayout(game.id)
+                    }
+                    className="rounded-md border border-white/10 px-1.5 py-0.5 text-[10px] text-ink-muted hover:text-ink-primary"
+                  >
+                    {layout.hidden.includes(game.id) ? 'Afficher' : 'Masquer'}
+                  </button>
+                  {organizing ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => moveInLayout(game.id, 'up')}
+                        className="rounded-md border border-white/10 px-1.5 py-0.5 text-[10px] text-ink-muted hover:text-ink-primary"
+                      >
+                        Monter
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => moveInLayout(game.id, 'down')}
+                        className="rounded-md border border-white/10 px-1.5 py-0.5 text-[10px] text-ink-muted hover:text-ink-primary"
+                      >
+                        Descendre
+                      </button>
+                    </>
+                  ) : null}
+                </div>
+              </div>
             );
           })}
         </div>

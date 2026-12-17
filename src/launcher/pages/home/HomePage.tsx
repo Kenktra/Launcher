@@ -30,6 +30,7 @@ import { requestGameLaunch } from '@/launcher/LaunchCountdown';
 import { useCommunityStore } from '@/launcher/community/store';
 import type { PublicProfile } from '@/launcher/community/types';
 import { OnyxMascot, useOnyxLine } from '@/launcher/mascot/OnyxMascot';
+import { activeLayoutOf, useLibraryLayoutStore } from '@/launcher/library/layoutStore';
 import type { LocalGame } from '@/launcher/types';
 
 function isScriptPath(gamePath: unknown): boolean {
@@ -127,26 +128,38 @@ export function HomePage() {
   const [pendingRemove, setPendingRemove] = useState<string | null>(null);
 
   const homeLine = useOnyxLine(games.length === 0 ? 'homeEmpty' : 'home');
+  const layout = useLibraryLayoutStore(activeLayoutOf);
+  const visibleGames = useMemo(
+    () => games.filter((game) => !layout.hidden.includes(game.id)),
+    [games, layout.hidden],
+  );
   const lastSession = preferences.data.lastSession;
-  const continueGame = lastSession ? games.find((game) => game.id === lastSession.gameId) : null;
+  const continueGame = lastSession ? visibleGames.find((game) => game.id === lastSession.gameId) : null;
 
-  const favorites = games.filter((game) => game.favorite).length;
-  const totalPlaytime = games.reduce((sum, game) => sum + game.playtimeSeconds, 0);
+  const favorites = visibleGames.filter((game) => game.favorite).length;
+  const totalPlaytime = visibleGames.reduce((sum, game) => sum + game.playtimeSeconds, 0);
 
   const recent = useMemo(
     () =>
-      [...games]
+      [...visibleGames]
         .sort((a, b) => {
           const aDate = new Date(a.lastLaunchedAt || a.addedAt).getTime();
           const bDate = new Date(b.lastLaunchedAt || b.addedAt).getTime();
           return bDate - aDate;
         })
         .slice(0, 8),
-    [games],
+    [visibleGames],
   );
   const favoriteGames = useMemo(
-    () => games.filter((game) => game.favorite).slice(0, 8),
-    [games],
+    () => visibleGames.filter((game) => game.favorite).slice(0, 8),
+    [visibleGames],
+  );
+  const pinnedGames = useMemo(
+    () =>
+      layout.pinned
+        .map((id) => visibleGames.find((game) => game.id === id))
+        .filter((game): game is LocalGame => Boolean(game)),
+    [layout.pinned, visibleGames],
   );
 
   const me = snapshot?.me ?? null;
@@ -312,6 +325,18 @@ export function HomePage() {
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="min-w-0 space-y-6">
+          {pinnedGames.length > 0 ? (
+            <section>
+              <SectionHeading
+                title="Épinglés"
+                icon={<Sparkles className="h-4 w-4 text-accent" strokeWidth={1.8} aria-hidden="true" />}
+                linkTo="/library"
+                linkLabel="Gérer la bibliothèque"
+              />
+              <GameShelf ariaLabel="Jeux épinglés">{pinnedGames.map(renderRow)}</GameShelf>
+            </section>
+          ) : null}
+
           <section>
             <SectionHeading
               title="Reprendre"
