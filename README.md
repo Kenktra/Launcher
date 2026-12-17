@@ -57,14 +57,70 @@ le nouvel installateur manuellement.
 - **Identité Onyx Boot** : logo officiel (hexagone d’onyx facetté et découpe play),
   icônes de l’application et de l’installateur, écran de démarrage, connexion, barre
   latérale, notifications, métadonnées et documentation.
-- **Mascotte Onyx** : cristal d’onyx facetté qui appelle l’utilisateur « Boss », avec
-  plusieurs expressions et messages contextuels (accueil, connexion, chargement,
-  scanner, téléchargements, publication, erreurs, succès) sans répétition immédiate.
+- **Mascotte Onyx** : silhouette noire fidèle à la référence (costume, fedora, chemise
+  blanche, cravate noire, pince grise) qui appelle l’utilisateur « Boss ». Bibliothèque
+  de 10 expressions, 9 poses et 8 animations (SVG transparents, planches PNG 256 × 352,
+  manifeste `public/mascot/manifest.json`) et messages contextuels discrets (accueil,
+  connexion, chargement, téléchargements, scanner, publication, notifications, presets,
+  widgets, thèmes, visite guidée et profil actif). Les contextes de messages `launch`, `error`,
+  `success` et `update` sont définis dans `onyxMessages.ts` pour les prochains écrans
+  dédiés. Voir [`docs/MASCOT.md`](docs/MASCOT.md).
 - **Accueil allégé** : point de départ avec reprise de session, jeux récents, favoris,
   activité communautaire concise et accès rapides. Le reste vit sur les pages dédiées.
-- **Bibliothèque horizontale** : cartes de jeux horizontales (pochette 16:9, titre,
-  plateforme, temps de jeu, actions), rangées défilantes sur l’accueil, grille adaptative
-  dans la bibliothèque et le catalogue.
+- **Bibliothèque horizontale et personnalisable** : cartes de jeux horizontales
+  (pochette, titre, plateforme, temps de jeu, actions), rangées défilantes sur l’accueil,
+  grille compacte de pochettes dans la bibliothèque et le catalogue. Dispositions
+  enregistrées (grille, rangées, liste), taille des cartes, informations affichées,
+  collections, épinglage, réorganisation, masquage et catégories ; compatibles avec la
+  recherche et les actions existantes.
+- **Presets exportables et import sécurisé** : format JSON versionné (`onyx.preset`),
+  export avec nom, description et image de présentation, aperçu et comparaison avant
+  application, choix des sections, détection des composants manquants, retour à la
+  configuration précédente. Aucun code exécuté ; les widgets communautaires exigent des
+  permissions explicites. Voir [`docs/WIDGETS.md`](docs/WIDGETS.md).
+- **Widgets et menus contextuels** : horloge, calendrier, notes rapides, météo, minuteur,
+  chronomètre, statistiques de jeu, téléchargements, amis, système, raccourcis avec
+  dossiers (logo de l’application principale et minuscule indicateur de coin, liste au
+  clic), widgets communautaires exécutés dans un cadre isolé avec permissions, limites
+  de ressources et gestion d’erreurs. Menus contextuels sur les bords, la bibliothèque,
+  les widgets, les raccourcis et les notifications, avec actions réordonnables.
+- **Mobile à une main** : navigation inférieure dans la zone du pouce, panneaux qui
+  s’ouvrent depuis le bas, cibles tactiles agrandies, zones de sécurité, raccourcis
+  personnalisables (accueil, bibliothèque, catalogue, widgets, notifications, réglages…)
+  et adaptation aux orientations et tailles d’écran.
+- **Centre de notifications** : 16 catégories (les 14 demandées — téléchargements,
+  mises à jour, jeux, erreurs, amis, messages, publication, launcher, événements,
+  système — plus lancement de jeu et minuteur terminé), préférences par compte (son,
+  visuel, priorité, pause, horaires silencieux, desktop/mobile séparés), épinglage sur
+  l’accueil (déplaçable, réductible, fermable, expiration, action rapide).
+- **Animations à ressort et retour haptique** : transitions discrètes (fenêtres, menus,
+  panneaux, cartes, notifications, boutons), retour haptique réel uniquement si
+  l’appareil le prend en charge et s’il est activé, alternatives visuelles et respect de
+  « réduire les animations ».
+- **Mode Lite « zéro latence »** : activation manuelle ou automatique (seuil de batterie
+  modifiable, 15 % par défaut), réduction des fonds animés, flous, ombres et animations,
+  suspension des widgets secondaires, badge discret ; téléchargements, notifications
+  importantes, sauvegarde, sécurité, synchronisation et bibliothèque restent actifs.
+- **Thèmes personnalisés et boutique locale** : éditeur complet (couleurs principales et
+  secondaires, fonds, typographie, formes, boutons, transparence, flous, ombres, bordures,
+  animations, icônes, widgets, notifications) avec aperçu en temps réel, contrôle de
+  contraste WCAG et correction automatique. Boutique locale (`/shop`) avec 9 catégories,
+  publication réelle depuis « Publier une création » ou depuis l’éditeur de thèmes,
+  Presets & configurations, Widgets installés et Profils d’usage ; validation par
+  catégorie, aperçu réel, favoris, notes, signalements (2 comptes → attente de modération,
+  statut conservé si l’auteur met à jour), modération Super Admin, consentement explicite
+  pour les widgets et installateurs réels. **Gratuit uniquement** : aucun paiement ni
+  fausse publication ; les contenus sont stockés sur l’appareil, sans serveur
+  communautaire central.
+- **Profils d’usage et pilule de mode** : pilule discrète en haut de l’écran, changement
+  en un clic (Travail, Gaming, Minimal, Performance, Création, Personnalisé), profils
+  personnels (créer, capturer, dupliquer, renommer, supprimer, exporter/importer),
+  application immédiate des widgets, raccourcis, bibliothèque, notifications, animations,
+  fonds, applications favorites, affichage, performance et mode Lite.
+- **Recherche intelligente** : carte de résultat instantané avant les résultats classiques
+  (calculs sans `eval`, minuteurs, commandes internes), applications, jeux, paramètres,
+  widgets, raccourcis et fichiers autorisés de la bibliothèque, avec action rapide et
+  confirmation pour les actions sensibles.
 - **Scanner intelligent** : classification multi-indices (jeux, applications, logiciels,
   outils de développement, launchers, émulateurs, système, éléments potentiellement
   inutiles, inconnus « À identifier ») avec niveau de confiance, reconnaissance de
@@ -160,7 +216,10 @@ Windows/macOS/Linux/Android/iOS et les avertissements de signature.
 | `crates/launcher-core/` | SQLite, ajout, lancement, scan, palettes |
 | `apps/desktop/src-tauri/` | Commandes Tauri et configuration native |
 | `.github/workflows/` | CI et release multi-plateformes |
-| `RAPPORT_TRANSFORMATION_ONYX_BOOT.md` | Rapport complet de la transformation |
+| `RAPPORT_TRANSFORMATION_ONYX_BOOT.md` | Rapport de la transformation précédente (v1.7.0) |
+| `RAPPORT_EVOLUTION_ONYX_BOOT.md` | Rapport de l’évolution complète (v1.8.0) |
+| `docs/MASCOT.md` | Bibliothèque d’assets et intégration de la mascotte |
+| `docs/WIDGETS.md` | Widgets, menus contextuels et extensions communautaires |
 
 ## Limites connues
 
@@ -174,8 +233,16 @@ Windows/macOS/Linux/Android/iOS et les avertissements de signature.
   restent locales, additionnent encore les compteurs de démonstration des studios et ne
   comptent que les lecteurs de fiche comme « en ligne ».
 - Le hub DLC est accessible par la navigation et les fiches jeu ; il n'est pas encore
-  relié depuis la page de gestion d'un studio. Les contextes de mascotte `launch`,
-  `error`, `success`, `update` et `notifications` sont définis mais pas encore affichés.
+  relié depuis la page de gestion d'un studio.
+- La boutique de personnalisation et les presets sont locaux : il n'existe pas encore de
+  serveur communautaire central ni de paiement. Les widgets communautaires s'exécutent
+  dans une iframe isolée avec un pont de permissions limité ; aucune extension ne reçoit
+  d'accès système illimité. Les dossiers d'applications concernent les raccourcis du
+  widget Raccourcis (pas les pochettes de jeux).
+- Le retour haptique et l'état de batterie dépendent des API disponibles sur l'appareil
+  (navigateur ou Tauri) ; en leur absence, aucune vibration n'est simulée.
+- Le mode Lite suspend les widgets secondaires et réduit les effets ; les fonctions
+  essentielles restent actives.
 - Code résiduel : l'ancienne page `KnownPage` reste définie dans `src/launcher/pages/local.tsx`
   (route redirigée vers `/scanner`) et des classes CSS `.nester-*` subsistent dans
   `src/launcher/launcher.css`.

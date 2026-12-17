@@ -14,7 +14,7 @@
 | `downloads` | Suivi des téléchargements | normale | 2 × 1 | — |
 | `friends` | Activité des amis | basse | 2 × 2 | — |
 | `system` | Informations système | basse | 2 × 1 | — |
-| `shortcuts` | Raccourcis vers les applications | normale | 2 × 1 | applications affichées |
+| `shortcuts` | Raccourcis vers les applications | normale | 2 × 1 | applications affichées, dossiers d’applications |
 
 Chaque widget peut être ajouté, supprimé, déplacé (boutons ou glisser-déposer),
 redimensionné (largeur 1–4, hauteur 1–3, bornes minimales par widget), réduit et
@@ -64,17 +64,27 @@ configuration est enregistrée dans `gl.launcher.context-menus.v1`.
   - stockage limité à 16 Ko par widget ;
   - notifications limitées à 5 par minute et 140 caractères.
 - L'utilisateur voit les permissions demandées et doit les accepter avant
-  l'installation. Les erreurs du widget sont affichées sans casser le launcher.
+  l'installation, dans **Widgets & menus contextuels** comme dans l’aperçu de la
+  boutique locale (case de consentement obligatoire pour les widgets et les packs
+  qui en contiennent). Les erreurs du widget sont affichées sans casser le launcher.
 
 ### API `window.OnyxWidget`
 
 ```js
-await OnyxWidget.getTheme();        // { accent, text, muted, surface, radius } (permission theme:read)
-await OnyxWidget.getTime();         // { iso } (permission time:read)
-await OnyxWidget.storage.get(key);  // string | null (permission storage)
-await OnyxWidget.storage.set(key, value); // { ok: true } ou { error }
-await OnyxWidget.notify('Texte');   // notification (permission notifications:post)
+// permission theme:read — { type: 'theme', theme: { accent, text, muted, surface, radius } }
+// ou { error: 'permission-refusee' }
+const theme = await OnyxWidget.getTheme();
+// permission time:read — { type: 'time', iso } ou { error: 'permission-refusee' }
+const time = await OnyxWidget.getTime();
+// permission storage — { type: 'storage', key, value: string | null } ou { error }
+const stored = await OnyxWidget.storage.get(key);
+// permission storage — { type: 'storage:set', ok: true } ou { error: 'quota-depasse' | ... }
+await OnyxWidget.storage.set(key, value);
+// permission notifications:post — null (notification postée) ou { error: 'debit-depasse' | ... }
+await OnyxWidget.notify('Texte');
 ```
+
+Toutes les réponses d’erreur sont de la forme `{ error: 'permission-refusee' | 'debit-depasse' | ... }`.
 
 Le thème actif est aussi injecté en CSS (`--accent` via `.accent`, couleurs de
 texte) et poussé via `window.OnyxWidgetOnTheme(theme)` quand il change.

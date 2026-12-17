@@ -69,6 +69,27 @@ export interface UsageProfile extends ProfileConfig {
   updatedAt: string;
 }
 
+/** Contenu publiable d’un profil dans la boutique (« Profils de travail »). */
+export function profileShopPayload(profile: UsageProfile): Record<string, unknown> {
+  return {
+    profile: {
+      name: profile.name,
+      description: profile.description,
+      icon: profile.icon,
+      accent: profile.accent,
+      widgets: profile.widgets,
+      mobileShortcuts: profile.mobileShortcuts,
+      library: profile.library,
+      notifications: profile.notifications,
+      motion: profile.motion,
+      backgrounds: profile.backgrounds,
+      favoriteApps: profile.favoriteApps,
+      display: profile.display,
+      performance: profile.performance,
+    },
+  };
+}
+
 const BUILTIN_STAMP = '2026-01-01T00:00:00.000Z';
 const DEFAULT_INFO: LibraryInfoToggles = {
   platform: true,
@@ -187,12 +208,12 @@ export function builtinProfiles(): UsageProfile[] {
         type: 'shortcuts',
         w: 2,
         h: 1,
-        config: { apps: ['library', 'catalog', 'downloads', 'friends', 'community', 'notifications'] },
+        config: { apps: ['library', 'catalog', 'downloads', 'shop', 'widgets', 'notifications'] },
       },
     ],
     mobileShortcuts: ['library', 'catalog', 'downloads', 'friends', 'community', 'notifications'],
     backgrounds: allBackgrounds('aurora'),
-    favoriteApps: ['library', 'catalog', 'downloads', 'friends', 'community', 'notifications'],
+    favoriteApps: ['library', 'catalog', 'downloads', 'shop', 'widgets', 'notifications'],
   };
   const minimal: ProfileConfig = {
     ...baseConfig(),

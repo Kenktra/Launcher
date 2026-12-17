@@ -161,15 +161,14 @@ export const useShopStore = create<ShopStoreState>()(
               updatedAt: now,
               dependencies,
               payload,
-              status: 'published',
-              moderationReason: undefined,
+              // Une mise à jour par l'auteur ne contourne jamais la modération :
+              // le statut (pending/rejected/hidden) et les signalements sont conservés.
+              status: existing.status,
+              moderationReason: existing.moderationReason,
               compatibility: { ...existing.compatibility, minLauncher: SHOP_MIN_LAUNCHER },
             };
-            const nextReports = { ...get().reports };
-            delete nextReports[existing.id];
             set({
               listings: listings.map((listing) => (listing.id === existing.id ? updated : listing)),
-              reports: nextReports,
             });
             return { ok: true, id: updated.id, updated: true };
           }

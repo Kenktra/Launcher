@@ -60,11 +60,14 @@ sont coupées par `prefers-reduced-motion`, `html.reduce-motion` et le mode Lite
 
 ## Emplacements d’intégration
 
-Accueil (hero), bienvenue et connexion, chargement, téléchargements, scanner, assistant de
-publication, visite guidée, centre de notifications (messages et bannière), profil actif,
-mode Lite, presets, thèmes, recherche instantanée, widgets et résultats de lancement /
-erreur / succès / mise à jour. La mascotte reste discrète : `OnyxHint` tient sur une ligne
-et `OnyxBubble` n’apparaît que dans les contextes utiles.
+Accueil (hero), bienvenue et connexion (`OnyxBubble`), chargements, téléchargements
+(`OnyxHint`), scanner, assistant de publication (pose `download`), visite guidée
+(`GuideMascot`), centre de notifications (messages et bannière), profil actif, mode Lite,
+presets, widgets, thèmes et recherche instantanée. La mascotte reste discrète :
+`OnyxHint` tient sur une ligne et `OnyxBubble` n’apparaît qu’à l’accueil et à la connexion.
+Les contextes `launch`, `error`, `success` et `update` sont définis dans `onyxMessages.ts`
+pour de futurs écrans dédiés ; les assets correspondants sont disponibles dans la
+bibliothèque.
 
 ## Régénérer les assets
 

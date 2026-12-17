@@ -7,6 +7,7 @@ import {
   Heart,
   PackageOpen,
   Palette,
+  Plus,
   Search,
   ShieldCheck,
   Star,
@@ -30,6 +31,7 @@ import {
 } from '@/launcher/shop/types';
 import { useShopStore } from '@/launcher/shop/store';
 import { describeShopPayload } from '@/launcher/shop/validation';
+import { ShopPublishDialog } from '@/launcher/shop/ShopPublishDialog';
 
 type ShopScope = 'all' | 'favorites' | 'mine' | 'moderation';
 type ShopSort = 'recent' | 'name' | 'rating';
@@ -45,6 +47,35 @@ function formatDate(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
   return date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function widgetConsentRequired(listing: ShopListing): boolean {
+  if (listing.kind === 'widgets') return true;
+  return (
+    listing.kind === 'community-packs' &&
+    Array.isArray(listing.payload.items) &&
+    listing.payload.items.some((item) => isPlainObject(item) && item.kind === 'widgets')
+  );
+}
+
+function listingWidgetPermissions(listing: ShopListing): string[] {
+  const permissions = new Set<string>();
+  const addFrom = (value: unknown) => {
+    if (!isPlainObject(value) || !Array.isArray(value.permissions)) return;
+    for (const permission of value.permissions) {
+      if (typeof permission === 'string') permissions.add(permission);
+    }
+  };
+  if (listing.kind === 'widgets') {
+    addFrom(listing.payload.widget);
+  } else if (listing.kind === 'community-packs' && Array.isArray(listing.payload.items)) {
+    for (const item of listing.payload.items) {
+      if (isPlainObject(item) && item.kind === 'widgets' && isPlainObject(item.payload)) {
+        addFrom(item.payload.widget);
+      }
+    }
+  }
+  return Array.from(permissions);
 }
 
 function StatusBadge({ status, reason }: { status: ShopListingStatus; reason?: string }) {
@@ -86,6 +117,8 @@ export function ShopPage() {
   const [reportId, setReportId] = useState<string | null>(null);
   const [reportReason, setReportReason] = useState('');
   const [reportError, setReportError] = useState<string | null>(null);
+  const [publishOpen, setPublishOpen] = useState(false);
+  const [widgetConsent, setWidgetConsent] = useState(false);
 
   const favoriteIds = favorites[account] ?? [];
 
@@ -189,6 +222,13 @@ export function ShopPage() {
         description="Découvre, prévisualise et installe des thèmes, presets, widgets, fonds et packs publiés sur cet appareil. Tout est gratuit : aucun paiement n’est activé."
         actions={
           <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setPublishOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-accent-contrast hover:opacity-90"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Publier une création
+            </button>
             <Link
               to="/themes"
               className="inline-flex items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-3 py-2 text-xs font-medium text-ink-secondary hover:bg-white/[0.08] hover:text-ink-primary"
@@ -207,8 +247,9 @@ export function ShopPage() {
 
       <div className="mb-4 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-[11px] text-ink-muted">
         Boutique locale : les publications sont créées et stockées sur cet appareil, sans serveur ni
-        paiement. Publie un thème depuis l’éditeur ou importe un preset puis partage-le. Un contenu
-        signalé par plusieurs comptes passe en attente de modération.
+        paiement. Publie une création ici ou depuis l’éditeur de thèmes, Presets & packs, Widgets et
+        Profils d’usage. Un contenu signalé par plusieurs comptes passe en attente de modération et
+        une mise à jour par son auteur ne contourne jamais ce statut.
       </div>
 
       {emptyBoutique ? (
@@ -219,8 +260,8 @@ export function ShopPage() {
           <Store className="mx-auto h-9 w-9 text-ink-muted" aria-hidden="true" />
           <h2 className="mt-3 text-base font-semibold text-ink-primary">La boutique est vide pour l’instant</h2>
           <p className="mx-auto mt-1.5 max-w-lg text-xs leading-relaxed text-ink-secondary">
-            Aucune publication fictive n’est affichée. Crée un thème personnalisé puis publie-le
-            depuis l’éditeur, ou importe un preset réel pour enrichir la boutique de cet appareil.
+            Aucune publication fictive n’est affichée. Publie une création réelle depuis ce bouton,
+            l’éditeur de thèmes, Presets & packs, Widgets ou Profils d’usage.
           </p>
           <div className="mt-4 flex flex-wrap justify-center gap-2">
             <Link
@@ -420,7 +461,10 @@ export function ShopPage() {
                         <button
                           type="button"
                           aria-label={`Prévisualiser ${listing.name}`}
-                          onClick={() => setPreviewId(listing.id)}
+                          onClick={() => {
+                            setWidgetConsent(false);
+                            setPreviewId(listing.id);
+                          }}
                           className="inline-flex items-center gap-1 rounded-lg border border-white/12 px-2.5 py-1.5 text-[11px] font-medium text-ink-secondary hover:bg-white/[0.06] hover:text-ink-primary"
                         >
                           <Eye className="h-3.5 w-3.5" aria-hidden="true" /> Prévisualiser
@@ -429,7 +473,14 @@ export function ShopPage() {
                           <button
                             type="button"
                             aria-label={`Installer ${listing.name}`}
-                            onClick={() => handleInstall(listing)}
+                            onClick={() => {
+                              if (widgetConsentRequired(listing)) {
+                                setWidgetConsent(false);
+                                setPreviewId(listing.id);
+                              } else {
+                                handleInstall(listing);
+                              }
+                            }}
                             className="inline-flex items-center gap-1 rounded-lg bg-accent px-2.5 py-1.5 text-[11px] font-semibold text-accent-contrast hover:opacity-90"
                           >
                             <Check className="h-3.5 w-3.5" aria-hidden="true" /> Installer
@@ -574,6 +625,25 @@ export function ShopPage() {
                 );
               })()
             ) : null}
+            {widgetConsentRequired(previewListing) ? (
+              <div className="mt-3 rounded-lg border border-amber-300/25 bg-amber-300/10 p-2.5 text-[11px] text-amber-100">
+                <p className="font-semibold">Widget communautaire isolé</p>
+                <p className="mt-1">
+                  Permissions demandées :{' '}
+                  {listingWidgetPermissions(previewListing).join(', ') || 'aucune'}. Le code tourne
+                  dans une iframe sans réseau ni accès au launcher.
+                </p>
+                <label className="mt-2 flex items-start gap-2 text-ink-secondary">
+                  <input
+                    type="checkbox"
+                    checked={widgetConsent}
+                    onChange={(event) => setWidgetConsent(event.target.checked)}
+                    className="mt-0.5 h-3.5 w-3.5 accent-[var(--accent-primary)]"
+                  />
+                  J’ai lu les permissions et j’autorise l’installation de ce widget dans son bac à sable.
+                </label>
+              </div>
+            ) : null}
             <p className="mt-3 text-[10px] text-ink-muted">
               Compatibilité : Onyx Boot ≥ {previewListing.compatibility.minLauncher} ·{' '}
               {previewListing.compatibility.platforms.join(', ')} · Gratuit · Mise à jour le{' '}
@@ -590,8 +660,9 @@ export function ShopPage() {
               {previewListing.status === 'published' ? (
                 <button
                   type="button"
+                  disabled={widgetConsentRequired(previewListing) && !widgetConsent}
                   onClick={() => handleInstall(previewListing)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-accent-contrast hover:opacity-90"
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-2 text-xs font-semibold text-accent-contrast hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Check className="h-3.5 w-3.5" aria-hidden="true" /> Installer
                 </button>
@@ -657,6 +728,8 @@ export function ShopPage() {
           </div>
         </div>
       ) : null}
+
+      {publishOpen ? <ShopPublishDialog onClose={() => setPublishOpen(false)} /> : null}
     </div>
   );
 }

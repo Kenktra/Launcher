@@ -5,9 +5,16 @@ import { useWidgetStore, widgetMeta, WIDGET_MAX_HEIGHT, WIDGET_MAX_WIDTH, type W
 function sanitizeInstance(raw: unknown, community: ReturnType<typeof useWidgetStore.getState>['community']): WidgetInstance | null {
   if (!isPlainObject(raw)) return null;
   if (typeof raw.id !== 'string' || typeof raw.type !== 'string') return null;
-  if (!widgetMeta(raw.type, community)) return null;
-  const clampW = typeof raw.w === 'number' ? Math.min(WIDGET_MAX_WIDTH, Math.max(1, Math.round(raw.w))) : 2;
-  const clampH = typeof raw.h === 'number' ? Math.min(WIDGET_MAX_HEIGHT, Math.max(1, Math.round(raw.h))) : 1;
+  const meta = widgetMeta(raw.type, community);
+  if (!meta) return null;
+  const clampW =
+    typeof raw.w === 'number'
+      ? Math.min(WIDGET_MAX_WIDTH, Math.max(meta.minSize.w, Math.round(raw.w)))
+      : Math.max(meta.minSize.w, meta.defaultSize.w);
+  const clampH =
+    typeof raw.h === 'number'
+      ? Math.min(WIDGET_MAX_HEIGHT, Math.max(meta.minSize.h, Math.round(raw.h)))
+      : Math.max(meta.minSize.h, meta.defaultSize.h);
   return {
     id: raw.id,
     type: raw.type,

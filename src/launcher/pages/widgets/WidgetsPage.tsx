@@ -7,12 +7,14 @@ import {
   RotateCcw,
   ShieldAlert,
   ShieldCheck,
+  Store,
   Trash2,
 } from 'lucide-react';
 import { PageHeader } from '@/launcher/components';
 import { OnyxHint } from '@/launcher/mascot/OnyxMascot';
 import { useToastStore } from '@/stores/toastStore';
 import { WidgetBoard } from '@/launcher/widgets/WidgetView';
+import { ShopPublishDialog } from '@/launcher/shop/ShopPublishDialog';
 import { useWidgetStore, widgetMeta } from '@/launcher/widgets/store';
 import { WIDGET_PERMISSIONS, validateCommunityWidget, type CommunityWidgetManifest, type WidgetPermission } from '@/launcher/widgets/types';
 import {
@@ -71,6 +73,7 @@ export function WidgetsPage() {
   const [candidate, setCandidate] = useState<CommunityWidgetManifest | null>(null);
   const [consent, setConsent] = useState(false);
   const [menuContext, setMenuContext] = useState<ContextMenuContext>('library');
+  const [publishManifest, setPublishManifest] = useState<CommunityWidgetManifest | null>(null);
 
   const analyze = () => {
     setErrors([]);
@@ -258,6 +261,15 @@ export function WidgetsPage() {
                     </div>
                     <button
                       type="button"
+                      onClick={() => setPublishManifest(manifest)}
+                      aria-label={`Publier ${manifest.name} dans la boutique`}
+                      title="Publier dans la boutique locale"
+                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-white/12 text-ink-muted hover:text-accent"
+                    >
+                      <Store className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => {
                         uninstallCommunityWidget(manifest.id);
                         pushToast({ tone: 'info', title: 'Widget désinstallé', description: manifest.name });
@@ -356,6 +368,17 @@ export function WidgetsPage() {
           </ul>
         </section>
       </div>
+
+      {publishManifest ? (
+        <ShopPublishDialog
+          onClose={() => setPublishManifest(null)}
+          initialKind="widgets"
+          initialName={publishManifest.name}
+          initialDescription={publishManifest.description}
+          initialVersion={publishManifest.versionTag}
+          initialPayload={{ widget: publishManifest }}
+        />
+      ) : null}
     </div>
   );
 }

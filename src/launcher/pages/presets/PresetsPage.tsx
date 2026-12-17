@@ -8,6 +8,7 @@ import {
   Image as ImageIcon,
   RotateCcw,
   ShieldCheck,
+  Store,
   Upload,
 } from 'lucide-react';
 import { PageHeader } from '@/launcher/components';
@@ -37,6 +38,7 @@ import {
   type PresetDiffEntry,
 } from '@/launcher/presets/registry';
 import { usePresetStore } from '@/launcher/presets/store';
+import { ShopPublishDialog } from '@/launcher/shop/ShopPublishDialog';
 
 function readFileAsText(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -75,6 +77,7 @@ export function PresetsPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [exportJson, setExportJson] = useState('');
   const [exportError, setExportError] = useState<string | null>(null);
+  const [publishPreset, setPublishPreset] = useState<OnyxPreset | null>(null);
 
   useEffect(() => {
     setSelected((current) => {
@@ -130,16 +133,9 @@ export function PresetsPage() {
     }
   };
 
-  const handleExport = () => {
-    setExportError(null);
-    if (!name.trim()) {
-      setExportError('Donne un nom à ton preset.');
-      return;
-    }
-    if (selected.size === 0) {
-      setExportError('Choisis au moins une section à inclure.');
-      return;
-    }
+  const buildCurrentPreset = (): { preset?: OnyxPreset; error?: string } => {
+    if (!name.trim()) return { error: 'Donne un nom à ton preset.' };
+    if (selected.size === 0) return { error: 'Choisis au moins une section à inclure.' };
     const preset = buildPreset({
       name,
       author: author.trim() || 'Anonyme',
@@ -149,14 +145,22 @@ export function PresetsPage() {
       payload: capturePresetSections(Array.from(selected)),
     });
     const check = validatePreset(preset, sections.map((section) => section.id));
-    if (!check.ok) {
-      setExportError(check.errors.join(' '));
+    if (!check.ok) return { error: check.errors.join(' ') };
+    return { preset: check.preset ?? preset };
+  };
+
+  const handleExport = () => {
+    setExportError(null);
+    const built = buildCurrentPreset();
+    if (!built.preset) {
+      setExportError(built.error ?? 'Preset invalide.');
       return;
     }
-    const json = exportPresetJson(check.preset ?? preset);
+    const preset = built.preset;
+    const json = exportPresetJson(preset);
     setExportJson(json);
     try {
-      downloadPreset(check.preset ?? preset);
+      downloadPreset(preset);
     } catch {
       // Le téléchargement peut être bloqué (aperçu sans DOM complet) : le JSON reste copiable.
     }
@@ -165,6 +169,16 @@ export function PresetsPage() {
       title: 'Preset exporté',
       description: `${preset.name} est prêt à être partagé.`,
     });
+  };
+
+  const handlePublish = () => {
+    setExportError(null);
+    const built = buildCurrentPreset();
+    if (!built.preset) {
+      setExportError(built.error ?? 'Preset invalide.');
+      return;
+    }
+    setPublishPreset(built.preset);
   };
 
   const handleAnalyze = () => {
@@ -343,14 +357,24 @@ export function PresetsPage() {
             </fieldset>
 
             {exportError ? <p className="text-xs text-rose-200">{exportError}</p> : null}
-            <button
-              type="button"
-              onClick={handleExport}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-sm font-semibold text-accent-contrast hover:opacity-90"
-            >
-              <Download className="h-4 w-4" aria-hidden="true" />
-              Exporter le preset
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleExport}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3.5 py-2 text-sm font-semibold text-accent-contrast hover:opacity-90"
+              >
+                <Download className="h-4 w-4" aria-hidden="true" />
+                Exporter le preset
+              </button>
+              <button
+                type="button"
+                onClick={handlePublish}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.05] px-3.5 py-2 text-sm font-medium text-ink-primary hover:bg-white/[0.09]"
+              >
+                <Store className="h-4 w-4" aria-hidden="true" />
+                Publier dans la boutique
+              </button>
+            </div>
 
             {exportJson ? (
               <div className="space-y-1.5">
@@ -544,6 +568,16 @@ export function PresetsPage() {
           </div>
         </section>
       </div>
+
+      {publishPreset ? (
+        <ShopPublishDialog
+          onClose={() => setPublishPreset(null)}
+          initialKind="presets"
+          initialName={publishPreset.name}
+          initialDescription={publishPreset.description}
+          initialPayload={{ preset: publishPreset }}
+        />
+      ) : null}
     </div>
   );
 }

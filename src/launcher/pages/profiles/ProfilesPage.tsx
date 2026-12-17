@@ -6,6 +6,7 @@ import {
   Pencil,
   Plus,
   Save,
+  Store,
   Trash2,
   X,
 } from 'lucide-react';
@@ -19,8 +20,10 @@ import { useProfileStore } from '@/launcher/profiles/store';
 import {
   PROFILE_NAME_MAX,
   profileModeLabel,
+  profileShopPayload,
   type UsageProfile,
 } from '@/launcher/profiles/types';
+import { ShopPublishDialog } from '@/launcher/shop/ShopPublishDialog';
 
 const VIEW_LABELS: Record<string, string> = {
   covers: 'Pochettes',
@@ -65,6 +68,7 @@ export function ProfilesPage() {
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [deleteTarget, setDeleteTarget] = useState<UsageProfile | null>(null);
+  const [publishTarget, setPublishTarget] = useState<UsageProfile | null>(null);
 
   const active = profiles.find((profile) => profile.id === activeProfileId) ?? profiles[0];
 
@@ -357,6 +361,14 @@ export function ProfilesPage() {
                 >
                   <Download className="h-3.5 w-3.5" aria-hidden="true" /> Exporter
                 </button>
+                <button
+                  type="button"
+                  aria-label={`Publier le profil ${profile.name} dans la boutique`}
+                  onClick={() => setPublishTarget(profile)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-white/12 px-2.5 py-1.5 text-[11px] font-medium text-ink-secondary hover:bg-white/[0.06] hover:text-ink-primary"
+                >
+                  <Store className="h-3.5 w-3.5" aria-hidden="true" /> Publier
+                </button>
                 {!profile.builtin ? (
                   <>
                     <button
@@ -405,6 +417,16 @@ export function ProfilesPage() {
         confirmLabel="Supprimer"
         destructive
       />
+
+      {publishTarget ? (
+        <ShopPublishDialog
+          onClose={() => setPublishTarget(null)}
+          initialKind="work-profiles"
+          initialName={publishTarget.name}
+          initialDescription={publishTarget.description}
+          initialPayload={profileShopPayload(publishTarget)}
+        />
+      ) : null}
     </div>
   );
 }
