@@ -1,6 +1,6 @@
 [package]
 name = "gamelauncher-desktop"
-version = "1.7.0"
+version = "1.8.0"
 description = "Onyx Boot : launcher communautaire de jeux par Onyx."
 authors = ["Onyx"]
 edition = "2021"

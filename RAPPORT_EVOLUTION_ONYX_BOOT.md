@@ -134,7 +134,7 @@ Accueil (hero), bienvenue et connexion (`OnyxBubble`), chargements, télécharge
 - Widgets communautaires isolés dans une iframe avec pont de permissions contrôlé, limites de ressources et gestion d’erreurs.
 - Aucun changement de dépendances (`package.json`, lockfiles, Cargo inchangés).
 
-### Fichiers créés (113)
+### Fichiers créés (114, dont le présent rapport)
 
 - **Assets mascotte** : `public/mascot/manifest.json`, 10 SVG `svg/expressions/`, 9 SVG `svg/poses/`, 8 SVG `svg/animations/`, 10 PNG `sprites/`, `scripts/onyx-mascot/generate_mascot.py`, `docs/MASCOT.md`, `docs/WIDGETS.md`.
 - **Bibliothèque** : `src/launcher/library/LibraryViews.tsx`, `src/launcher/library/layoutStore.ts`.
@@ -233,8 +233,9 @@ Aucune dépendance ajoutée ni retirée. Le générateur d’assets mascotte uti
 | 11 | `dac104f` | feat: profils d’usage, pilule de mode actif et application immédiate |
 | 12 | `339add9` | feat: recherche intelligente avec carte de résultat instantané |
 | 13 | `d72dd3e` | feat: icônes de dossiers avec logo principal et indicateur discret |
+| 14 | `9c2617b` | fix: publication de toutes les catégories, modération conservée et corrections d’audit |
 
-Commits de release et de documentation ajoutés après ce tableau : voir `git log` (le hash du commit de release sera reporté ici).
+Le commit de release `chore(release): publier Onyx Boot 1.8.0` est ajouté juste après (son hash est reporté dans la section finale).
 
 ### Branche et push
 
