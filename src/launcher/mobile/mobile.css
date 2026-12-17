@@ -1,0 +1,87 @@
+/* Expérience mobile à une main : zone de pouce, zones sûres, panneaux bas. */
+
+.mobile-bottom-nav {
+  padding-bottom: max(0.375rem, env(safe-area-inset-bottom));
+  padding-left: max(0.5rem, env(safe-area-inset-left));
+  padding-right: max(0.5rem, env(safe-area-inset-right));
+  box-shadow: 0 -12px 32px -18px rgba(0, 0, 0, 0.65);
+}
+
+.mobile-nav-item,
+.mobile-nav-search,
+.mobile-bottom-sheet button,
+.mobile-bottom-sheet label {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.mobile-nav-item:active {
+  transform: scale(0.96);
+}
+
+.mobile-bottom-sheet {
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+  animation: onyx-sheet-up 0.32s cubic-bezier(0.22, 1.2, 0.36, 1) both;
+  overscroll-behavior: contain;
+}
+
+@keyframes onyx-sheet-up {
+  from {
+    transform: translateY(100%);
+    opacity: 0.6;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* Marge basse pour ne jamais masquer le contenu derrière la barre. */
+.mobile-thumb-main {
+  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
+}
+
+@media (min-width: 1024px) {
+  .mobile-thumb-main {
+    padding-bottom: 7rem;
+  }
+}
+
+.mobile-header {
+  padding-top: max(0.75rem, env(safe-area-inset-top));
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+
+/* Grands téléphones en paysage : barre plus basse, panneau presque plein. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .mobile-bottom-nav {
+    padding-top: 0.25rem;
+  }
+  .mobile-nav-item {
+    min-height: 2.5rem;
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+  }
+  .mobile-nav-search {
+    height: 2.75rem;
+    width: 2.75rem;
+    margin-top: -0.75rem;
+  }
+  .mobile-bottom-sheet {
+    max-height: 94dvh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-bottom-sheet {
+    animation: none;
+  }
+}
+
+html.reduce-motion .mobile-bottom-sheet,
+html.lite-mode .mobile-bottom-sheet {
+  animation: none;
+}

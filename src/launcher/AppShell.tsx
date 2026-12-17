@@ -14,7 +14,6 @@ import {
   Layers,
   Library,
   Lock,
-  Menu,
   PackageOpen,
   Puzzle,
   Radar,
@@ -27,7 +26,6 @@ import {
   Trophy,
   UserRound,
   Users,
-  X,
   type LucideIcon,
 } from 'lucide-react';
 import { LiquidGlassBackground } from '@/components/ui/LiquidGlassBackground';
@@ -54,6 +52,7 @@ import { AppUpdateCenter } from './UpdateOverlay';
 import { usePreferences, usePreferencesStore } from './preferences';
 import { useToastStore } from '@/stores/toastStore';
 import { EdgeMenu } from './widgets/ContextMenu';
+import { MobileBottomNav, MobileMoreSheet } from './mobile/MobileNav';
 import { APP_DISPLAY_VERSION, HOST_TEST_BUILD } from '@/config/env';
 
 const SHELL_STYLES = `
@@ -391,7 +390,7 @@ export function LauncherShell() {
   const compactNavigation = accountPreferences.compactNavigation;
   const reducedMotion = useEffectiveReducedMotion();
   const inAppNotifications = accountPreferences.notifications.inApp;
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const preferences = usePreferences();
   const miniMode = preferences.appearance.miniMode;
@@ -435,7 +434,7 @@ export function LauncherShell() {
   }, [reducedMotion, settings.performanceMode]);
 
   useEffect(() => {
-    setDrawerOpen(false);
+    setMoreOpen(false);
   }, [location.pathname]);
 
   const navigate = useNavigate();
@@ -576,76 +575,38 @@ export function LauncherShell() {
 
       <header
         data-screen="chrome-header"
-        className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-white/10 bg-base/70 px-4 py-3 backdrop-blur-xl lg:hidden"
+        className="mobile-header sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-white/10 bg-base/70 backdrop-blur-xl lg:hidden"
       >
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/12 text-ink-secondary"
-          aria-label="Ouvrir le menu"
-        >
-          <Menu className="h-5 w-5" strokeWidth={1.8} aria-hidden="true" />
-        </button>
         <span className="flex items-center gap-2 text-sm font-semibold text-ink-primary">
           <OnyxMark className="h-5 w-5" />
           Onyx Boot
         </span>
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setPaletteOpen(true)}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-white/12 text-ink-secondary"
-            aria-label="Rechercher un jeu ou une page"
-          >
-            <Search className="h-4 w-4" strokeWidth={1.9} aria-hidden="true" />
-          </button>
-          <span className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[11px] text-ink-muted">
-            {HOST_TEST_BUILD ? 'Host test' : 'Local'}
-          </span>
-        </div>
+        <span className="rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 text-[11px] text-ink-muted">
+          {HOST_TEST_BUILD ? 'Host test' : 'Local'}
+        </span>
       </header>
-
-      {drawerOpen ? (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <button
-            type="button"
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-            onClick={() => setDrawerOpen(false)}
-            aria-label="Fermer le menu"
-          />
-          <div
-            data-screen="chrome-drawer"
-            className="absolute inset-y-0 left-0 w-[min(86vw,18rem)] border-r border-white/12 bg-base/95 shadow-2xl"
-          >
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(false)}
-              className="absolute right-3 top-3 z-10 inline-flex h-8 w-8 items-center justify-center rounded-lg border border-white/12 text-ink-secondary"
-              aria-label="Fermer le menu"
-            >
-              <X className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
-            </button>
-            <SidebarContent
-              onNavigate={() => setDrawerOpen(false)}
-              onOpenSearch={() => {
-                setDrawerOpen(false);
-                setPaletteOpen(true);
-              }}
-            />
-          </div>
-        </div>
-      ) : null}
 
       <main id="main-content" tabIndex={-1} className={`relative z-10 min-h-dvh ${mainPadding}`}>
         <div
           data-screen={screenKey}
-          className="mx-auto w-full max-w-7xl px-4 pb-24 pt-6 sm:px-6 lg:px-8 lg:pb-28 lg:pt-8"
+          className="mobile-thumb-main mx-auto w-full max-w-7xl px-4 pt-6 sm:px-6 lg:px-8 lg:pt-8"
         >
           <Suspense fallback={<LoadingScreen label="Chargement de la page…" />}>
             <Outlet />
           </Suspense>
         </div>
       </main>
+
+      <MobileBottomNav
+        onOpenSearch={() => setPaletteOpen(true)}
+        onOpenMore={() => setMoreOpen(true)}
+        moreOpen={moreOpen}
+      />
+      <MobileMoreSheet
+        open={moreOpen}
+        onClose={() => setMoreOpen(false)}
+        onOpenSearch={() => setPaletteOpen(true)}
+      />
 
       {inAppNotifications ? <ToastViewport /> : null}
       <EdgeMenu
@@ -661,7 +622,7 @@ export function LauncherShell() {
         }}
         onOpenWidgets={() => navigate('/widgets')}
       />
-      <GuideMascot hidden={drawerOpen || paletteOpen} />
+      <GuideMascot hidden={moreOpen || paletteOpen} />
       <DedSecEasterEgg />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
       <LaunchCountdownHost />

@@ -1015,7 +1015,7 @@ describe('suppression des éditeurs et conservation des anciennes données', () 
     window.location.hash = '#/';
     const { unmount } = render(<App />);
     expect(await screen.findByRole('heading', { name: /Bienvenue, Boss/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Ouvrir le menu' })).toBeInTheDocument();
+    expect(screen.getByTestId('mobile-bottom-nav')).toBeInTheDocument();
     expect(document.querySelector('aside')?.className).toMatch(/hidden.*lg:block/);
     unmount();
 
