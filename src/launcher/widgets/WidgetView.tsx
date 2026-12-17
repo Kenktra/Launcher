@@ -22,6 +22,7 @@ import { BUILTIN_WIDGETS, SHORTCUT_APPS, builtinWidget, shortcutApp } from './ca
 import { widgetMeta, useWidgetStore, type WidgetInstance, type WidgetMeta } from './store';
 import { CommunityWidgetFrame } from './CommunityWidgetFrame';
 import { ContextMenu } from './ContextMenu';
+import { AppFolderIcon } from './AppFolderIcon';
 import { triggerHaptic } from '@/launcher/motion/haptics';
 import { useLiteActive } from '@/launcher/lite/store';
 
@@ -481,10 +482,31 @@ function ShortcutsContent({ instance }: { instance: WidgetInstance }) {
   if (apps.length === 0) {
     return <p className="text-[11px] text-ink-muted">Aucun raccourci sélectionné. Configure le widget pour en ajouter.</p>;
   }
+  // Dossiers : logo de la première application + minuscule indicateur de coin.
+  const rawFolders = Array.isArray(instance.config.folders) ? instance.config.folders : [];
+  const folderEntries: { name: string; apps: typeof apps }[] = [];
+  const usedInFolders = new Set<string>();
+  for (const raw of rawFolders) {
+    if (!raw || typeof raw !== 'object') continue;
+    const value = raw as { name?: unknown; apps?: unknown };
+    if (!Array.isArray(value.apps)) continue;
+    const folderApps = value.apps
+      .filter((id): id is string => typeof id === 'string')
+      .map((id) => apps.find((app) => app.id === id))
+      .filter((app): app is (typeof apps)[number] => Boolean(app) && !usedInFolders.has(app!.id));
+    if (folderApps.length < 2) continue;
+    const name = (typeof value.name === 'string' && value.name.trim()) || 'Dossier';
+    folderEntries.push({ name: name.trim().slice(0, 30), apps: folderApps });
+    for (const app of folderApps) usedInFolders.add(app.id);
+  }
+  const standaloneApps = apps.filter((app) => !usedInFolders.has(app.id));
   return (
     <>
       <div className="grid grid-cols-4 gap-1.5">
-        {apps.map((app) => {
+        {folderEntries.map((folder) => (
+          <AppFolderIcon key={`folder-${folder.name}`} name={folder.name} apps={folder.apps} />
+        ))}
+        {standaloneApps.map((app) => {
           const Icon = app.icon;
           return (
             <Link
@@ -539,6 +561,8 @@ function WidgetConfigPanel({ instance, meta }: { instance: WidgetInstance; meta:
     const seconds = typeof instance.config.seconds === 'number' ? instance.config.seconds : 300;
     return Math.max(1, Math.round(seconds / 60));
   });
+  const [folderName, setFolderName] = useState('');
+  const [folderSelection, setFolderSelection] = useState<string[]>([]);
 
   if (instance.type === 'clock') {
     return (
@@ -627,25 +651,148 @@ function WidgetConfigPanel({ instance, meta }: { instance: WidgetInstance; meta:
     const current = Array.isArray(instance.config.apps)
       ? (instance.config.apps as string[])
       : ['library', 'catalog', 'downloads', 'scanner'];
+    const folders = (Array.isArray(instance.config.folders) ? instance.config.folders : [])
+      .filter(
+        (entry): entry is { name: string; apps: unknown[] } =>
+          Boolean(entry) &&
+          typeof entry === 'object' &&
+          !Array.isArray(entry) &&
+          typeof (entry as { name?: unknown }).name === 'string' &&
+          Array.isArray((entry as { apps?: unknown }).apps),
+      )
+      .map((entry) => ({
+        name: entry.name.trim().slice(0, 30) || 'Dossier',
+        apps: entry.apps.filter(
+          (id): id is string => typeof id === 'string' && current.includes(id),
+        ),
+      }))
+      .filter((entry) => entry.apps.length >= 2);
     return (
-      <div className="grid max-h-40 grid-cols-2 gap-1 overflow-y-auto text-[11px]">
-        {SHORTCUT_APPS.map((app) => (
-          <label key={app.id} className="flex items-center gap-1.5 text-ink-secondary">
-            <input
-              type="checkbox"
-              checked={current.includes(app.id)}
-              onChange={() =>
-                configureWidget(instance.id, {
-                  apps: current.includes(app.id)
-                    ? current.filter((id) => id !== app.id)
-                    : [...current, app.id],
-                })
-              }
-              className="h-3.5 w-3.5 accent-[var(--accent-primary)]"
-            />
-            {app.label}
-          </label>
-        ))}
+      <div className="space-y-2 text-[11px]">
+        <div className="grid max-h-40 grid-cols-2 gap-1 overflow-y-auto">
+          {SHORTCUT_APPS.map((app) => (
+            <label key={app.id} className="flex items-center gap-1.5 text-ink-secondary">
+              <input
+                type="checkbox"
+                checked={current.includes(app.id)}
+                onChange={() =>
+                  configureWidget(instance.id, {
+                    apps: current.includes(app.id)
+                      ? current.filter((id) => id !== app.id)
+                      : [...current, app.id],
+                  })
+                }
+                className="h-3.5 w-3.5 accent-[var(--accent-primary)]"
+              />
+              {app.label}
+            </label>
+          ))}
+        </div>
+        <div className="space-y-1.5 border-t border-white/10 pt-2">
+          <p className="text-[10px] font-semibold uppercase tracking-wide text-ink-muted">
+            Dossiers d’applications
+          </p>
+          {folders.length > 0 ? (
+            <ul className="space-y-1">
+              {folders.map((folder) => (
+                <li
+                  key={folder.name}
+                  className="flex items-center justify-between gap-2 rounded-md border border-white/10 bg-white/[0.03] px-2 py-1"
+                >
+                  <span className="min-w-0 truncate text-ink-secondary">
+                    {folder.name} · {folder.apps.length} applications
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={`Supprimer le dossier ${folder.name}`}
+                    onClick={() =>
+                      configureWidget(instance.id, {
+                        folders: folders.filter((entry) => entry.name !== folder.name),
+                      })
+                    }
+                    className="rounded p-0.5 text-ink-muted hover:text-rose-100"
+                  >
+                    <Trash2 className="h-3 w-3" aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-[10px] text-ink-muted">
+              Aucun dossier. Regroupe au moins deux applications : l’icône affichera le logo de
+              l’application principale avec un minuscule indicateur de dossier.
+            </p>
+          )}
+          {current.length >= 2 ? (
+            <>
+              <div className="flex flex-wrap gap-1.5">
+                {current.map((id) => {
+                  const app = shortcutApp(id);
+                  if (!app) return null;
+                  const checked = folderSelection.includes(id);
+                  return (
+                    <label
+                      key={id}
+                      className="inline-flex items-center gap-1 rounded-md border border-white/10 px-1.5 py-1 text-[10px] text-ink-secondary"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        aria-label={`Inclure ${app.label} dans le dossier`}
+                        onChange={() =>
+                          setFolderSelection((selection) =>
+                            checked ? selection.filter((item) => item !== id) : [...selection, id],
+                          )
+                        }
+                        className="h-3 w-3 accent-[var(--accent-primary)]"
+                      />
+                      {app.label}
+                    </label>
+                  );
+                })}
+              </div>
+              <div className="flex flex-wrap items-end gap-1.5">
+                <label className="min-w-[8rem] flex-1">
+                  <span className="mb-1 block text-[10px] text-ink-muted">Nom du dossier</span>
+                  <input
+                    type="text"
+                    value={folderName}
+                    maxLength={30}
+                    aria-label="Nom du dossier d’applications"
+                    placeholder="Ex. Jeux"
+                    onChange={(event) => setFolderName(event.target.value)}
+                    className="w-full rounded-md border border-white/12 bg-black/20 px-2 py-1.5 text-[11px] text-ink-primary outline-none focus:border-accent/60"
+                  />
+                </label>
+                <button
+                  type="button"
+                  disabled={folderSelection.length < 2}
+                  onClick={() => {
+                    const selectedApps = current.filter((id) => folderSelection.includes(id));
+                    if (selectedApps.length < 2) return;
+                    const label = folderName.trim().slice(0, 30) || `Dossier ${folders.length + 1}`;
+                    const nextFolders = folders
+                      .map((folder) => ({
+                        ...folder,
+                        apps: folder.apps.filter((id) => !selectedApps.includes(id)),
+                      }))
+                      .filter((folder) => folder.apps.length >= 2 && folder.name !== label);
+                    nextFolders.push({ name: label, apps: selectedApps });
+                    configureWidget(instance.id, { folders: nextFolders, apps: current });
+                    setFolderName('');
+                    setFolderSelection([]);
+                  }}
+                  className="rounded-md bg-accent px-2.5 py-1.5 text-[11px] font-semibold text-accent-contrast hover:opacity-90 disabled:opacity-40"
+                >
+                  Créer le dossier
+                </button>
+              </div>
+              {folderSelection.length < 2 ? (
+                <p className="text-[10px] text-ink-muted">Sélectionne au moins deux applications.</p>
+              ) : null}
+            </>
+          ) : null}
+        </div>
       </div>
     );
   }
